@@ -25,7 +25,7 @@ import { spendRunes } from "./casting.ts";
 import { spendArrow, spendKnife } from "./gear.ts";
 import type { Enemies, Enemy } from "./enemies.ts";
 import { nextTo } from "./pathfinding.ts";
-import { placeLootOf } from "./loot.ts";
+import { finishEnemyDeath } from "./enemyDeath.ts";
 import { lostWeaponFor } from "./playerActions.ts";
 import type { Quests } from "./quests.ts";
 import type { VillagerWindows } from "./villagerWindows.ts";
@@ -166,16 +166,7 @@ export class Fighting {
       style === "magic" ? pickedSpellOf(player) : undefined,
     );
     if (!loot) return;
-    this.world.events.push({ type: "enemyDied", enemy: enemyId });
-    placeLootOf(this.world, this.quests, enemy, loot);
-    for (const unsynced of this.world.unsyncedPlayers.values()) {
-      if (unsynced.ranDryAgainst === enemyId)
-        unsynced.ranDryAgainst = undefined;
-      const { action } = unsynced;
-      if (action?.kind !== "fighting" || action.enemy !== enemyId) continue;
-      unsynced.action = undefined;
-      unsynced.path = [];
-    }
+    finishEnemyDeath(this.world, this.quests, enemyId, enemy, loot);
   }
 
   /** Every enemy's moves and swings; a busy player who can't be hit is left alone (#236). */
