@@ -193,6 +193,7 @@ export type PlayerAction =
 export const EVENTS = "events";
 /** A `damage` of 0 is a miss, unless `blocked` says a shield stopped it. */
 export type WorldEvent =
+  | { type: "burnHit"; enemy: string; player: string; damage: number }
   | {
       type: "playerSwing";
       player: string;

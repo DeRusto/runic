@@ -8,6 +8,7 @@ const EFFECT_LABELS = {
   air: "Weakened",
   water: "Slowed",
   earth: "Held",
+  fire: "Burning",
 } satisfies Record<SpellElement, string>;
 const elements = Object.keys(EFFECT_LABELS) as SpellElement[];
 
@@ -61,6 +62,7 @@ export class Overhead {
         air: document.createElement("span"),
         water: document.createElement("span"),
         earth: document.createElement("span"),
+        fire: document.createElement("span"),
       };
       for (const element of elements) {
         const label = this.effectLabels[element];
@@ -86,6 +88,11 @@ export class Overhead {
     this.pendingDamage -= damage;
     if (critical) this.pop(`${damage}!`, "damage critical");
     else this.pop(damage ? String(damage) : "miss", damage ? "damage" : "miss");
+  }
+
+  showBurn(damage: number) {
+    this.pendingDamage -= damage;
+    this.pop(String(damage), "damage burn");
   }
 
   /** A number that floats up from here and fades; its look comes from `kind`'s CSS class. */

@@ -32,6 +32,7 @@ import { stationTile } from "./stations.ts";
 /** How far through a gathering clip the result shows (spec §7). */
 const ATTEMPT_RESULT_AT = 0.4;
 const EAT_CLIP_SPEED = 1.33;
+const BURN_AFTER_CAST_MS = 120;
 
 /** "tin", "tin and coal", "tin, coal and ashstone". */
 const listNames = (names: string[]) =>
@@ -125,6 +126,22 @@ export function showFights(room: WorldConnection) {
           },
           event.critical,
         );
+      } else if (event.type === "burnHit") {
+        // The cast clip can connect after the first burn arrives from the server.
+        const castContact = ownContactAt.get(event.player);
+        killingContactMs =
+          castContact === undefined
+            ? 0
+            : Math.max(0, castContact + BURN_AFTER_CAST_MS - Date.now());
+        lastAttacker = event.player;
+        const overhead = enemyOverheads.get(event.enemy);
+        const showBurn = () => {
+          overhead?.showBurn(event.damage);
+          enemyFigures.get(event.enemy)?.flash();
+        };
+        overhead?.holdBlow(event.damage);
+        if (killingContactMs) setTimeout(showBurn, killingContactMs);
+        else showBurn();
       } else if (event.type === "enemySwing") {
         const { clip, contactMs } = clipsOf(event.enemy).swing(
           event.enemy,

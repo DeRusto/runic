@@ -19,6 +19,7 @@ import {
   type Style,
 } from "@runic/shared";
 import { attackBoostsOf, avoidanceBoostOf } from "./boosts.ts";
+import { advanceBurns } from "./fireBurn.ts";
 import { canBeHit } from "./busy.ts";
 import { die } from "./death.ts";
 import { spendRunes } from "./casting.ts";
@@ -55,6 +56,7 @@ export class Fighting {
 
   /** After the moves, so the first swing or shot lands on the tick the player arrives. */
   advancePlayerSwings() {
+    advanceBurns(this.world, this.enemies, this.quests);
     for (const [id, unsynced] of this.world.unsyncedPlayers) {
       const { action } = unsynced;
       if (action?.kind !== "fighting") continue;
