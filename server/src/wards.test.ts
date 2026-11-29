@@ -39,14 +39,15 @@ function run(s: Simulation, ticks: number) {
   return seen;
 }
 
-/** The damage of the enemy's first swing at player "a". */
-function firstEnemyHit(s: Simulation) {
-  const swing = run(s, 12).find(
-    (e) => e.type === "enemySwing" && e.player === "a",
-  );
+/** The enemy's first swing at player "a" among `events`. */
+function firstSwingIn(events: WorldEvent[]) {
+  const swing = events.find((e) => e.type === "enemySwing" && e.player === "a");
   if (swing?.type !== "enemySwing") throw new Error("the enemy never swung");
-  return swing.damage;
+  return swing;
 }
+
+/** The damage of the enemy's first swing at player "a". */
+const firstEnemyHit = (s: Simulation) => firstSwingIn(run(s, 12)).damage;
 
 const active = (s: Simulation) => [...s.state.players.get("a")!.prayers];
 
@@ -78,10 +79,7 @@ describe("a ward in a fight", () => {
   test("a Skeleton Mage's hit still holds a player with the magic ward on", () => {
     const s = fightWith("Z", "wardOfRunes");
     const events = run(s, 12);
-    const swing = events.find(
-      (e) => e.type === "enemySwing" && e.player === "a",
-    );
-    expect(swing).toMatchObject({ damage: 50 });
+    expect(firstSwingIn(events).damage).toBe(50);
     expect(events.some((e) => e.type === "held" && e.player === "a")).toBe(
       true,
     );

@@ -81,6 +81,10 @@ export type PrayerId = keyof typeof PRAYERS;
 export const isPrayer = (prayer: unknown): prayer is PrayerId =>
   typeof prayer === "string" && Object.hasOwn(PRAYERS, prayer);
 
+/** The prayer `id` names, or undefined for anything else. */
+const prayerOf = (id: string): Boost | Ward | undefined =>
+  isPrayer(id) ? PRAYERS[id] : undefined;
+
 /** Every prayer, lowest level first, as the Prayer tab lists them. */
 export const prayersInLevelOrder = () =>
   (Object.keys(PRAYERS) as PrayerId[]).sort(
@@ -112,10 +116,7 @@ export function prayersAfterToggle(
 ): string[] {
   if (active.includes(prayer)) return active.filter((on) => on !== prayer);
   const { ladder } = PRAYERS[prayer];
-  return [
-    ...active.filter((on) => PRAYERS[on as PrayerId]?.ladder !== ladder),
-    prayer,
-  ];
+  return [...active.filter((on) => prayerOf(on)?.ladder !== ladder), prayer];
 }
 
 /** The amount the active step of `ladder` adds, or 0 with none of it on. */
@@ -124,7 +125,7 @@ export const prayerBoostOf = (
   ladder: PrayerLadder,
 ) =>
   active.reduce((total, on) => {
-    const prayer: Boost | Ward | undefined = PRAYERS[on as PrayerId];
+    const prayer = prayerOf(on);
     return prayer?.ladder === ladder && "amount" in prayer
       ? total + prayer.amount
       : total;
@@ -139,8 +140,7 @@ export function drainPrayerPoints(
   active: readonly string[],
 ) {
   const total =
-    carried +
-    active.reduce((sum, on) => sum + (PRAYERS[on as PrayerId]?.drain ?? 0), 0);
+    carried + active.reduce((sum, on) => sum + (prayerOf(on)?.drain ?? 0), 0);
   return {
     points: Math.max(0, points - Math.floor(total / PRAYER_DRAIN_TICKS)),
     carried: total % PRAYER_DRAIN_TICKS,
@@ -150,7 +150,7 @@ export function drainPrayerPoints(
 /** Whether an active ward guards against enemies of `style` (Prayer spec §5). */
 export const wardsAgainst = (active: readonly string[], style: Style) =>
   active.some((on) => {
-    const prayer: Boost | Ward | undefined = PRAYERS[on as PrayerId];
+    const prayer = prayerOf(on);
     return prayer?.ladder === "ward" && prayer.style === style;
   });
 
