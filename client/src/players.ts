@@ -56,6 +56,7 @@ export function showPlayers(
     hitBoxes.delete(id);
     overheads.get(id)!.remove();
     overheads.delete(id);
+    holds.forget(id);
   });
 
   const frame = (now: number) => {

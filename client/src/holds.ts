@@ -11,6 +11,11 @@ export class Holds {
     else if (event.type === "playerDied") this.endsAt.delete(event.player);
   }
 
+  /** Drops a player who left the room. */
+  forget(player: string) {
+    this.endsAt.delete(player);
+  }
+
   /** Whole seconds of hold `player` has left at `now`, rounded up; 0 when not held. */
   secondsLeft(player: string, now: number) {
     const left = (this.endsAt.get(player) ?? now) - now;

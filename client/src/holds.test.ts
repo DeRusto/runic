@@ -21,6 +21,13 @@ describe("Holds", () => {
     expect(holds.secondsLeft("a", 2700)).toBe(0);
   });
 
+  test("a player who leaves is forgotten", () => {
+    const holds = new Holds();
+    holds.apply({ type: "held", player: "a", ticks: 6 }, 0);
+    holds.forget("a");
+    expect(holds.secondsLeft("a", 0)).toBe(0);
+  });
+
   test("dying ends the hold at once", () => {
     const holds = new Holds();
     holds.apply({ type: "held", player: "a", ticks: 6 }, 0);

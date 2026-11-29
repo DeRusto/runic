@@ -204,6 +204,28 @@ describe("what a held player can still do", () => {
     expect(player).toMatchObject({ x: 2, y: 1, action: "", target: "" });
   });
 
+  test("one walk click while held is refused once, and the walk does not resume after the hold", () => {
+    const { sim, player, setRoll } = held();
+    expect(holds(run(sim, FIRST_SHOT_TICK))).toEqual([FIRST_HOLD]);
+    setRoll(MISS);
+    sim.queueWalk("a", { x: 2, y: 2 });
+    // Through tick 12, the first free one, before the Mage's next cast on tick 13.
+    expect(toldHeld(run(sim, MAGE_HOLD_TICKS + 1))).toHaveLength(1);
+    expect(player).toMatchObject({ x: 2, y: 1, action: "" });
+  });
+
+  test("an idle melee fighter out of reach starts to fight back, and that first step is refused with the line", () => {
+    const { sim, player, setRoll } = held();
+    const events = run(sim, FIRST_SHOT_TICK);
+    expect(holds(events)).toEqual([FIRST_HOLD]);
+    setRoll(MISS);
+    const next = run(sim, 1);
+    expect(toldHeld(next)).toEqual([
+      expect.objectContaining({ tick: FIRST_SHOT_TICK + 1 }),
+    ]);
+    expect(player).toMatchObject({ x: 2, y: 1, action: "", target: "" });
+  });
+
   test("a gathering walk is refused with the line too", () => {
     const { sim, player, setRoll } = held({}, [
       "TTTTTTTTTT",
