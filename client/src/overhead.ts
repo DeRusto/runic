@@ -20,6 +20,7 @@ export class Overhead {
   private fill = document.createElement("i");
   private prayerMark = document.createElement("div");
   private effectLabels?: Record<SpellElement, HTMLSpanElement>;
+  private heldLabel?: HTMLSpanElement;
   private clearSaid?: ReturnType<typeof setTimeout>;
   /** Blows the server has decided but the clips haven't reached yet, so the bar doesn't show them. */
   private pendingDamage = 0;
@@ -57,7 +58,7 @@ export class Overhead {
     if (!this.effectLabels) {
       if (!elements.some((element) => enemy[element])) return;
       const row = document.createElement("div");
-      row.className = "enemy-effects";
+      row.className = "effects";
       this.effectLabels = {
         air: document.createElement("span"),
         water: document.createElement("span"),
@@ -77,6 +78,22 @@ export class Overhead {
       const hidden = !enemy[element];
       if (label.hidden !== hidden) label.hidden = hidden;
     }
+  }
+
+  /** Call once a frame: "Held 2s" above a player a Skeleton Mage holds, with the seconds left, in earth's colour (#335). */
+  showHeld(seconds: number) {
+    if (!this.heldLabel) {
+      if (!seconds) return;
+      const row = document.createElement("div");
+      row.className = "effects";
+      this.heldLabel = document.createElement("span");
+      this.heldLabel.dataset.element = "earth";
+      row.append(this.heldLabel);
+      this.element.prepend(row);
+    }
+    const text = seconds ? `Held ${seconds}s` : "";
+    if (this.heldLabel.textContent !== text) this.heldLabel.textContent = text;
+    this.heldLabel.hidden = !seconds;
   }
 
   /** Keeps a blow off the bar until `showBlow`, when its clip connects. */

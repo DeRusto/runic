@@ -131,11 +131,13 @@ test.each([
   },
 );
 
+// The Mage fights in the magic style (#335): a sword's 40% loses 10 points against it, to 30%,
+// and a bow's 45% gains 10, to 55%.
 test.each([
-  [{ weapon: "copperSword", weaponCount: 1 }, 0.49, true],
-  [{ weapon: "copperSword", weaponCount: 1 }, 0.51, false],
-  [BOW, 0.44, true],
-  [BOW, 0.46, false],
+  [{ weapon: "copperSword", weaponCount: 1 }, 0.29, true],
+  [{ weapon: "copperSword", weaponCount: 1 }, 0.31, false],
+  [BOW, 0.54, true],
+  [BOW, 0.56, false],
 ] as const)(
   "the player's %j hits a Mage on a roll of %d: %s",
   (gear, roll, lands) => {
@@ -146,12 +148,13 @@ test.each([
   },
 );
 
+// Its 70% gains 10 points on a sword, to 80%, and loses 10 on a bow, to 60% (#335).
 test.each([
-  [{ weapon: "copperSword", weaponCount: 1 }, 0.59, true],
-  [{ weapon: "copperSword", weaponCount: 1 }, 0.61, false],
-  [BOW, 0.69, true],
-  [BOW, 0.71, false],
-  [{ defenseXp: 4050 }, 0.59, false],
+  [{ weapon: "copperSword", weaponCount: 1 }, 0.79, true],
+  [{ weapon: "copperSword", weaponCount: 1 }, 0.81, false],
+  [BOW, 0.59, true],
+  [BOW, 0.61, false],
+  [{ defenseXp: 4050 }, 0.79, false],
 ] as const)(
   "a Mage shooting at %j hits on a roll of %d: %s",
   (gear, roll, lands) => {

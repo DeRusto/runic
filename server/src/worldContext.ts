@@ -2,6 +2,7 @@ import {
   addXp,
   BANK_SLOTS,
   COMBAT_LOCK_TICKS,
+  heldRefusal,
   INVENTORY_SLOTS,
   MASTERY_SHARE_PERCENT,
   maxHealthOf,
@@ -108,6 +109,21 @@ export class World {
     unsynced.path = [];
     unsynced.action = undefined;
     Object.assign(this.player(id), { target: "", action: "" });
+  }
+
+  /** Holds the player in place for `ticks` from now, restarting any running hold, and tells everyone (#335). */
+  hold(id: string, ticks: number) {
+    this.unsynced(id).heldUntilTick = this.state.tick + ticks;
+    this.events.push({ type: "held", player: id, ticks });
+  }
+
+  /** Ends the player's action and walk and says why, if a Skeleton Mage's hold covers this tick (#335). True if it did. */
+  stopIfHeld(id: string) {
+    const line = heldRefusal(this.unsynced(id), this.state.tick);
+    if (!line) return false;
+    this.clearAction(id);
+    this.tell(id, line);
+    return true;
   }
 
   /** Death or logout on the target's side ends following too. */

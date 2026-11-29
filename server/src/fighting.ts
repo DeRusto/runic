@@ -207,6 +207,9 @@ export class Fighting {
     );
     player.health -= damage;
     for (const [field, gained] of xp) this.world.earnXp(player, field, gained);
+    // A later hold restarts the timer from its own hit and never adds to a running one (#335).
+    const { holdTicks } = ENEMIES[enemy.kind];
+    if (holdTicks && hit && !blocked) this.world.hold(playerId, holdTicks);
     this.world.events.push({
       type: "enemySwing",
       enemy: enemyId,

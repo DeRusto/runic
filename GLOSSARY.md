@@ -321,14 +321,14 @@ Points an entity adds to its own chance to hit, against a player's Avoidance. Th
 _Avoid_: Precision, attack bonus
 
 **Style**:
-How a fighter fights: melee, ranged or magic. A player's style is the weapon in hand when the hit resolves, so a sword or bare hands fight in melee, a bow or throwing knives at range, and a staff with magic (#271, #317). Each enemy has one fixed style in its stats (#271). The Skeleton Mage and Thornling fight at range (#298, #299); no enemy fights with magic yet.
+How a fighter fights: melee, ranged or magic. A player's style is the weapon in hand when the hit resolves, so a sword or bare hands fight in melee, a bow or throwing knives at range, and a staff with magic (#271, #317). Each enemy has one fixed style in its stats (#271). The Thornling fights at range (#299), and the Skeleton Mage fights with magic (#335).
 _Avoid_: Combat style, attack type, stance (each style has its own stances)
 
 **Ranged enemy**:
-An enemy with a shot reach in its stats. While fighting, it stands and shoots when its target is within reach and in sight. It follows its path toward the target if either condition fails. A shot rolls like a swing and spends no ammunition.
+An enemy with a shot reach in its stats, whatever its style: the Thornling shoots in the ranged style, and the Skeleton Mage casts in the magic style (#335). While fighting, it stands and attacks when its target is within reach and in sight. It follows its path toward the target if either condition fails. A shot or cast rolls like a swing and spends no ammunition.
 
 **Skeleton Mage**:
-Runestone Hollow's ranged enemy. It shoots from up to 5 tiles and chases players it notices within 3 tiles by a walking route. It can leave a bone sigil for Hollis's quest.
+Runestone Hollow's magic enemy, and Runic's first. It casts from up to 5 tiles, and each landed cast holds the player for 6 ticks. It chases players it notices within 3 tiles by a walking route. It can leave a bone sigil for Hollis's quest (#335).
 
 **Combat triangle**:
 The rule that melee beats ranged, ranged beats magic and magic beats melee (#72, #271). A player with a staff fights on its magic side, so a cast lands 10 points more often on a melee enemy and 10 less often on a ranged one (#317). A fighter whose style beats the other side's gains 10 points to land each hit, and one whose style is beaten loses 10, on the Accuracy and Avoidance scale. It applies to both sides of every swing and shot, changes how often a hit lands and never how hard, and leaves armour alone. An enemy's chance to hit still never falls below 5%.
@@ -723,7 +723,7 @@ The utility spell that turns one item into the general store's buy price in coin
 _Avoid_: Alchemy, sell spell
 
 **Hold**:
-The effect of a landed earth spell. The enemy stays on its tile for 6 ticks from a dart or 12 from a surge, and can still attack in reach. The label above it reads Held (Magic spec §8).
+Being kept on one's tile for a few ticks, with attacks in reach still allowed. A landed earth spell holds an enemy for 6 ticks from a dart or 12 from a surge (Magic spec §8). A landed Skeleton Mage cast holds a player for 6 ticks: a walk click, or an attack or action that needs a step, is refused with "You are held and can't move.", while eating, drinking and casting still work (Magic spec §10). A later hold restarts the timer and never stacks. The label above the held figure reads Held.
 
 **Weaken**:
 The effect of a landed air spell. The enemy loses 5 Accuracy points from a dart or 10 from a surge, for 20 ticks. The label above it reads Weakened (Magic spec §8).

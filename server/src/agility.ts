@@ -109,7 +109,9 @@ export class Agility {
         this.land(id, crossing);
       } else if (
         action?.kind === "approachingObstacle" &&
-        !unsynced.path.length
+        !unsynced.path.length &&
+        // A crossing is steps, so a hold refuses it as it does a walk (#335).
+        !this.world.stopIfHeld(id)
       ) {
         this.begin(id, action.obstacle, action.from);
       }
