@@ -609,7 +609,7 @@ describe("dying", () => {
       run(s, 5);
       expect([...player(s).inventory].every((item) => item === "")).toBe(true);
       expect([...player(s).inventoryCounts].every((n) => n === 0)).toBe(true);
-      expect(player(s)).toMatchObject({ weapon: "", head: "" });
+      expect(flatPlayerOf(player(s))).toMatchObject({ weapon: "", head: "" });
       expect([...player(s).tools]).toEqual(["pickaxe", "hammer"]);
     });
 

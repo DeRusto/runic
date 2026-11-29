@@ -144,7 +144,7 @@ describe("spending arrows", () => {
     const s = archer({}, 0, 0, MISS);
     s.queueTarget("a", "0");
     run(s, 9);
-    expect(me(s).ammoCount).toBe(8);
+    expect(me(s).equipment.ammoCount).toBe(8);
   });
 
   test("the last arrow's shot refills the slot with up to 200 of the same arrow from the inventory, and the fight carries on", () => {
@@ -157,7 +157,10 @@ describe("spending arrows", () => {
     const events = run(s, 9);
     expect(shotTicks(events)).toEqual([1, 9]);
     // 200 came in after the first shot, and the second spent one.
-    expect(me(s)).toMatchObject({ ammo: "copperArrow", ammoCount: 199 });
+    expect(flatPlayerOf(me(s))).toMatchObject({
+      ammo: "copperArrow",
+      ammoCount: 199,
+    });
     expect([...me(s).inventory.slice(0, 3)]).toEqual([
       "bronzeArrow",
       EMPTY_SLOT,
@@ -176,7 +179,7 @@ describe("spending arrows", () => {
     const events = run(s, 17);
     expect(shotTicks(events)).toEqual([1]);
     expect(told(events)).toEqual([OUT_OF_ARROWS_LINE]);
-    expect(me(s)).toMatchObject({
+    expect(flatPlayerOf(me(s))).toMatchObject({
       ammo: "",
       ammoCount: 0,
       action: "",
@@ -215,7 +218,7 @@ describe("fighting back", () => {
     const events = run(s, 16);
     // The Spider's swing on tick 5 finds them idle; they reply 4 ticks later and every 8.
     expect(shotTicks(events)).toEqual([9, 17]);
-    expect(me(s).ammoCount).toBe(7);
+    expect(me(s).equipment.ammoCount).toBe(7);
   });
 });
 
@@ -258,7 +261,7 @@ describe("walking into reach", () => {
     const s = archer({ rows: OX });
     s.queueTarget("a", "0");
     run(s, 1);
-    expect(me(s).ammoCount).toBe(9);
+    expect(me(s).equipment.ammoCount).toBe(9);
     // It is now 13 tiles off: 7 steps, a tile per 2 ticks, puts it back in reach on tick 14.
     spider(s).x = 14;
     const walking = run(s, 12);
@@ -269,7 +272,7 @@ describe("walking into reach", () => {
       x: 7,
     });
     expect(shotTicks(run(s, 1))).toEqual([14]);
-    expect(me(s)).toMatchObject({ ammoCount: 8, x: 8 });
+    expect(flatPlayerOf(me(s))).toMatchObject({ ammoCount: 8, x: 8 });
   });
 });
 
@@ -398,7 +401,11 @@ describe("sight", () => {
       const events = run(s, 3);
       // Two steps to (3,2), the nearest tile with a clear line past (4,1); the shot comes on arrival.
       expect(shotTicks(events), between).toEqual([3]);
-      expect(me(s), between).toMatchObject({ x: 3, y: 2, ammoCount: 9 });
+      expect(flatPlayerOf(me(s)), between).toMatchObject({
+        x: 3,
+        y: 2,
+        ammoCount: 9,
+      });
     }
   });
 

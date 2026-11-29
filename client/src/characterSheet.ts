@@ -195,9 +195,9 @@ export function showCharacterSheet(
     },
     /** Only redraws when the gear changes, as with the tools. */
     drawGear(me: SyncedPlayer) {
-      const items = GEAR_SLOTS.map((gearSlot) => me[gearSlot]);
+      const items = GEAR_SLOTS.map((gearSlot) => me.equipment[gearSlot]);
       const counts = STACKING_GEAR_SLOTS.map(
-        (slot) => me[gearCountField(slot)],
+        (slot) => me.equipment[gearCountField(slot)],
       );
       const drawn = [...items, ...counts].join();
       if (drawn === gearDrawn) return;
@@ -210,7 +210,7 @@ export function showCharacterSheet(
         ]),
       ]);
       for (const { gearSlot, box } of gearSlots) {
-        const item = me[gearSlot];
+        const item = me.equipment[gearSlot];
         box.dataset.item = item;
         box.setAttribute("aria-disabled", String(!item));
         box.setAttribute("aria-label", describe(gearSlot));

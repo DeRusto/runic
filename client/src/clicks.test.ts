@@ -70,7 +70,16 @@ test("a click on an enemy with a bow and no arrows says why and sends no attack"
     send,
     sessionId: "me",
     state: {
-      players: new Map([["me", { action: "", weapon: "birchBow", ammo: "" }]]),
+      players: new Map([
+        [
+          "me",
+          {
+            action: "",
+            skills: {},
+            equipment: { weapon: "birchBow", ammo: "" },
+          },
+        ],
+      ]),
     },
     onLeave: vi.fn(),
   } as unknown as WorldConnection;
@@ -109,7 +118,15 @@ test("a click on an enemy with a staff and no spell picked says why and sends no
     sessionId: "me",
     state: {
       players: new Map([
-        ["me", { action: "", weapon: "birchStaff", combatSpell: "" }],
+        [
+          "me",
+          {
+            action: "",
+            combatSpell: "",
+            skills: {},
+            equipment: { weapon: "birchStaff" },
+          },
+        ],
       ]),
     },
     onLeave: vi.fn(),
@@ -147,7 +164,9 @@ test("the Thornling's right-click menu names it and sends the selected attack", 
   const room = {
     send,
     sessionId: "me",
-    state: { players: new Map([["me", { action: "" }]]) },
+    state: {
+      players: new Map([["me", { action: "", skills: {}, equipment: {} }]]),
+    },
     onLeave: vi.fn(),
   } as unknown as WorldConnection;
   walkOnClick(

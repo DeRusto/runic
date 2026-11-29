@@ -1,4 +1,5 @@
 import {
+  flatPlayerOf,
   atRangeOf,
   attackRefusal,
   canShootAt,
@@ -48,7 +49,7 @@ export class Walking {
     switch (intent.kind) {
       case "fighting": {
         // A bow with no arrows, or a staff with no spell or runes, can't start an attack (Ranged spec §4, Magic spec §5).
-        const refusal = attackRefusal(player);
+        const refusal = attackRefusal(flatPlayerOf(player));
         if (refusal) {
           this.world.clearAction(id);
           this.world.tell(id, refusal);
@@ -56,7 +57,7 @@ export class Walking {
           unsynced.action = {
             kind: "fighting",
             enemy: intent.enemy,
-            style: playerStyleOf(player),
+            style: playerStyleOf(player.equipment),
           };
         break;
       }
@@ -145,7 +146,7 @@ export class Walking {
         // Re-pathed every step since it can move. A path's last step lands on its tile, so
         // stopping short of that is exactly "next to" (spec D1).
         const enemy = this.world.state.enemies.get(unsynced.action.enemy)!;
-        const atRange = atRangeOf(player);
+        const atRange = atRangeOf(flatPlayerOf(player));
         if (atRange) {
           if (!this.walkIntoShot(id, enemy, atRange.reachTiles)) continue;
         } else {

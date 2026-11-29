@@ -5,6 +5,7 @@ import {
   BANK_SLOTS,
   maxPrayerPoints,
   EMPTY_SLOT,
+  GEAR_SLOTS,
   gearCountField,
   STACKING_GEAR_SLOTS,
   wornCountOf,
@@ -20,7 +21,7 @@ import { getTableColumns } from "drizzle-orm";
 import { players } from "./schema.ts";
 import type { PlayerSave } from "./saves.ts";
 import { maxHealthTotal } from "./worldContext.ts";
-import { Player, Skills } from "./worldState.ts";
+import { Equipment, Player, Skills } from "./worldState.ts";
 
 /** Every column of the save, so a new column is saved without touching this file. */
 const SAVED_FIELDS = Object.keys(getTableColumns(players)).filter(
@@ -29,8 +30,18 @@ const SAVED_FIELDS = Object.keys(getTableColumns(players)).filter(
 
 type SkillField = (typeof SKILLS)[number][1];
 const SKILL_FIELDS = new Set<string>(SKILLS.map(([, field]) => field));
-const isSkillField = (field: string): field is SkillField =>
-  SKILL_FIELDS.has(field);
+const EQUIPMENT_FIELDS = new Set<string>([
+  ...GEAR_SLOTS,
+  ...STACKING_GEAR_SLOTS.map(gearCountField),
+]);
+
+/** The child schema of the synced player that holds a save column, or undefined for one the player holds itself (#349). */
+const childHolding = (field: string) =>
+  SKILL_FIELDS.has(field)
+    ? "skills"
+    : EQUIPMENT_FIELDS.has(field)
+      ? "equipment"
+      : undefined;
 
 /** Every skill at 0 experience. */
 export const NO_EXPERIENCE = Object.fromEntries(
@@ -104,15 +115,17 @@ export function syncedOf(save: PlayerSave) {
   };
 }
 
-/** The synced player holding these fields, as `syncedOf` gives them: the experience goes into its skills (#349). */
+/** The synced player holding these fields, as `syncedOf` gives them: the experience goes into its skills and the worn gear into its equipment (#349). */
 export function syncedPlayerOf(
   fields: ReturnType<typeof syncedOf>,
 ): InstanceType<typeof Player> {
-  const entries = Object.entries(fields);
-  const skills = entries.filter(([field]) => isSkillField(field));
-  const own = entries.filter(([field]) => !isSkillField(field));
-  return Object.assign(new Player(), Object.fromEntries(own), {
-    skills: Object.assign(new Skills(), Object.fromEntries(skills)),
+  const heldBy = (child: ReturnType<typeof childHolding>) =>
+    Object.fromEntries(
+      Object.entries(fields).filter(([field]) => childHolding(field) === child),
+    );
+  return Object.assign(new Player(), heldBy(undefined), {
+    skills: Object.assign(new Skills(), heldBy("skills")),
+    equipment: Object.assign(new Equipment(), heldBy("equipment")),
   });
 }
 
@@ -136,13 +149,19 @@ export function playerFromSave(
   });
 }
 
-/** What to write to the database for this player: every column, read from the synced player and its skills.
+/** What to write to the database for this player: every column, read from the synced player, its skills and its equipment.
  * A quest's synced ids and stages become the progress record the save holds (#231); the caller
  * that knows the unsynced state adds each quest's repeat turn-ins. */
 export function saveOf(player: InstanceType<typeof Player>): PlayerSave {
   const saved = Object.fromEntries(
     SAVED_FIELDS.map((field) => {
-      const value = isSkillField(field) ? player.skills[field] : player[field];
+      const child = childHolding(field);
+      // Indexed by name: every column is a field of the player or of the child that holds it.
+      const holder = (child ? player[child] : player) as unknown as Record<
+        string,
+        unknown
+      >;
+      const value = holder[field];
       return [field, value instanceof ArraySchema ? [...value] : value];
     }),
   ) as Record<string, unknown>;

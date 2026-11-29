@@ -134,8 +134,7 @@ const stateHolding = (...stacks: [string, number][]) => ({
         },
         pinnedSkills: TODAY,
         tools: [],
-        weapon: "",
-        shield: "",
+        equipment: { weapon: "", shield: "" },
         inventory: [
           ...stacks.map(([item]) => item),
           ...Array<string>(INVENTORY_SLOTS - stacks.length).fill(EMPTY_SLOT),

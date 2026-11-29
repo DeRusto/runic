@@ -78,7 +78,7 @@ test("a hit spends the arrow without rolling for recovery", () => {
   expect(sim.events).toContainEqual(
     expect.objectContaining({ type: "playerSwing", damage: 200 }),
   );
-  expect(sim.state.players.get("a")!.ammoCount).toBe(0);
+  expect(sim.state.players.get("a")!.equipment.ammoCount).toBe(0);
   expect(random).toHaveBeenCalledTimes(3);
   expect(drops(sim)).toEqual([]);
 });
@@ -93,7 +93,7 @@ test("walking away before the shot fires spends no ammo and makes no rolls", () 
   sim.tick();
   sim.queueWalk("a", { x: 1, y: 1 });
   advanceTo(sim, 10);
-  expect(sim.state.players.get("a")!.ammoCount).toBe(1);
+  expect(sim.state.players.get("a")!.equipment.ammoCount).toBe(1);
   expect(random).not.toHaveBeenCalled();
   expect(drops(sim)).toEqual([]);
 });

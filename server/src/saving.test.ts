@@ -246,10 +246,13 @@ test("a sword equipped over the network is synced, and worn again after logging 
   const synced = (r: Room) => (r.state as any).players.get(r.sessionId);
 
   room.send(EQUIP_INTENT, 0);
-  await vi.waitFor(() => expect(synced(room).weapon).toBe("copperSword"), {
-    timeout: TICK_MS * 3,
-    interval: 20,
-  });
+  await vi.waitFor(
+    () => expect(synced(room).equipment.weapon).toBe("copperSword"),
+    {
+      timeout: TICK_MS * 3,
+      interval: 20,
+    },
+  );
   expect(synced(room).inventory[0]).toBe("");
 
   const closed = new Promise((resolve) => room.onLeave(resolve));
@@ -257,7 +260,7 @@ test("a sword equipped over the network is synced, and worn again after logging 
   await closed;
 
   const back = await joined(client);
-  expect(synced(back).weapon).toBe("copperSword");
+  expect(synced(back).equipment.weapon).toBe("copperSword");
 
   back.send(TAKE_OFF_INTENT, "weapon");
   await vi.waitFor(
@@ -267,7 +270,7 @@ test("a sword equipped over the network is synced, and worn again after logging 
       interval: 20,
     },
   );
-  expect(synced(back).weapon).toBe("");
+  expect(synced(back).equipment.weapon).toBe("");
 });
 
 test("the Blacksmith's tools, asked for in conversation, reach the client with a told line, and survive logging out", async () => {

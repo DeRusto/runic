@@ -207,7 +207,7 @@ describe("the busy state", () => {
     sim.makeBusy("a", 5, { hittable: true });
     const before = {
       inventory: [...player(sim).inventory],
-      weapon: player(sim).weapon,
+      weapon: player(sim).equipment.weapon,
     };
 
     sim.takeOff("a", "weapon");
@@ -216,7 +216,7 @@ describe("the busy state", () => {
     sim.equip("a", 0);
 
     expect([...player(sim).inventory]).toEqual(before.inventory);
-    expect(player(sim).weapon).toBe(before.weapon);
+    expect(player(sim).equipment.weapon).toBe(before.weapon);
   });
 
   test("a stunned player can still be hit, and doesn't fight back while stunned", () => {

@@ -23,9 +23,9 @@ export function wear(
   item: string,
   count: number,
 ) {
-  player[gearSlot] = item;
+  player.equipment[gearSlot] = item;
   if (isStackingGearSlot(gearSlot))
-    player[gearCountField(gearSlot)] = item ? count : 0;
+    player.equipment[gearCountField(gearSlot)] = item ? count : 0;
 }
 
 /** Takes up to `wanted` from an inventory slot's stack, emptying the slot when none are left. Returns how many it took. */
@@ -42,8 +42,8 @@ function takeFromSlot(world: World, id: string, slot: number, wanted: number) {
 /** Spends one worn knife, hit or miss, and reports whether any are left (#279). */
 export function spendKnife(world: World, id: string) {
   const player = world.player(id);
-  const count = player.weaponCount - 1;
-  wear(player, "weapon", count ? player.weapon : "", count);
+  const count = player.equipment.weaponCount - 1;
+  wear(player, "weapon", count ? player.equipment.weapon : "", count);
   return count > 0;
 }
 
@@ -54,8 +54,8 @@ export function spendKnife(world: World, id: string) {
  */
 export function spendArrow(world: World, id: string) {
   const player = world.player(id);
-  const arrow = player.ammo;
-  let count = player.ammoCount - 1;
+  const arrow = player.equipment.ammo;
+  let count = player.equipment.ammoCount - 1;
   const refilling = count === 0;
   const stack = ITEMS[itemParts(arrow).base].stack;
   player.inventory.forEach((item, slot) => {
@@ -87,13 +87,16 @@ export class Gear {
       this.world.tell(id, refusal);
       return;
     }
-    if (player[gear.slot] === item && ITEMS[itemParts(item).base].stack > 1) {
+    if (
+      player.equipment[gear.slot] === item &&
+      ITEMS[itemParts(item).base].stack > 1
+    ) {
       this.topUp(id, slot, gear.slot);
       return;
     }
     // Whatever was worn lands where this came from, with its count, so swapping always works (spec §4).
-    const worn = player[gear.slot];
-    const wornCount = wornCountOf(player, gear.slot);
+    const worn = player.equipment[gear.slot];
+    const wornCount = wornCountOf(player.equipment, gear.slot);
     const count = player.inventoryCounts[slot]!;
     this.placeGear(id, slot, worn, wornCount);
     wear(player, gear.slot, item, count);
@@ -106,7 +109,7 @@ export class Gear {
   takeOff(id: string, gearSlot: GearSlot) {
     if (!this.world.canAct(id) || !GEAR_SLOTS.includes(gearSlot)) return;
     const player = this.world.state.players.get(id)!;
-    const worn = player[gearSlot];
+    const worn = player.equipment[gearSlot];
     if (!worn) return;
     const slot = player.inventory.indexOf(EMPTY_SLOT);
     if (slot < 0) {
@@ -114,7 +117,7 @@ export class Gear {
       return;
     }
     // The whole stack comes off together (Ranged spec §2).
-    this.placeGear(id, slot, worn, wornCountOf(player, gearSlot));
+    this.placeGear(id, slot, worn, wornCountOf(player.equipment, gearSlot));
     wear(player, gearSlot, "", 0);
     this.world.fitHealth(id);
   }
@@ -126,17 +129,17 @@ export class Gear {
   private topUp(id: string, slot: number, gearSlot: GearSlot) {
     if (!isStackingGearSlot(gearSlot)) return;
     const player = this.world.player(id);
-    const item = player[gearSlot];
+    const item = player.equipment[gearSlot];
     const field = gearCountField(gearSlot);
     const moved = Math.min(
-      ITEMS[itemParts(item).base].stack - player[field],
+      ITEMS[itemParts(item).base].stack - player.equipment[field],
       player.inventoryCounts[slot]!,
     );
     if (moved <= 0) {
       this.world.tell(id, `Your ${gearSlot} slot is full.`);
       return;
     }
-    player[field] += takeFromSlot(this.world, id, slot, moved);
+    player.equipment[field] += takeFromSlot(this.world, id, slot, moved);
   }
 
   /** Puts `count` of gear, or "", in a slot. A drop waiting on the slot meant what was there, not this. */

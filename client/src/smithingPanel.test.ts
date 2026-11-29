@@ -1,4 +1,7 @@
 import {
+  GEAR_SLOTS,
+  gearCountField,
+  STACKING_GEAR_SLOTS,
   AUGMENTATIONS,
   itemName,
   MAKE_INTENT,
@@ -62,17 +65,26 @@ vi.stubGlobal("document", {
 });
 
 const SKILL_FIELDS = new Set<string>(SKILLS.map(([, field]) => field));
+const EQUIPMENT_FIELDS = new Set<string>([
+  ...GEAR_SLOTS,
+  ...STACKING_GEAR_SLOTS.map(gearCountField),
+]);
 
-/** A fake synced player from flat fields, nested as the real one is: experience in its skills. */
+/** A fake synced player from flat fields, nested as the real one is: experience in its skills, worn gear in its equipment. */
 const synced = (fields: object) => {
   const entries = Object.entries(fields);
+  const heldBy = (child: Set<string> | undefined) =>
+    Object.fromEntries(
+      entries.filter(([field]) =>
+        child
+          ? child.has(field)
+          : !SKILL_FIELDS.has(field) && !EQUIPMENT_FIELDS.has(field),
+      ),
+    );
   return {
-    ...Object.fromEntries(
-      entries.filter(([field]) => !SKILL_FIELDS.has(field)),
-    ),
-    skills: Object.fromEntries(
-      entries.filter(([field]) => SKILL_FIELDS.has(field)),
-    ),
+    ...heldBy(undefined),
+    skills: heldBy(SKILL_FIELDS),
+    equipment: heldBy(EQUIPMENT_FIELDS),
   } as unknown as SyncedPlayer;
 };
 

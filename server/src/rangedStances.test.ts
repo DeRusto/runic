@@ -112,13 +112,13 @@ describe("choosing a Ranged stance", () => {
       held: ["copperSword"],
     });
     s.equip("a", 0);
-    expect(me(s)).toMatchObject({
+    expect(flatPlayerOf(me(s))).toMatchObject({
       weapon: "copperSword",
       rangedStance: "rapid",
       stance: "precise",
     });
     s.equip("a", 0);
-    expect(me(s)).toMatchObject({
+    expect(flatPlayerOf(me(s))).toMatchObject({
       weapon: "birchBow",
       rangedStance: "rapid",
       stance: "precise",
@@ -243,7 +243,7 @@ describe("changing mid-fight", () => {
     const s = archer({ rows: KNIFE_REACH, held: ["copperThrowingKnife"] });
     expect(shotTicks(attack(s), 2)).toEqual([1]);
     s.equip("a", 0);
-    expect(me(s).weapon).toBe("copperThrowingKnife");
+    expect(me(s).equipment.weapon).toBe("copperThrowingKnife");
     expect(shotTicks(s, 13)).toEqual([9, 15]);
   });
 
@@ -251,7 +251,7 @@ describe("changing mid-fight", () => {
     const s = thrower({ held: ["birchBow"] });
     expect(shotTicks(attack(s), 2)).toEqual([1]);
     s.equip("a", 0);
-    expect(me(s).weapon).toBe("birchBow");
+    expect(me(s).equipment.weapon).toBe("birchBow");
     expect(shotTicks(s, 13)).toEqual([7, 15]);
   });
 

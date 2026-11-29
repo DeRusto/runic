@@ -100,7 +100,7 @@ describe("the combat triangle in a fight (#271)", () => {
     expect(enemyDamage(before)).toEqual([]);
     s.equip("a", 0);
     const after = run(s, 12);
-    expect(s.state.players.get("a")!.weapon).toBe("birchBow");
+    expect(s.state.players.get("a")!.equipment.weapon).toBe("birchBow");
     expect(enemyDamage(after).length).toBeGreaterThan(0);
     expect(enemyDamage(after).every((damage) => damage > 0)).toBe(true);
   });
@@ -112,7 +112,7 @@ describe("the combat triangle in a fight (#271)", () => {
     expect(playerDamage(before)).toEqual([0]);
     s.equip("a", 0);
     const after = run(s, 12);
-    expect(s.state.players.get("a")!.weapon).toBe("copperSword");
+    expect(s.state.players.get("a")!.equipment.weapon).toBe("copperSword");
     expect(enemyDamage(after).length).toBeGreaterThan(0);
     expect(enemyDamage(after).every((damage) => damage === 0)).toBe(true);
   });

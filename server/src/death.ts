@@ -16,13 +16,13 @@ export function die(world: World, id: string, player: SyncedPlayer) {
   // Drop on death (#119): the Toolbelt stays.
   player.inventory.forEach((_, slot) => dropFromSlot(world, id, slot));
   for (const gearSlot of GEAR_SLOTS) {
-    const worn = player[gearSlot];
+    const worn = player.equipment[gearSlot];
     if (!worn) continue;
     // A stacking slot drops its whole stack as one ground item (Ranged spec §2).
     world.groundItems.spawn(
       player,
       worn,
-      wornCountOf(player, gearSlot),
+      wornCountOf(player.equipment, gearSlot),
       player.username,
       world.state.tick,
     );

@@ -2,7 +2,7 @@ import { itemParts } from "./items.ts";
 import { levelFor } from "./skills.ts";
 import { arrow, bow, staff, sword, throwingKnife } from "./weapons.ts";
 
-/** The names of a player's synced gear fields, which are also their save columns. */
+/** The names of the synced fields in a player's equipment, which are also their save columns. */
 export const GEAR_SLOTS = [
   "weapon",
   "shield",

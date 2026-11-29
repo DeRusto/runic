@@ -176,7 +176,8 @@ export function walkOnClick(
 
   const attack = (enemy: NonNullable<ReturnType<typeof enemyUnder>>) => {
     if (crossing()) return;
-    const refused = attackRefusal(room.state.players.get(room.sessionId) ?? {});
+    const me = room.state.players.get(room.sessionId);
+    const refused = attackRefusal(me ? flatPlayerOf(me) : {});
     if (refused) return printChatLine(refused);
     showMarker(enemy.tile.x, enemy.tile.y);
     room.send(TARGET_INTENT, enemy.id);

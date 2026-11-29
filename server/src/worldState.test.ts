@@ -11,6 +11,14 @@ test("every row in SKILLS is a synced field of a player's skills, so a new skill
   expect(syncedFieldsOf(Skills)).toEqual(SKILLS.map(([, field]) => field));
 });
 
+test("the player schema keeps well under Colyseus's cap on synced fields, with skills and gear as one field each", () => {
+  const fields = syncedFieldsOf(Player);
+  expect(fields.length).toBeLessThanOrEqual(30);
+  expect(fields).toContain("skills");
+  expect(fields).toContain("equipment");
+  expect(fields.filter((field) => field.endsWith("Xp"))).toEqual([]);
+});
+
 test("each player gets their own skills, and experience earned in them reaches clients", () => {
   const server = new WorldState();
   server.players.set("a", new Player());

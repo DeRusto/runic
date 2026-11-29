@@ -66,13 +66,13 @@ export class Fighting {
       if (this.world.state.tick < unsynced.nextSwingTick) continue;
       // Rechecked before every attack, so nothing is spent on a gone target or a bow or staff
       // taken off (#277).
-      if (enemy.state === "dead" || lostWeaponFor(action, player)) {
+      if (enemy.state === "dead" || lostWeaponFor(action, player.equipment)) {
         this.world.clearAction(id);
         continue;
       }
       // Before reach and sight, so arrows or runes taken off on the way stop the attack once an attack falls due.
       if (this.stopForRefusal(id, player)) continue;
-      const atRange = atRangeOf(player);
+      const atRange = atRangeOf(flatPlayerOf(player));
       if (
         atRange
           ? !canShootAt(this.world.tiles, player, enemy, atRange.reachTiles)
@@ -82,13 +82,19 @@ export class Fighting {
       unsynced.nextSwingTick =
         this.world.state.tick +
         (atRange?.intervalTicks ?? SWING_INTERVAL_TICKS);
-      this.playerSwing(id, player, action.enemy, enemy, playerStyleOf(player));
+      this.playerSwing(
+        id,
+        player,
+        action.enemy,
+        enemy,
+        playerStyleOf(player.equipment),
+      );
     }
   }
 
   /** Ends the attack and tells the player why, if the weapon in hand can't attack: a bow with no arrows, or a staff with no spell or runes (Ranged spec §4, Magic spec §5). */
   private stopForRefusal(id: string, player: SyncedPlayer) {
-    const refusal = attackRefusal(player);
+    const refusal = attackRefusal(flatPlayerOf(player));
     if (!refusal) return false;
     this.stop(id, refusal);
     return true;
@@ -107,14 +113,14 @@ export class Fighting {
     enemy: InstanceType<typeof Enemy>,
     style: Style,
   ) {
-    const ranged = rangedWeaponOf(player);
+    const flat = flatPlayerOf(player);
+    const ranged = rangedWeaponOf(flat);
     this.world.lock(id);
     const { might, accuracy } = attackBoostsOf(this.world, id);
     // The enemy's fixed style is the target's side of the combat triangle; the weapon in hand,
     // read now, picks the shot or the swing and so the player's side (#271).
     const against = ENEMIES[enemy.kind].style;
     const { random } = this.world;
-    const flat = flatPlayerOf(player);
     const { damage, critical, xp } =
       style === "magic"
         ? magicHit(flat, against, might, enemy.health, random, accuracy)
@@ -137,13 +143,13 @@ export class Fighting {
       enemy: enemyId,
       damage,
       critical,
-      ...(ranged?.thrown ? { weapon: player.weapon } : {}),
+      ...(ranged?.thrown ? { weapon: player.equipment.weapon } : {}),
     });
     // A landed shot against a living enemy deals positive damage.
     if (ranged && damage === 0 && this.world.random() < AMMO_RECOVERY_CHANCE) {
       this.world.groundItems.recoverAmmo(
         enemy,
-        ranged.thrown ? player.weapon : player.ammo,
+        ranged.thrown ? player.equipment.weapon : player.equipment.ammo,
         player.username,
         this.world.state.tick,
       );
@@ -232,11 +238,15 @@ export class Fighting {
     // A bow with nothing to fire stays idle, as does a staff with no spell or runes and a hand
     // its last knife left, against that enemy until the player's next order; the chat said so
     // when they ran out (#279).
-    if (attackRefusal(player) || unsynced.ranDryAgainst === enemyId) return;
+    if (
+      attackRefusal(flatPlayerOf(player)) ||
+      unsynced.ranDryAgainst === enemyId
+    )
+      return;
     unsynced.action = {
       kind: "fighting",
       enemy: enemyId,
-      style: playerStyleOf(player),
+      style: playerStyleOf(player.equipment),
     };
     unsynced.nextSwingTick = Math.max(
       unsynced.nextSwingTick,

@@ -45,13 +45,14 @@ export function showStances(room: WorldConnection) {
   /** Swaps the buttons only when the style in hand changes, so a screen reader isn't handed new ones each patch. */
   return (me: SyncedPlayer) => {
     // Magic has no stances (Magic spec §5).
-    if (wieldsStaff(me)) {
+    if (wieldsStaff(me.equipment)) {
       if (stancesShown !== "magic") stanceGroup.replaceChildren();
       stancesShown = "magic";
       stanceTrains.textContent = "A staff has no stances.";
       return;
     }
-    const style = rangedWeaponOf(me) ? "ranged" : "melee";
+    // Only the weapon decides whether it shoots; the stance changes only how.
+    const style = rangedWeaponOf(me.equipment) ? "ranged" : "melee";
     const { buttons, chosen, trains } =
       style === "ranged"
         ? {

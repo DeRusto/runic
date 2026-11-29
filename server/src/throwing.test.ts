@@ -83,7 +83,7 @@ describe("equipping a stack of knives", () => {
       rangedXp: LEVEL_5_XP,
     });
     s.equip("a", 0);
-    expect(me(s)).toMatchObject({
+    expect(flatPlayerOf(me(s))).toMatchObject({
       weapon: "bronzeThrowingKnife",
       weaponCount: 13,
     });
@@ -100,7 +100,7 @@ describe("equipping a stack of knives", () => {
       attackXp: 20_000,
     });
     s.equip("a", 0);
-    expect(me(s)).toMatchObject({ weapon: "", weaponCount: 0 });
+    expect(flatPlayerOf(me(s))).toMatchObject({ weapon: "", weaponCount: 0 });
     expect(inventoryOf(s)).toEqual([["bronzeThrowingKnife", 13]]);
     expect(told(run(s, 1))).toEqual(["You need Ranged 5 to equip this."]);
   });
@@ -112,7 +112,7 @@ describe("equipping a stack of knives", () => {
       rangedXp: LEVEL_5_XP,
     });
     s.equip("a", 0);
-    expect(me(s)).toMatchObject({
+    expect(flatPlayerOf(me(s))).toMatchObject({
       weapon: "bronzeThrowingKnife",
       weaponCount: 17,
     });
@@ -129,7 +129,10 @@ describe("equipping a stack of knives", () => {
       inventoryCounts: Array<number>(INVENTORY_SLOTS).fill(1),
     });
     s.equip("a", 0);
-    expect(me(s)).toMatchObject({ weapon: "copperSword", weaponCount: 1 });
+    expect(flatPlayerOf(me(s))).toMatchObject({
+      weapon: "copperSword",
+      weaponCount: 1,
+    });
     expect(inventoryOf(s)[0]).toEqual(["copperThrowingKnife", 20]);
     expect(inventoryOf(s)).toHaveLength(INVENTORY_SLOTS);
   });
@@ -140,7 +143,7 @@ describe("equipping a stack of knives", () => {
       inventoryCounts: [195],
     });
     s.equip("a", 0);
-    expect(me(s)).toMatchObject({
+    expect(flatPlayerOf(me(s))).toMatchObject({
       weapon: "copperThrowingKnife",
       weaponCount: 200,
     });
@@ -153,7 +156,7 @@ describe("equipping a stack of knives", () => {
       inventoryCounts: Array<number>(INVENTORY_SLOTS).fill(1),
     });
     s.takeOff("a", "weapon");
-    expect(me(s)).toMatchObject({
+    expect(flatPlayerOf(me(s))).toMatchObject({
       weapon: "copperThrowingKnife",
       weaponCount: 10,
     });
@@ -185,7 +188,7 @@ describe("throwing", () => {
     const events = run(s, 9);
     expect(throwTicks(events)).toEqual([]);
     expect(told(events)).toEqual([NO_CLEAR_SHOT_LINE]);
-    expect(me(s).weaponCount).toBe(10);
+    expect(me(s).equipment.weaponCount).toBe(10);
   });
 
   test("knives are thrown every 6 ticks", () => {
@@ -222,7 +225,7 @@ describe("throwing", () => {
     expect(events.map((e) => e.type === "playerSwing" && e.damage)).toEqual(
       expect.arrayContaining([200, 0]),
     );
-    expect(me(s)).toMatchObject({
+    expect(flatPlayerOf(me(s))).toMatchObject({
       weapon: "copperThrowingKnife",
       weaponCount: 7,
       ammo: "copperArrow",
@@ -247,7 +250,7 @@ describe("running out", () => {
     expect(events.find((e) => e.type === "playerSwing")).toMatchObject({
       weapon: "copperThrowingKnife",
     });
-    expect(me(s)).toMatchObject({
+    expect(flatPlayerOf(me(s))).toMatchObject({
       weapon: "",
       weaponCount: 0,
       action: "",
@@ -298,7 +301,7 @@ describe("running out", () => {
     let events = run(s, 20);
     expect(events.filter((e) => e.type === "enemySwing").length).toBe(2);
     expect(throwTicks(events)).toEqual([1]);
-    expect(me(s)).toMatchObject({ action: "", weapon: "" });
+    expect(flatPlayerOf(me(s))).toMatchObject({ action: "", weapon: "" });
     // A walk is a new order: the next swing at an idle, bare-handed player is punched back as usual.
     s.queueWalk("a", { x: me(s).x, y: me(s).y });
     events = run(s, 16);

@@ -1256,7 +1256,9 @@ describe("the gossamer cloak's augmentation on the server (#217, #225)", () => {
     sim.queueMake("a", { item: "gossamerCloak", all: false });
     run(7);
     sim.equip("a", 0);
-    expect(sim.state.players.get("a")!.cape).toBe("copperMightCape:gossamer");
+    expect(sim.state.players.get("a")!.equipment.cape).toBe(
+      "copperMightCape:gossamer",
+    );
   });
 });
 
