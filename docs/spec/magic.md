@@ -1,6 +1,6 @@
 # Runic: Magic
 
-**Status: building.** Terms are defined in `GLOSSARY.md`. This is the second milestone of the Phase 9 map (#89). The spec issue #325 gathers the owner's decisions (#317, #318, #319, #320, #324), and each build ticket records here the part it builds. The first ticket (#327) makes Magic a trained skill, adds the three staves Crafting makes, and adds the focus and fury runes the spells spend. The second (#329) adds the Spellbook tab and casting the eight combat spells for their damage. The third (#332) adds the effects of air, water and earth spells. The fourth (#333) adds the three utility spells. Fire’s burn and the ability bar come in later tickets.
+**Status: building.** Terms are defined in `GLOSSARY.md`. This is the second milestone of the Phase 9 map (#89). The spec issue #325 gathers the owner's decisions (#317, #318, #319, #320, #324), and each build ticket records here the part it builds. The first ticket (#327) makes Magic a trained skill, adds the three staves Crafting makes, and adds the focus and fury runes the spells spend. The second (#329) adds the Spellbook tab and casting the eight combat spells for their damage. The third (#332) adds the effects of air, water and earth spells. The fourth (#333) adds the three utility spells. The fifth (#334) adds fire’s burn. The ability bar comes in a later ticket.
 
 The values live in `shared/src/skills.ts` (the skill list), `shared/src/weapons.ts` and `shared/src/gear.ts` (a staff's gate and Accuracy), `shared/src/making.ts` (the staff and rune recipes), `shared/src/runecrafting.ts` (the rune list), `shared/src/strongboxes.ts` (the strongboxes' rune picks), `shared/src/magic.ts` (the combat spells, reach, cast rate, refusals and the magic hit), `shared/src/utilitySpells.ts` (the utility spells, their refusals, Coin-turn's price and the teleports' landing tiles) and `shared/src/generalStore.ts` (store values); where this page and those files disagree, the files win and this page is fixed.
 
@@ -64,7 +64,7 @@ The spellbook opens with eight combat spells, a dart and a surge for each elemen
 | Earth surge | 30 | 400 | 8 | 2 earth, 1 air, 1 fury | Held for 12 ticks |
 | Fire surge | 35 | 450 | 9 | 3 fire, 2 air, 1 fury | Burns for 3 hits of 20% over 6 ticks |
 
-The Spellbook tab lists every effect. Air, water and earth apply their effects on landed hits (§8). Fire deals its cast damage and will gain its burn in #334.
+The Spellbook tab lists every effect. All four elements apply their effects on landed hits (§8).
 
 The player's picked combat spell is saved with the player. A new player, and every save from before casting, has none picked. Picking a spell above the player's Magic level is refused with a line naming the gate, such as "You need Magic level 5 to cast Water dart.", and changes nothing.
 
@@ -89,13 +89,16 @@ The character sheet has a fourth tab, Spellbook, beside Gear, Skills and Appeara
 One migration adds the picked combat spell's column with a default of "", so every existing save loads with none picked and no row needs converting.
 
 
-## 8. Air, water and earth effects
+## 8. Combat spell effects
 
 A landed cast applies its effect to the enemy it hits, including elites and docile creatures. Each element has its own timer. A repeat cast restarts that element's effect at full length. A surge replaces a dart, and a dart refreshes a running surge at surge strength.
 
 - Air lowers the enemy's Accuracy by 5 points for a dart or 10 for a surge, for 20 ticks. The enemy's chance to hit still has a 5% floor. The label above the enemy reads **Weakened**.
 - Water delays the enemy's next swing by 4 ticks for a dart or 8 for a surge. On each cast, the delay starts at the later of the cast tick and the tick the enemy could swing without water. A recast keeps the stronger running delay, and the delays never add together. The label reads **Slowed** while the delay runs.
 - Earth holds the enemy for 6 ticks for a dart or 12 for a surge. It stops every step, whether the enemy would wander, chase or return home. The enemy still attacks a player in reach. The label reads **Held**.
+
+- Fire burns the enemy for three hits, one every two ticks. Each deals 10% of the landed cast’s damage for a dart or 20% for a surge, including the cast’s critical bonus. Round to the nearest whole damage point, with a minimum of one. Recasting uses the new cast’s damage at the stronger running share and credits the latest caster. The label reads **Burning**, and orange damage numbers show each burn hit.
+- Burn hits always land and never crit. They can kill and count the caster for loot. Each pays 6 Magic experience per 100 damage actually dealt, rounded once, and the same again to Hitpoints. There is no base experience for a burn hit.
 
 Effects clear on death or when the enemy reaches home after leashing. The labels reflect the server's state, and several labels can appear together.
 

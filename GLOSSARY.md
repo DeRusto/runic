@@ -731,6 +731,9 @@ The effect of a landed air spell. The enemy loses 5 Accuracy points from a dart 
 **Slow**:
 The effect of a landed water spell. The enemy's next swing comes 4 ticks late from a dart or 8 from a surge. The label above it reads Slowed (Magic spec §8).
 
+**Burn**:
+The effect of a landed fire spell. It deals three hits, one every two ticks, each for 10% of the cast’s damage from a dart or 20% from a surge. It can kill and pays Magic and Hitpoints experience for damage dealt. The label above the enemy reads Burning (Magic spec §8).
+
 **Focus rune**:
 A rune for Magic spells, made at the altar from rune essence at Runecrafting 1 for 5 experience, two to an essence from Runecrafting 2 (Magic spec §4).
 _Avoid_: Mind rune

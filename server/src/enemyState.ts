@@ -13,6 +13,7 @@ export const Enemy = schema(
     water: t.boolean().default(false),
     earth: t.boolean().default(false),
     air: t.boolean().default(false),
+    fire: t.boolean().default(false),
     state: t.string<EnemyState>().default("idle"),
   },
   "Enemy",

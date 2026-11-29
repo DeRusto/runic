@@ -55,6 +55,10 @@ function rollDamage(
     : 0;
 }
 
+/** Experience for actual damage dealt, where 100 damage is one Hitpoints level. */
+export const xpForDamage = (damage: number) =>
+  Math.round((damage * XP_PER_DAMAGE_DEALT) / HEALTH_PER_HITPOINTS_LEVEL);
+
 /**
  * One player attack with these hit stats at an enemy with `enemyHealth` left, melee or ranged.
  * The combat triangle moves the chance for a `style` attacker against an `against` target
@@ -84,9 +88,7 @@ export function rollPlayerHit(
     critical ? Math.round(hit * PLAYER_CRIT_MULTIPLIER) : hit,
     enemyHealth,
   );
-  const xp = Math.round(
-    (damage * XP_PER_DAMAGE_DEALT) / HEALTH_PER_HITPOINTS_LEVEL,
-  );
+  const xp = xpForDamage(damage);
   return { damage, critical, xp };
 }
 

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { enemyHitChance } from "./stats.ts";
-import { effectOf, refreshEffect } from "./spellEffects.ts";
+import { burnDamage, effectOf, refreshEffect } from "./spellEffects.ts";
 
 test("air weakens by five or ten points for twenty ticks and keeps the enemy hit floor", () => {
   expect(effectOf("airDart")).toEqual({
@@ -45,4 +45,24 @@ test("earth holds for six or twelve ticks and a surge replaces a dart", () => {
   const surge = refreshEffect(effectOf("earthSurge")!, dart, 2);
   expect(surge.endTick).toBe(14);
   expect(refreshEffect(effectOf("earthDart")!, surge, 11).endTick).toBe(23);
+});
+
+test("fire dart and surge burn for six ticks at ten and twenty percent", () => {
+  expect(effectOf("fireDart")).toEqual({
+    element: "fire",
+    strength: 10,
+    durationTicks: 6,
+  });
+  expect(effectOf("fireSurge")).toEqual({
+    element: "fire",
+    strength: 20,
+    durationTicks: 6,
+  });
+});
+
+test("burn hits round to the nearest point with a minimum of one", () => {
+  expect(burnDamage(1, 10)).toBe(1);
+  expect(burnDamage(104, 10)).toBe(10);
+  expect(burnDamage(105, 10)).toBe(11);
+  expect(burnDamage(103, 20)).toBe(21);
 });
