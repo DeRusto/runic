@@ -4,6 +4,9 @@
     <meta charset="utf-8" />
     <title>Runic</title>
     <style>
+      :root {
+        --bottom-bar-height: 198px;
+      }
       html,
       body {
         margin: 0;
@@ -193,7 +196,7 @@
         grid-template-columns: minmax(0, 1fr) auto minmax(272px, 1fr);
         gap: 8px;
         /* BOTTOM_BAR_PX in client/src/panels.ts keeps panels above this; change both together. */
-        height: 160px;
+        height: var(--bottom-bar-height);
         padding: 8px;
         box-sizing: border-box;
         background: linear-gradient(#1d1610, #120d09);
@@ -231,13 +234,18 @@
       #chat-input:focus {
         border-color: #b08a5a;
       }
-      #slots {
+      #bag {
+        display: grid;
+        align-content: start;
+        gap: 4px;
+      }
+      :is(#ability-bar, #slots) {
         display: grid;
         grid-template-columns: repeat(10, 36px);
         grid-auto-rows: 36px;
         gap: 2px;
       }
-      :is(#slots, #bank-slots, #store-shelf) > button {
+      :is(#ability-bar, #slots, #bank-slots, #store-shelf) > button {
         position: relative;
         overflow: hidden;
         padding: 0;
@@ -253,12 +261,13 @@
         color: inherit;
         font-size: 10px;
       }
-      :is(#slots, #bank-slots, #store-shelf) > button:hover {
+      :is(#ability-bar, #slots, #bank-slots, #store-shelf) > button:hover {
         box-shadow:
           0 0 0 1px #000,
           inset 0 0 0 1px #b08a5a;
       }
-      :is(#slots, #bank-slots, #store-shelf, #gear-slots) > button::after {
+      :is(#ability-bar, #slots, #bank-slots, #store-shelf, #gear-slots)
+        > button::after {
         content: attr(data-count);
         position: absolute;
         right: 2px;
@@ -272,10 +281,29 @@
           0 1px #000;
       }
       /* A slot picked up by keyboard (M) to move. */
-      :is(#slots, #bank-slots) > button[data-moving="true"] {
+      :is(#ability-bar, #slots, #bank-slots) > button[data-moving="true"] {
         box-shadow:
           0 0 0 1px #000,
           inset 0 0 0 2px #e8c060;
+      }
+      #ability-bar > button[aria-pressed="true"] {
+        box-shadow:
+          0 0 0 1px #000,
+          inset 0 0 0 2px #d2a86a,
+          inset 0 0 8px #d2a86a55;
+      }
+      #ability-bar > button[aria-disabled="true"][draggable="true"] {
+        filter: grayscale(1);
+        opacity: 0.6;
+      }
+      #ability-bar > button > * {
+        pointer-events: none;
+      }
+      #ability-bar > button > span {
+        display: block;
+        padding: 6px 2px 0;
+        font: 700 8px/1.1 system-ui;
+        color: #efdcbc;
       }
       #slots > button[data-locked="true"] {
         filter: grayscale(1);
@@ -397,7 +425,7 @@
         background: var(--tint);
         mask: var(--icon) center / contain no-repeat;
       }
-      #bar-buttons kbd {
+      :is(#ability-bar, #bar-buttons) kbd {
         position: absolute;
         top: 1px;
         left: 3px;
@@ -504,7 +532,7 @@
         grid-template-rows: auto minmax(0, 1fr);
         width: 340px;
         height: 400px;
-        max-height: calc(100vh - 176px);
+        max-height: calc(100vh - var(--bottom-bar-height) - 16px);
       }
       :is(#sheet, #social) > h2 {
         grid-column: 1 / -1;
@@ -930,7 +958,7 @@
         display: flex;
         flex-direction: column;
         width: 340px;
-        max-height: calc(100vh - 176px);
+        max-height: calc(100vh - var(--bottom-bar-height) - 16px);
       }
       #smithing[hidden],
       #pile[hidden] {
@@ -1052,7 +1080,7 @@
         display: flex;
         flex-direction: column;
         width: 300px;
-        max-height: calc(100vh - 176px);
+        max-height: calc(100vh - var(--bottom-bar-height) - 16px);
       }
       #journal[hidden] {
         display: none;
@@ -1157,7 +1185,7 @@
         flex-direction: column;
         width: 360px;
         height: 420px;
-        max-height: calc(100vh - 176px);
+        max-height: calc(100vh - var(--bottom-bar-height) - 16px);
       }
       #store[hidden] {
         display: none;
@@ -1698,7 +1726,10 @@
           <input id="chat-input" aria-label="Say" autocomplete="off" />
         </form>
       </div>
-      <div id="slots" aria-label="Inventory"></div>
+      <div id="bag">
+        <div id="ability-bar" role="group" aria-label="Ability bar"></div>
+        <div id="slots" aria-label="Inventory"></div>
+      </div>
       <div id="slot-menu" role="menu" hidden></div>
       <div id="player-panel">
         <div id="vitals">

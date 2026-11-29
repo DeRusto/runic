@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { CloseCode, matchMaker } from "@colyseus/core";
 import { Client, type Room } from "@colyseus/sdk";
 import {
+  ABILITY_BAR_INTENT,
   APPEARANCE_INTENT,
   EQUIP_INTENT,
   EVENTS,
@@ -367,4 +368,31 @@ test("stack counts survive logging out, and clients see them change", async () =
   const back = await joined(client);
   expect(synced(back).inventory[2]).toBe("herb");
   expect(synced(back).inventoryCounts[2]).toBe(5);
+});
+
+test("only valid ability bar edits sync and the saved bar returns on another device", async () => {
+  const client = await clientFor("Shortcuts");
+  const room = await joined(client);
+  const slots = (r: Room) => [
+    ...r.state.players.get(r.sessionId).shortcuts.abilitySlots,
+  ];
+  expect(slots(room)).toEqual(Array(10).fill(""));
+
+  room.send(ABILITY_BAR_INTENT, { slot: 0, entry: "airDart" });
+  room.send(ABILITY_BAR_INTENT, { slot: 1, entry: "berry" });
+  room.send(ABILITY_BAR_INTENT, { slot: 1, entry: "unknown" });
+  room.send(ABILITY_BAR_INTENT, { slot: 0, from: 1 });
+  room.send(ABILITY_BAR_INTENT, { slot: 2, entry: "mightPotion" });
+  room.send(ABILITY_BAR_INTENT, { slot: 2 });
+  const expected = ["berry", "airDart", ...Array(8).fill("")];
+  await vi.waitFor(() => expect(slots(room)).toEqual(expected));
+
+  const closed = new Promise((resolve) => room.onLeave(resolve));
+  room.send(LOGOUT_INTENT);
+  await closed;
+
+  const device = new Client(`http://localhost:${PORT}`);
+  device.auth.token = client.auth.token!;
+  const back = await joined(device);
+  expect(slots(back)).toEqual(expected);
 });

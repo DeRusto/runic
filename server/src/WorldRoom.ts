@@ -37,6 +37,7 @@ import {
   MAX_CHAT_LINE_LENGTH,
   PIN_INTENT,
   SPELL_INTENT,
+  ABILITY_BAR_INTENT,
   CAST_INTENT,
   PRAYER_INTENT,
   STANCE_INTENT,
@@ -165,6 +166,8 @@ export class WorldRoom extends Room {
       this.sim.setStance(client.sessionId, stance),
     [PRAYER_INTENT]: (client: Client, prayer: unknown) =>
       this.sim.togglePrayer(client.sessionId, prayer),
+    [ABILITY_BAR_INTENT]: (client: Client, intent: unknown) =>
+      this.sim.editAbilityBar(client.sessionId, intent),
     [SPELL_INTENT]: (client: Client, spell: unknown) =>
       this.sim.pickSpell(client.sessionId, spell),
     [CAST_INTENT]: (client: Client, intent: unknown) =>

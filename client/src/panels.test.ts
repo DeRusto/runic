@@ -105,9 +105,9 @@ test("first openings cascade: the character sheet on the right, the others on th
   const sheet = open(fakePanel(), "right");
   const smithing = open();
   const social = open();
-  expect(at(sheet.element)).toEqual(["692px", "332px"]);
-  expect(at(smithing.element)).toEqual(["32px", "308px"]);
-  expect(at(social.element)).toEqual(["56px", "284px"]);
+  expect(at(sheet.element)).toEqual(["692px", "294px"]);
+  expect(at(smithing.element)).toEqual(["32px", "270px"]);
+  expect(at(social.element)).toEqual(["56px", "246px"]);
 });
 
 test("a dragged panel follows the pointer but stays on screen and above the bottom bar", () => {
@@ -116,8 +116,8 @@ test("a dragged panel follows the pointer but stays on screen and above the bott
   drag(a.element, [left + 10, top + 5], [left + 60, top - 40]);
   expect(at(a.element)).toEqual([`${left + 50}px`, `${top - 45}px`]);
   drag(a.element, [left + 60, top - 40], [-500, 5000]);
-  expect(at(a.element)).toEqual(["0px", "340px"]);
-  drag(a.element, [10, 345], [5000, -500]);
+  expect(at(a.element)).toEqual(["0px", "302px"]);
+  drag(a.element, [10, 307], [5000, -500]);
   expect(at(a.element)).toEqual(["700px", "0px"]);
 });
 

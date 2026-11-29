@@ -690,12 +690,15 @@ _Avoid_: Ranged weapon, longbow
 A weapon crafted at the workbench: the birch staff from a birch log, the oak staff from an oak log and an ashstone, and the charwood staff from a charwood log and a cinderglass, at Crafting 1, 10 and 20. It goes in the weapon slot, gated on Magic at 1, 10 and 20, adds 5, 10 or 15 points of Accuracy, and carries no hit bonus, since the combat spell carries it. A shield can be worn with it. Staves roll improved versions on Crafting. A staff in hand fights in the magic style, casting the picked combat spell from up to 8 tiles every 10 ticks (Magic spec §2, §5).
 _Avoid_: Wand, rod (that is the fishing tool)
 
+**Ability bar**:
+The ten numbered slots above the inventory. Each slot can hold a spell, food or potion shortcut. Click a slot or press its number to use it. The bar saves with the player (Magic spec §11).
+
 **Spellbook**:
 The character sheet's fourth tab, beside Gear, Skills and Appearance. It lists the combat spells in gate order with each one's Magic gate, runes, hit bonus and effect, then the utility spells with their gate, runes and what they do. It greys spells above the player's Magic level and highlights the picked combat spell. Clicking a combat spell picks it, and clicking a utility spell casts it (Magic spec §6, §9).
 _Avoid_: Spell list, magic tab
 
 **Combat spell**:
-A spell a staff casts at an enemy: a dart or a surge of air, water, earth or fire, eight in all. Each has a Magic gate, a hit bonus a landed cast adds, base experience every cast pays, and the runes every cast spends, hit or miss. A player picks one on the Spellbook, and it stays picked, through logging out, until they pick another; a new player has none (Magic spec §5).
+A spell a staff casts at an enemy: a dart or a surge of air, water, earth or fire, eight in all. Each has a Magic gate, a hit bonus a landed cast adds, base experience every cast pays, and the runes every cast spends, hit or miss. A player picks one in the Spellbook or on the ability bar, and it stays picked, through logging out, until they pick another; a new player has none (Magic spec §5).
 _Avoid_: Attack spell, offensive spell, spell (alone, once utility spells come)
 
 **Dart**:

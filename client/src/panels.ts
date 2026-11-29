@@ -8,7 +8,7 @@ export function panelKey(event: KeyboardEvent) {
 }
 
 /** The height of `#bar` in client/index.html; panels stay above it (spec §6). Change both together. */
-const BOTTOM_BAR_PX = 160;
+const BOTTOM_BAR_PX = 198;
 /** How far a first opening sits from the screen's edges. */
 const EDGE_PX = 8;
 /** How far each first opening is offset from the panel before it, so they cascade (spec §6). */

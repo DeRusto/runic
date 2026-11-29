@@ -47,12 +47,19 @@ export const Equipment = schema(
   "Equipment",
 );
 
+/** The player's saved shortcuts. Each ability entry is a spell id, item kind or "". */
+export const Shortcuts = schema(
+  { abilitySlots: t.array("string") },
+  "Shortcuts",
+);
+
 export const Player = schema(
   {
     username: t.string(),
     x: t.uint8(),
     y: t.uint8(),
     skills: t.ref(Skills),
+    shortcuts: t.ref(Shortcuts),
     /** The fraction of a point of Mastery not yet earned, so small gains add up. */
     masteryHundredths: t.uint8().default(0),
     /** Each started quest's id, in the order they were started (#231). */

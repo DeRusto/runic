@@ -5,6 +5,7 @@ import {
   COMBAT_SPELLS,
   coinTurnRefusal,
   combatSpellsInGateOrder,
+  isCombatSpell,
   levelFor,
   runesLine,
   SPELL_INTENT,
@@ -13,8 +14,10 @@ import {
   utilityRunesLine,
   utilitySpellRefusal,
   utilitySpellsInGateOrder,
+  type CombatSpell,
   type UtilitySpell,
 } from "@runic/shared";
+import type { AbilitySource } from "./abilityBar.ts";
 import type { SyncedPlayer } from "./characterSheet.ts";
 import type { WorldConnection } from "./players.ts";
 import {
@@ -48,8 +51,31 @@ function spellButton(name: string, costs: string[], does: string) {
 export function showSpellbook(
   room: WorldConnection,
   say: (line: string) => void,
+  bindSource?: AbilitySource,
 ) {
   let me: SyncedPlayer | undefined;
+  const coinTurn = pickForCoinTurn(room, say, () => me);
+  const useSpell = (spell: CombatSpell | UtilitySpell, button: HTMLElement) => {
+    if (!me) return;
+    if (isCombatSpell(spell)) {
+      const refusal = spellPickRefusal(me.skills, spell);
+      if (refusal) say(refusal);
+      else room.send(SPELL_INTENT, spell);
+      return;
+    }
+    if (spell === "coinTurn") return coinTurn.toggle(button);
+    const refusal = utilitySpellRefusal(flatPlayerOf(me), spell);
+    if (refusal) say(refusal);
+    else room.send(CAST_INTENT, { spell });
+  };
+  const prepare = (
+    button: HTMLButtonElement,
+    spell: CombatSpell | UtilitySpell,
+  ) => {
+    button.onclick = () => useSpell(spell, button);
+    button.draggable = !!bindSource;
+    bindSource?.(button, () => spell);
+  };
   const spells = combatSpellsInGateOrder().map((spell) => {
     const { name, gate, hitBonus, effect } = COMBAT_SPELLS[spell];
     const button = spellButton(
@@ -58,19 +84,13 @@ export function showSpellbook(
       effect,
     );
     // Off by aria-disabled, not disabled, so a click still says why.
-    button.onclick = () => {
-      if (!me) return;
-      const refusal = spellPickRefusal(me.skills, spell);
-      if (refusal) say(refusal);
-      else room.send(SPELL_INTENT, spell);
-    };
+    prepare(button, spell);
     return { spell, gate, button };
   });
   document
     .getElementById("spellbook")!
     .replaceChildren(...spells.map(({ button }) => button));
 
-  const coinTurn = pickForCoinTurn(room, say, () => me);
   const utilities = utilitySpellsInGateOrder().map((spell) => {
     const { name, gate, does } = UTILITY_SPELLS[spell];
     const button = spellButton(
@@ -78,20 +98,14 @@ export function showSpellbook(
       [`Magic ${gate}`, utilityRunesLine(spell)],
       does,
     );
-    button.onclick = () => {
-      if (!me) return;
-      if (spell === "coinTurn") return coinTurn.toggle(button);
-      const refusal = utilitySpellRefusal(flatPlayerOf(me), spell);
-      if (refusal) say(refusal);
-      else room.send(CAST_INTENT, { spell });
-    };
+    prepare(button, spell);
     return { spell, gate, button };
   });
   document
     .getElementById("utility-spells")!
     .replaceChildren(...utilities.map(({ button }) => button));
 
-  return (player: SyncedPlayer) => {
+  const draw = (player: SyncedPlayer) => {
     me = player;
     const level = levelFor(player.skills.magicXp);
     for (const { spell, gate, button } of spells) {
@@ -101,6 +115,7 @@ export function showSpellbook(
     for (const { gate, button } of utilities)
       button.setAttribute("aria-disabled", String(level < gate));
   };
+  return { draw, useSpell };
 }
 
 /**

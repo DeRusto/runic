@@ -1,4 +1,5 @@
 import {
+  abilitySlotsOf,
   PRAYER_POINTS_PER_LEVEL,
   SKILLS,
   STARTING_KNIGHT_COLOR,
@@ -99,6 +100,11 @@ export const players = sqliteTable("players", {
     .notNull()
     .$type<string[]>()
     .default(STARTING_PINNED_SKILLS),
+  /** The ten saved ability bar entries, with "" for an empty slot (Magic spec §11). */
+  abilitySlots: text("ability_slots", { mode: "json" })
+    .notNull()
+    .$type<string[]>()
+    .default(abilitySlotsOf()),
   /** Like `inventory`, but `BANK_SLOTS` long once a player has logged in since the bank came (village spec §6). */
   bank: text({ mode: "json" }).notNull().$type<string[]>().default([]),
   /** Parallel to `bank`. */

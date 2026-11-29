@@ -28,6 +28,7 @@ describe("player save", () => {
       inventoryCounts: [3, 0, 2],
       tools: ["pickaxe", "tinderbox"],
       pinnedSkills: ["Cooking", "Mining"],
+      abilitySlots: ["earthDart", "cookedPerch", ...Array(8).fill("")],
       stance: "forceful",
       rangedStance: "longrange",
       combatSpell: "earthDart",

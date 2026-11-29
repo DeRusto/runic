@@ -9,6 +9,7 @@ import {
   type TileKind,
   type WorldEvent,
 } from "@runic/shared";
+import { editAbilityBar } from "./abilityBar.ts";
 import { Agility } from "./agility.ts";
 import { setAppearance } from "./appearance.ts";
 import { Bank } from "./banking.ts";
@@ -382,6 +383,11 @@ export class Simulation {
   /** `slot` comes straight off the network; see `mixPotion`. */
   mix(id: string, slot: number) {
     mixPotion(this.world, id, slot);
+  }
+
+  /** Comes straight off the network; see `editAbilityBar`. */
+  editAbilityBar(id: string, intent: unknown) {
+    editAbilityBar(this.world, id, intent);
   }
 
   /** Comes straight off the network; see `pinSkill`. */
