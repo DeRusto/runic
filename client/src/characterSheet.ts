@@ -160,7 +160,7 @@ export function showCharacterSheet(
   const drawStance = showStances(room);
   const drawAppearance = showAppearance(room);
   const spellbook = showSpellbook(room, say, abilityBar?.bindSource);
-  const drawPrayers = showPrayerTab(room, say);
+  const drawPrayers = showPrayerTab(room, say, abilityBar?.bindSource);
 
   const combat = document.createElement("p");
   const note = document.createElement("p");

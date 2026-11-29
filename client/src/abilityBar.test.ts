@@ -1,4 +1,9 @@
-import { ABILITY_BAR_INTENT, EAT_INTENT, xpForLevel } from "@runic/shared";
+import {
+  ABILITY_BAR_INTENT,
+  EAT_INTENT,
+  PRAYER_INTENT,
+  xpForLevel,
+} from "@runic/shared";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { showAbilityBar } from "./abilityBar.ts";
 import type { SyncedPlayer } from "./characterSheet.ts";
@@ -35,6 +40,7 @@ class ElementStub {
 const element = (tag = "div") => new ElementStub(tag);
 
 const send = vi.fn();
+const say = vi.fn();
 const useSpell = vi.fn();
 const group = element();
 const doc = {
@@ -47,8 +53,9 @@ let bar: ReturnType<typeof showAbilityBar>;
 beforeEach(() => {
   vi.stubGlobal("document", doc);
   send.mockClear();
+  say.mockClear();
   useSpell.mockClear();
-  bar = showAbilityBar(group as unknown as HTMLElement, send, useSpell);
+  bar = showAbilityBar(group as unknown as HTMLElement, send, useSpell, say);
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -157,4 +164,48 @@ test("dropping sources places entries, slot drags swap, and a drop outside clear
   group.children[3]!.ondragstart!(drag);
   doc.ondrop!(drag);
   expect(send).toHaveBeenLastCalledWith(ABILITY_BAR_INTENT, { slot: 3 });
+});
+
+test("a prayer slot follows prayer state and sends the tab's intent on click and key", () => {
+  const drawPrayer = (
+    prayerXp: number,
+    prayerPoints: number,
+    prayers: string[] = [],
+  ) =>
+    bar.draw({
+      shortcuts: { abilitySlots: ["lightStep"] },
+      inventory: [],
+      inventoryCounts: [],
+      skills: { prayerXp },
+      equipment: {},
+      prayerPoints,
+      prayers,
+    } as unknown as SyncedPlayer);
+
+  drawPrayer(0, 10);
+  expect(slot(0).ariaDisabled).toBe("true");
+  group.children[0]!.onclick!();
+  bar.keyDown(key("1"));
+  expect(say).toHaveBeenLastCalledWith("You need Prayer 7 for that.");
+  expect(send).not.toHaveBeenCalled();
+
+  drawPrayer(xpForLevel(7), 0);
+  expect(slot(0).ariaDisabled).toBe("true");
+  bar.keyDown(key("1"));
+  expect(say).toHaveBeenLastCalledWith(
+    "You have no prayer points left. Pray at a shrine to refill them.",
+  );
+  expect(send).not.toHaveBeenCalled();
+
+  drawPrayer(xpForLevel(7), 70);
+  expect(slot(0).ariaDisabled).toBe("false");
+  expect(slot(0).ariaPressed).toBe("false");
+  group.children[0]!.onclick!();
+  expect(send).toHaveBeenLastCalledWith(PRAYER_INTENT, "lightStep");
+
+  drawPrayer(xpForLevel(7), 70, ["lightStep"]);
+  expect(slot(0).ariaPressed).toBe("true");
+  bar.keyDown(key("1"));
+  expect(send).toHaveBeenCalledTimes(2);
+  expect(send).toHaveBeenLastCalledWith(PRAYER_INTENT, "lightStep");
 });

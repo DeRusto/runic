@@ -2,6 +2,7 @@ import { FOOD_HEALS } from "./herblaw.ts";
 import { itemParts } from "./items.ts";
 import { isCombatSpell } from "./magic.ts";
 import { potionOf } from "./potions.ts";
+import { isPrayer } from "./prayers.ts";
 import { isUtilitySpell } from "./utilitySpells.ts";
 
 /** Number keys in bar order (Magic spec §11). */
@@ -16,6 +17,7 @@ export function abilityItemKind(item: string) {
 const isAbilityEntry = (entry: unknown): entry is string =>
   isCombatSpell(entry) ||
   isUtilitySpell(entry) ||
+  isPrayer(entry) ||
   (typeof entry === "string" && abilityItemKind(entry) === entry);
 
 /** Copies a save into ten slots, with "" for absent or unknown entries. */

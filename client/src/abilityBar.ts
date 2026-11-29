@@ -7,9 +7,11 @@ import {
   flatPlayerOf,
   hasRunesFor,
   isCombatSpell,
+  isPrayer,
   isUtilitySpell,
   itemName,
   OUT_OF_RUNES_LINE,
+  PRAYERS,
   spellPickRefusal,
   UTILITY_SPELLS,
   utilitySpellRefusal,
@@ -19,6 +21,7 @@ import {
 import type { SyncedPlayer } from "./characterSheet.ts";
 import { iconUrl } from "./itemIcons.ts";
 import type { WorldConnection } from "./players.ts";
+import { prayerToggleRefusal, usePrayer } from "./prayerToggle.ts";
 
 const ENTRY_DRAG_TYPE = "application/x-runic-ability";
 
@@ -32,6 +35,7 @@ export function showAbilityBar(
   group: HTMLElement,
   send: WorldConnection["send"],
   useSpell: (spell: CombatSpell | UtilitySpell, button: HTMLElement) => void,
+  say: (line: string) => void,
 ) {
   let player: SyncedPlayer | undefined;
   let dragged: number | undefined;
@@ -47,8 +51,13 @@ export function showAbilityBar(
   };
   const useSlot = (slot: number) => {
     const button = buttons[slot]!;
-    if (!player || button.ariaDisabled === "true") return;
+    if (!player) return;
     const entry = button.dataset.entry!;
+    if (isPrayer(entry)) {
+      usePrayer(player, entry, send, say);
+      return;
+    }
+    if (button.ariaDisabled === "true") return;
     if (isCombatSpell(entry) || isUtilitySpell(entry)) {
       useSpell(entry, button);
     } else {
@@ -189,16 +198,21 @@ export function showAbilityBar(
           : utility
             ? UTILITY_SPELLS[entry]
             : undefined;
-        const name = spell?.name ?? (entry ? itemName(entry) : "Empty slot");
+        const prayer = isPrayer(entry) ? entry : undefined;
+        const ability = prayer ? PRAYERS[prayer] : spell;
+        const name = ability?.name ?? (entry ? itemName(entry) : "Empty slot");
         const supply =
-          entry && !spell ? abilityItemSupply(me, entry) : undefined;
+          entry && !ability ? abilityItemSupply(me, entry) : undefined;
         const refusal = combat
           ? (spellPickRefusal(me.skills, entry) ??
             (hasRunesFor(me, entry) ? undefined : OUT_OF_RUNES_LINE))
           : utility
             ? utilitySpellRefusal(flat, entry)
-            : undefined;
-        if (combat) button.ariaPressed = String(me.combatSpell === entry);
+            : prayer
+              ? prayerToggleRefusal(me, prayer)
+              : undefined;
+        if (prayer) button.ariaPressed = String(me.prayers.includes(prayer));
+        else if (combat) button.ariaPressed = String(me.combatSpell === entry);
         else if (entry !== "coinTurn" || button.dataset.entry !== entry)
           button.removeAttribute("aria-pressed");
         button.ariaDisabled = String(
@@ -211,7 +225,7 @@ export function showAbilityBar(
           "--icon",
           supply ? `url("${iconUrl(entry)}")` : "",
         );
-        button.lastElementChild!.textContent = spell ? name : "";
+        button.lastElementChild!.textContent = ability ? name : "";
         const description = [
           name,
           supply && `${supply.count} in inventory`,

@@ -1,14 +1,13 @@
 import {
-  flatPlayerOf,
   levelFor,
   maxPrayerPoints,
-  PRAYER_INTENT,
-  prayerRefusal,
   PRAYERS,
   prayersInLevelOrder,
 } from "@runic/shared";
 import type { SyncedPlayer } from "./characterSheet.ts";
 import type { WorldConnection } from "./players.ts";
+import type { AbilitySource } from "./abilityBar.ts";
+import { usePrayer } from "./prayerToggle.ts";
 
 /**
  * The Prayer tab: the points as a bar and a number, then the twelve prayers in level order, each
@@ -19,6 +18,7 @@ import type { WorldConnection } from "./players.ts";
 export function showPrayerTab(
   room: WorldConnection,
   say: (line: string) => void,
+  bindSource?: AbilitySource,
 ) {
   let me: SyncedPlayer | undefined;
   const rows = prayersInLevelOrder().map((prayer) => {
@@ -43,11 +43,10 @@ export function showPrayerTab(
     // Off by aria-disabled, not disabled, so a click still says why.
     row.onclick = () => {
       if (!me) return;
-      const refusal =
-        !me.prayers.includes(prayer) && prayerRefusal(flatPlayerOf(me), prayer);
-      if (refusal) say(refusal);
-      else room.send(PRAYER_INTENT, prayer);
+      usePrayer(me, prayer, room.send.bind(room), say);
     };
+    row.draggable = !!bindSource;
+    bindSource?.(row, () => prayer);
     return { prayer, level, row };
   });
   document

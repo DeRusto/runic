@@ -70,8 +70,10 @@ Turning a prayer on is refused above its level with "You need Prayer N for that.
 
 Prayers switch off on death. They are not saved, so logging out switches them off and a returning player logs in with none on.
 
-## 6. The Prayer Tab
+## 6. The Prayer Tab and Ability Bar
 
 The Prayer tab sits on the character sheet after Spellbook. It shows the points as a bar and as "Prayer points x / y", then the twelve prayers in level order, each with its name, level, drain a minute (200 ticks) and effect. Prayers above the player's level show greyed. Active prayers are lit. Clicking a prayer turns it on or off, or prints why it cannot be turned on.
 
 Every player with any prayer on shows a small glowing blue star over their head, between the health bar and their name, which everyone sees.
+
+Drag a prayer from the Prayer tab onto any of the ten ability slots. Clicking the slot or pressing its number turns the prayer on or off and gives the same refusals as the tab. The slot lights up while the prayer is on and greys out below the required level or at 0 points. The server accepts only known prayer IDs, and the slot saves with the rest of the bar.
