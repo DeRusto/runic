@@ -2,6 +2,7 @@ import { respawnTile, siteId, type TileKind } from "@runic/shared";
 import type { GatheringSites } from "./gatheringSites.ts";
 import { ArraySchema } from "@colyseus/schema";
 import {
+  abilitySlotsOf,
   BANK_SLOTS,
   maxPrayerPoints,
   EMPTY_SLOT,
@@ -21,7 +22,7 @@ import { getTableColumns } from "drizzle-orm";
 import { players } from "./schema.ts";
 import type { PlayerSave } from "./saves.ts";
 import { maxHealthTotal } from "./worldContext.ts";
-import { Equipment, Player, Skills } from "./worldState.ts";
+import { Equipment, Player, Shortcuts, Skills } from "./worldState.ts";
 
 /** Every column of the save, so a new column is saved without touching this file. */
 const SAVED_FIELDS = Object.keys(getTableColumns(players)).filter(
@@ -41,7 +42,9 @@ const childHolding = (field: string) =>
     ? "skills"
     : EQUIPMENT_FIELDS.has(field)
       ? "equipment"
-      : undefined;
+      : field === "abilitySlots"
+        ? "shortcuts"
+        : undefined;
 
 /** Every skill at 0 experience. */
 export const NO_EXPERIENCE = Object.fromEntries(
@@ -69,6 +72,7 @@ export function syncedOf(save: PlayerSave) {
     inventory,
     inventoryCounts = [],
     pinnedSkills = STARTING_PINNED_SKILLS,
+    abilitySlots,
     tools = [],
     prayerXp = 0,
     prayerPoints = maxPrayerPoints(prayerXp),
@@ -93,6 +97,7 @@ export function syncedOf(save: PlayerSave) {
       ]),
     ),
     pinnedSkills: new ArraySchema(...pinnedSkills),
+    abilitySlots: new ArraySchema(...abilitySlotsOf(abilitySlots)),
     tools: new ArraySchema(...tools),
     riggedShortcuts: new ArraySchema(...riggedShortcuts),
     inventory: new ArraySchema(...inventory),
@@ -125,6 +130,7 @@ export function syncedPlayerOf(
     );
   return Object.assign(new Player(), heldBy(undefined), {
     skills: Object.assign(new Skills(), heldBy("skills")),
+    shortcuts: Object.assign(new Shortcuts(), heldBy("shortcuts")),
     equipment: Object.assign(new Equipment(), heldBy("equipment")),
   });
 }

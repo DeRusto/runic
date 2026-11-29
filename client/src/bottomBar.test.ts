@@ -25,6 +25,10 @@ const element = () => ({
     this.children = children;
   },
   setAttribute() {},
+  removeAttribute() {},
+  get lastElementChild() {
+    return this.children.at(-1);
+  },
   contains: (other: unknown) => other === "inside",
   focus() {},
   children: [] as any[],
@@ -132,6 +136,7 @@ const stateHolding = (...stacks: [string, number][]) => ({
           blockingXp: 0,
           masteryXp: 0,
         },
+        shortcuts: { abilitySlots: [] },
         pinnedSkills: TODAY,
         tools: [],
         equipment: { weapon: "", shield: "" },

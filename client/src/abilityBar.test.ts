@@ -1,0 +1,160 @@
+import { ABILITY_BAR_INTENT, EAT_INTENT, xpForLevel } from "@runic/shared";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { showAbilityBar } from "./abilityBar.ts";
+import type { SyncedPlayer } from "./characterSheet.ts";
+
+class ElementStub {
+  tagName: string;
+  constructor(tag: string) {
+    this.tagName = tag.toUpperCase();
+  }
+  children: ElementStub[] = [];
+  dataset: Record<string, string> = {};
+  style = { setProperty() {} };
+  setAttribute() {}
+  contains() {
+    return false;
+  }
+  removeAttribute() {}
+  get lastElementChild() {
+    return this.children.at(-1);
+  }
+  append(...children: ElementStub[]) {
+    this.children.push(...children);
+  }
+  replaceChildren(...children: ElementStub[]) {
+    this.children = children;
+  }
+  onclick?: () => void;
+  textContent = "";
+  ondragstart?: (event: DragEvent) => void;
+  ondragend?: () => void;
+  ondrop?: (event: DragEvent) => void;
+}
+
+const element = (tag = "div") => new ElementStub(tag);
+
+const send = vi.fn();
+const useSpell = vi.fn();
+const group = element();
+const doc = {
+  createElement: element,
+  ondragover: undefined,
+  ondrop: undefined as undefined | ((event: DragEvent) => void),
+};
+let bar: ReturnType<typeof showAbilityBar>;
+
+beforeEach(() => {
+  vi.stubGlobal("document", doc);
+  send.mockClear();
+  useSpell.mockClear();
+  bar = showAbilityBar(group as unknown as HTMLElement, send, useSpell);
+});
+afterEach(() => vi.unstubAllGlobals());
+
+const draw = (inventory: string[], inventoryCounts: number[], magicXp = 0) =>
+  bar.draw({
+    shortcuts: {
+      abilitySlots: [
+        "airDart",
+        "waterDart",
+        "cookedPerch",
+        "mightPotion",
+        ...Array(5).fill(""),
+        "villageTeleport",
+      ],
+    },
+    inventory,
+    inventoryCounts,
+    skills: { magicXp },
+    equipment: {},
+    combatSpell: "airDart",
+  } as unknown as SyncedPlayer);
+
+const slot = (i: number) => group.children[i]! as unknown as HTMLButtonElement;
+const key = (key: string, target?: { closest: () => object | null }) =>
+  ({ key, target, preventDefault() {} }) as unknown as KeyboardEvent;
+
+test("the ten keys use spells and the first matching food or potion, except while typing", () => {
+  draw(
+    [
+      "airRune",
+      "focusRune",
+      "cookedPerch:delicious",
+      "cookedPerch",
+      "mightPotion",
+      "furyRune",
+    ],
+    [4, 2, 1, 1, 1, 1],
+    xpForLevel(12),
+  );
+  expect(
+    group.children.map((button) => button.children[0]!.textContent),
+  ).toEqual("1234567890".split(""));
+  bar.keyDown(key("1", { closest: () => ({}) }));
+  expect(useSpell).not.toHaveBeenCalled();
+  bar.keyDown(key("1"));
+  expect(useSpell).toHaveBeenCalledWith("airDart", slot(0));
+  group.children[2]!.onclick!();
+  expect(send).toHaveBeenLastCalledWith(EAT_INTENT, 2);
+  bar.keyDown(key("4"));
+  expect(send).toHaveBeenLastCalledWith(EAT_INTENT, 4);
+  bar.keyDown(key("0"));
+  expect(useSpell).toHaveBeenLastCalledWith("villageTeleport", slot(9));
+});
+
+test("the bar follows the bag and Magic level while keeping its slots and the picked spell", () => {
+  draw(
+    [
+      "airRune",
+      "focusRune",
+      "cookedPerch:delicious",
+      "cookedPerch",
+      "waterRune",
+    ],
+    [1, 1, 2, 3, 2],
+  );
+  expect(slot(0).ariaPressed).toBe("true");
+  expect(slot(0).ariaDisabled).toBe("false");
+  expect(slot(1).ariaDisabled).toBe("true");
+  expect(slot(2).dataset.count).toBe("5");
+  expect(slot(2).ariaDisabled).toBe("false");
+  draw(["focusRune"], [1]);
+  expect(slot(0).ariaPressed).toBe("true");
+  expect(slot(0).ariaDisabled).toBe("true");
+  expect(slot(2).dataset.count).toBe("0");
+  expect(slot(2).ariaDisabled).toBe("true");
+  expect(slot(2).draggable).toBe(true);
+});
+
+test("dropping sources places entries, slot drags swap, and a drop outside clears", () => {
+  const source = element("button");
+  const data = new Map<string, string>();
+  const drag = {
+    preventDefault() {},
+    stopPropagation() {},
+    dataTransfer: {
+      setData: (type: string, value: string) => data.set(type, value),
+      getData: (type: string) => data.get(type) ?? "",
+    },
+  } as unknown as DragEvent;
+  bar.bindSource(source as unknown as HTMLElement, () => "airDart");
+  source.ondragstart!(drag);
+  group.children[0]!.ondrop!(drag);
+  expect(send).toHaveBeenLastCalledWith(ABILITY_BAR_INTENT, {
+    slot: 0,
+    entry: "airDart",
+  });
+
+  draw([], []);
+  group.children[2]!.ondragstart!(drag);
+  group.children[3]!.ondrop!(drag);
+  expect(send).toHaveBeenLastCalledWith(ABILITY_BAR_INTENT, {
+    from: 2,
+    slot: 3,
+  });
+  group.children[2]!.ondragend!();
+  group.children[3]!.ondragstart!(drag);
+  doc.ondrop!(drag);
+  expect(send).toHaveBeenLastCalledWith(ABILITY_BAR_INTENT, { slot: 3 });
+});

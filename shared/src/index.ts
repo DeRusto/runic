@@ -74,6 +74,9 @@ export const PIN_INTENT = "pin";
 export const STANCE_INTENT = "stance";
 /** The spell intent's message type, for picking a combat spell on the Spellbook tab; its payload is a `CombatSpell` (Magic spec §5). */
 export const SPELL_INTENT = "spell";
+
+/** Edit the ability bar: { slot, entry } places, { slot, from } swaps, { slot } clears. */
+export const ABILITY_BAR_INTENT = "abilityBar";
 /** The cast intent's message type, for casting a utility spell on the Spellbook tab; its payload is `{ spell, slot }`, a `UtilitySpell` and, for Coin-turn, the inventory slot's index (Magic spec §9). */
 export const CAST_INTENT = "cast";
 /** The prayer intent's message type, for turning a prayer on or off on the Prayer tab; its payload is a `PrayerId` (Prayer spec §5). */
@@ -323,3 +326,5 @@ export * from "./triangle.ts";
 export * from "./spellEffects.ts";
 export * from "./holding.ts";
 export * from "./flatPlayer.ts";
+
+export * from "./abilityBar.ts";

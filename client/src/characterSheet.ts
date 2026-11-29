@@ -31,6 +31,7 @@ import {
   virtueDoes,
   itemName,
 } from "@runic/shared";
+import type { AbilitySource } from "./abilityBar.ts";
 import { iconUrl } from "./itemIcons.ts";
 import { addButtonPanel, panelKey } from "./panels.ts";
 import type { WorldConnection } from "./players.ts";
@@ -76,6 +77,10 @@ export function showCharacterSheet(
   room: WorldConnection,
   openMenu: OpenMenu,
   say: (line: string) => void,
+  abilityBar?: {
+    bindSource: AbilitySource;
+    keyDown: (event: KeyboardEvent) => void;
+  },
 ) {
   const sheet = document.getElementById("sheet")!;
   const button = document.getElementById("character")!;
@@ -85,6 +90,7 @@ export function showCharacterSheet(
   button.onclick = toggle;
   document.getElementById("sheet-close")!.onclick = () => setOpen(false);
   document.onkeydown = (event) => {
+    abilityBar?.keyDown(event);
     const key = panelKey(event);
     if (key === "c" || key === "C") toggle();
   };
@@ -153,7 +159,7 @@ export function showCharacterSheet(
 
   const drawStance = showStances(room);
   const drawAppearance = showAppearance(room);
-  const drawSpellbook = showSpellbook(room, say);
+  const spellbook = showSpellbook(room, say, abilityBar?.bindSource);
   const drawPrayers = showPrayerTab(room, say);
 
   const combat = document.createElement("p");
@@ -248,7 +254,8 @@ export function showCharacterSheet(
     },
     drawStance,
     drawAppearance,
-    drawSpellbook,
+    drawSpellbook: spellbook.draw,
+    useSpell: spellbook.useSpell,
     drawPrayers,
     /** Only ever changes the rows in place, so pinning doesn't move the list. */
     drawPins(me: SyncedPlayer) {

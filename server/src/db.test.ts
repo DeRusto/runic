@@ -59,8 +59,9 @@ const LATEST_COLUMNS = [
   "prayer_xp",
   "prayer_points",
   "combat_spell",
+  "ability_slots",
 ];
-const LATEST_MIGRATIONS = 26;
+const LATEST_MIGRATIONS = 27;
 
 /** Forgets the newest migration's journal row after its schema changes are undone. */
 function forgetNewestMigration(sqlite: DatabaseSync) {
@@ -69,8 +70,15 @@ function forgetNewestMigration(sqlite: DatabaseSync) {
   );
 }
 
-/** Makes the combat spell's migration pending again. */
+/** Makes the ability bar's migration pending again. */
+function unapplyAbilityBar(sqlite: DatabaseSync) {
+  sqlite.exec("ALTER TABLE players DROP COLUMN ability_slots");
+  forgetNewestMigration(sqlite);
+}
+
+/** Makes the combat spell's migration and those after it pending again. */
 function unapplyCombatSpell(sqlite: DatabaseSync) {
+  unapplyAbilityBar(sqlite);
   sqlite.exec("ALTER TABLE players DROP COLUMN combat_spell");
   forgetNewestMigration(sqlite);
 }
@@ -266,6 +274,7 @@ describe("a save from the first slice, written before the stacks migration", () 
       stance: "balanced",
       rangedStance: "steady",
       combatSpell: "",
+      abilitySlots: Array(10).fill(""),
       knightColor: "crimson",
       skinTone: "fair",
       riggedShortcuts: [],
@@ -678,6 +687,41 @@ test("a pre-Prayer save gains a full pool and keeps all its progress", async () 
     expect(flatPlayerOf(restarted.state.players.get("a")!)).toMatchObject({
       prayerXp: 50,
       prayerPoints: 0,
+    });
+  } finally {
+    await upgraded.shutdown();
+  }
+});
+
+test("an existing player's progress survives the ability bar migration and their bar starts empty", async () => {
+  const database = await openDatabase();
+  db.insert(accounts)
+    .values({ username: "Caster", usernameLower: "caster", passwordHash: "x" })
+    .run();
+  writeSave(1, {
+    ...NO_EXPERIENCE,
+    x: 4,
+    y: 1,
+    health: 900,
+    hitpointsXp: 4050,
+    magicXp: 200,
+    combatSpell: "airDart",
+    inventory: ["berry", "airRune", "focusRune"],
+    inventoryCounts: [1, 4, 4],
+    abilitySlots: ["airDart", ...Array(9).fill("")],
+  });
+  const baseline = readSave(1)!;
+  await database.shutdown();
+
+  const sqlite = new DatabaseSync(path);
+  unapplyAbilityBar(sqlite);
+  sqlite.close();
+
+  const upgraded = await openDatabase();
+  try {
+    expect(readSave(1)).toEqual({
+      ...baseline,
+      abilitySlots: Array(10).fill(""),
     });
   } finally {
     await upgraded.shutdown();

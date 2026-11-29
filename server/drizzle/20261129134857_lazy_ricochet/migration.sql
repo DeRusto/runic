@@ -1,0 +1,1 @@
+ALTER TABLE `players` ADD `ability_slots` text DEFAULT '["","","","","","","","","",""]' NOT NULL;

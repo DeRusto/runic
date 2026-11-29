@@ -11,7 +11,7 @@ import {
   type WorldEvent,
   itemName,
 } from "@runic/shared";
-import { shortCount } from "./bottomBar.ts";
+import { shortCount } from "./inventorySlots.ts";
 import { takeOverSlots } from "./slotTakeover.ts";
 import type { OpenMenu, SyncedPlayer } from "./characterSheet.ts";
 import { iconUrl } from "./itemIcons.ts";
