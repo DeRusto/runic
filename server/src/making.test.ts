@@ -1410,7 +1410,7 @@ describe("runecrafting at the altar (#232)", () => {
     craft(
       [
         ["runeEssence", 3],
-        ["airRune", 16],
+        ["airRune", 196],
       ],
       { runecraftingXp: xpForLevel(20) },
     );
@@ -1419,7 +1419,7 @@ describe("runecrafting at the altar (#232)", () => {
     expect(items()).toEqual([
       // The essence's own slot empties first, so the last make's two runes fill it.
       ["airRune", 2],
-      ["airRune", 20],
+      ["airRune", 200],
     ]);
     expect(sim.state.players.get("a")!.runecraftingXp).toBe(
       xpForLevel(20) + 30,

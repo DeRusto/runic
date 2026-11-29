@@ -4,6 +4,8 @@ import { EMPTY_SLOT } from "./index.ts";
 export const STACK_SIZE = 20;
 const STACKS = { stack: STACK_SIZE };
 const SINGLE = { stack: 1 };
+/** Arrows, throwing knives and runes are small and spent in fights, so a slot holds many (owner, 2026-11-27). */
+const AMMO = { stack: 200 };
 
 /** Every item, by the id saves and state hold. `berry` and `herb` are in existing saves, so they can't change (spec §6). */
 export const ITEMS = {
@@ -29,13 +31,13 @@ export const ITEMS = {
   hollowEssence: STACKS,
   boneSigil: STACKS,
   /** #232's four elemental runes, made from one rune essence each at the altar. */
-  airRune: STACKS,
-  waterRune: STACKS,
-  earthRune: STACKS,
-  fireRune: STACKS,
+  airRune: AMMO,
+  waterRune: AMMO,
+  earthRune: AMMO,
+  fireRune: AMMO,
   /** Magic's two spell runes (Magic spec §4), made from rune essence at the altar like the elementals. */
-  focusRune: STACKS,
-  furyRune: STACKS,
+  focusRune: AMMO,
+  furyRune: AMMO,
   copperOre: STACKS,
   copperBar: STACKS,
   copperSword: SINGLE,
@@ -116,17 +118,17 @@ export const ITEMS = {
   ironArrowhead: STACKS,
   steelArrowhead: STACKS,
   emberiteArrowhead: STACKS,
-  copperArrow: STACKS,
-  bronzeArrow: STACKS,
-  ironArrow: STACKS,
-  steelArrow: STACKS,
-  emberiteArrow: STACKS,
+  copperArrow: AMMO,
+  bronzeArrow: AMMO,
+  ironArrow: AMMO,
+  steelArrow: AMMO,
+  emberiteArrow: AMMO,
   /** #228's throwing knives, stackables for now: Phase 8 gives combat meaning and decides what a throw spends. */
-  copperThrowingKnife: STACKS,
-  bronzeThrowingKnife: STACKS,
-  ironThrowingKnife: STACKS,
-  steelThrowingKnife: STACKS,
-  emberiteThrowingKnife: STACKS,
+  copperThrowingKnife: AMMO,
+  bronzeThrowingKnife: AMMO,
+  ironThrowingKnife: AMMO,
+  steelThrowingKnife: AMMO,
+  emberiteThrowingKnife: AMMO,
   /** #228's bows, the first weapons without a blade. */
   birchBow: SINGLE,
   oakBow: SINGLE,
@@ -216,15 +218,33 @@ export function itemParts(id: string) {
   return { base: base as ItemId, quality, virtue, variant };
 }
 
+/** The hide a leather piece is named for, by the metal tier its id carries: Bronze and Steel add a hide to gloves and boots (thick) and to capes (hardened). */
+const LEATHER_NAMES: Record<string, [string, string]> = {
+  copper: ["tarn hide", "tarn hide"],
+  bronze: ["thick tarn hide", "hardened tarn hide"],
+  iron: ["bristle hide", "bristle hide"],
+  steel: ["thick bristle hide", "hardened bristle hide"],
+  emberite: ["cinder hide", "cinder hide"],
+};
+
+/** A base id as words, with a leather piece's metal tier swapped for its hide: `bronzeMightCape` is "hardened tarn hide might cape". */
+function baseWords(base: string) {
+  const words = base.replace(/[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`);
+  const [tier, ...rest] = words.split(" ");
+  const piece = rest.join(" ");
+  const leather = LEATHER_NAMES[tier!];
+  if (!leather) return words;
+  if (piece === "gloves" || piece === "boots") return `${leather[0]} ${piece}`;
+  return piece.endsWith(" cape") ? `${leather[1]} ${piece}` : words;
+}
+
 const capitalised = (words: string) =>
   words.charAt(0).toUpperCase() + words.slice(1);
 
-/** The name a player reads for an item id: `copperOre` is "Copper ore", `copperChestplate:uncommon:fortitude` is "Copper chestplate of Fortitude", and a cloak leads with its variant, as in "Gossamer copper might cape" (#217, #225). */
+/** The name a player reads for an item id: `copperOre` is "Copper ore", `copperChestplate:uncommon:fortitude` is "Copper chestplate of Fortitude", and a cloak leads with its variant, as in "Gossamer tarn hide might cape" (#217, #225), and a leather piece is named for its hide. */
 export function itemName(id: string) {
   const { base, virtue, variant } = itemParts(id);
-  const name = capitalised(
-    base.replace(/[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`),
-  );
+  const name = capitalised(baseWords(base));
   const named = variant
     ? `${capitalised(variant)} ${name.charAt(0).toLowerCase()}${name.slice(1)}`
     : name;

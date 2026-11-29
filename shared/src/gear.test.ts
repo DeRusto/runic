@@ -423,32 +423,54 @@ describe("capes (#217)", () => {
     expect(variantDoes("copperMightCape")).toBeUndefined();
   });
 
-  test("a common cape carries its Virtue on #217's ½-uncommon ladder, uncommon at full and rare at double", () => {
-    const worn = (tier: string, quality: string) => ({
-      cape: `${tier}MightCape:${quality}:might`,
-    });
+  test("a cape carries the Virtue its recipe names on #217's ladder: half of uncommon when common, full when uncommon, double when rare", () => {
     // Might: half of 3×tier, rounded down, and always strictly below uncommon.
-    expect(virtueOf(worn("copper", "common"), "might")).toBe(1);
-    expect(virtueOf(worn("bronze", "common"), "might")).toBe(3);
-    expect(virtueOf(worn("iron", "common"), "might")).toBe(4);
-    expect(virtueOf(worn("steel", "common"), "might")).toBe(6);
-    expect(virtueOf(worn("emberite", "common"), "might")).toBe(7);
-    expect(virtueOf(worn("copper", "uncommon"), "might")).toBe(3);
-    expect(virtueOf(worn("emberite", "rare"), "might")).toBe(30);
+    expect(virtueOf({ cape: "copperMightCape" }, "might")).toBe(1);
+    expect(virtueOf({ cape: "bronzeMightCape" }, "might")).toBe(3);
+    expect(virtueOf({ cape: "ironMightCape" }, "might")).toBe(4);
+    expect(virtueOf({ cape: "steelMightCape" }, "might")).toBe(6);
+    expect(virtueOf({ cape: "emberiteMightCape" }, "might")).toBe(7);
     // Fortitude: exactly half of 20×tier.
-    expect(
-      virtueOf({ cape: "ironFortitudeCape:common:fortitude" }, "fortitude"),
-    ).toBe(30);
+    expect(virtueOf({ cape: "ironFortitudeCape" }, "fortitude")).toBe(30);
     // Avoidance: half of tier tenths, rounded up, so a cape never carries less than 1 tenth.
+    expect(virtueOf({ cape: "copperAvoidanceCape" }, "avoidance")).toBe(1);
+    expect(virtueOf({ cape: "steelAvoidanceCape" }, "avoidance")).toBe(2);
+    expect(virtueOf({ cape: "copperMightCape:gossamer" }, "might")).toBe(1);
+    // An improved cape's own Virtue grows with its Quality.
     expect(
-      virtueOf({ cape: "copperAvoidanceCape:common:avoidance" }, "avoidance"),
-    ).toBe(1);
+      virtueOf({ cape: "copperMightCape:uncommon:fortitude" }, "might"),
+    ).toBe(3);
     expect(
-      virtueOf({ cape: "steelAvoidanceCape:common:avoidance" }, "avoidance"),
-    ).toBe(2);
+      virtueOf({ cape: "emberiteMightCape:rare:avoidance" }, "might"),
+    ).toBe(30);
+  });
+
+  test("an improved cape adds the Virtue it rolled, sized like any improved piece, and the same Virtue twice adds up", () => {
     expect(
-      virtueOf({ cape: "emberiteAvoidanceCape:rare:avoidance" }, "avoidance"),
+      virtueOf({ cape: "copperMightCape:uncommon:fortitude" }, "fortitude"),
+    ).toBe(20);
+    expect(
+      virtueOf({ cape: "emberiteMightCape:rare:avoidance" }, "avoidance"),
     ).toBe(10);
+    expect(virtueOf({ cape: "copperMightCape:uncommon:might" }, "might")).toBe(
+      6,
+    );
+    expect(virtueOf({ cape: "copperMightCape" }, "fortitude")).toBe(0);
+  });
+
+  test("a cape's Gear tab line says what its Virtues do (#217)", () => {
+    expect(virtueDoes("copperMightCape")).toBe(
+      "Adds 1 to your minimum and maximum hit.",
+    );
+    expect(virtueDoes("bronzeFortitudeCape")).toBe(
+      "Adds 20 to your max health.",
+    );
+    expect(virtueDoes("emberiteAvoidanceCape:uncommon:might")).toBe(
+      "Takes 0.5 points off an enemy's chance to hit you. Adds 15 to your minimum and maximum hit.",
+    );
+    expect(virtueDoes("emberiteMightCape:rare:might")).toBe(
+      "Adds 60 to your minimum and maximum hit.",
+    );
   });
 });
 

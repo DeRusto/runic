@@ -15,6 +15,7 @@ import {
 } from "@runic/shared";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { WorldConnection } from "./players.ts";
+import { refreshTip } from "./tooltip.ts";
 
 const element = () => ({
   append(...children: any[]) {
@@ -297,11 +298,15 @@ describe("a filled slot", () => {
     expect(tip.style.left).toBe("878px");
   });
 
-  test("a click hides the tooltip, so it never names what the slot held before", () => {
+  test("a click keeps the tooltip up, and the next state redraws it with what the slot holds now", () => {
     room.onStateChange.invoke(stateHolding(["copperOre", 1]));
     nextFrame();
     pointAt();
-    slot().onpointerdown!();
+    slot().onpointerdown!({ clientX: 50, clientY: 600 });
+    expect(tip.hidden).toBe(false);
+    room.onStateChange.invoke(stateHolding());
+    nextFrame();
+    refreshTip();
     expect(tip.hidden).toBe(true);
   });
 });

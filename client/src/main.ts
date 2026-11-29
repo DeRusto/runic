@@ -29,6 +29,7 @@ import { showGatheringSites } from "./gatheringSites.ts";
 import { showGroundItems } from "./groundItemSacks.ts";
 import { showJournal } from "./journal.ts";
 import { forgetToken, joinWorld } from "./login.ts";
+import { refreshTip } from "./tooltip.ts";
 import { showLogoutConfirm } from "./logoutConfirm.ts";
 import { watchPanels } from "./panels.ts";
 import { showPileWindow } from "./pileWindow.ts";
@@ -130,6 +131,8 @@ function enterWorld(room: WorldConnection) {
   showDialogueBox(room);
   showStoreWindow(room, openMenu);
   showBankWindow(room, openMenu);
+  // On the frame after every panel's own handler, as the bottom bar draws its slots on the next frame.
+  room.onStateChange(() => requestAnimationFrame(refreshTip));
 
   logout.hidden = false;
   showLogoutConfirm(room);

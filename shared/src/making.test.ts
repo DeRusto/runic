@@ -628,105 +628,105 @@ test("the recipes are the rebalance spec §3's Making table, #221's range, #225'
     copperMightCape: {
       skill: "Leatherworking",
       level: 1,
-      costs: { tarnHide: 2, rope: 1 },
+      costs: { tarnHide: 2, rope: 1, dewpetal: 1 },
       ticks: 12,
       xp: 15,
     },
     copperFortitudeCape: {
       skill: "Leatherworking",
       level: 1,
-      costs: { tarnHide: 2, rope: 1 },
+      costs: { tarnHide: 2, rope: 1, nightbloom: 1 },
       ticks: 12,
       xp: 15,
     },
     copperAvoidanceCape: {
       skill: "Leatherworking",
       level: 1,
-      costs: { tarnHide: 2, rope: 1 },
+      costs: { tarnHide: 2, rope: 1, emberbloom: 1 },
       ticks: 12,
       xp: 15,
     },
     bronzeMightCape: {
       skill: "Leatherworking",
       level: 5,
-      costs: { tarnHide: 2, rope: 1 },
+      costs: { tarnHide: 3, rope: 1, dewpetal: 1 },
       ticks: 12,
       xp: 30,
     },
     bronzeFortitudeCape: {
       skill: "Leatherworking",
       level: 5,
-      costs: { tarnHide: 2, rope: 1 },
+      costs: { tarnHide: 3, rope: 1, nightbloom: 1 },
       ticks: 12,
       xp: 30,
     },
     bronzeAvoidanceCape: {
       skill: "Leatherworking",
       level: 5,
-      costs: { tarnHide: 2, rope: 1 },
+      costs: { tarnHide: 3, rope: 1, emberbloom: 1 },
       ticks: 12,
       xp: 30,
     },
     ironMightCape: {
       skill: "Leatherworking",
       level: 10,
-      costs: { bristleHide: 2, rope: 1 },
+      costs: { bristleHide: 2, rope: 1, dewpetal: 1 },
       ticks: 12,
       xp: 45,
     },
     ironFortitudeCape: {
       skill: "Leatherworking",
       level: 10,
-      costs: { bristleHide: 2, rope: 1 },
+      costs: { bristleHide: 2, rope: 1, nightbloom: 1 },
       ticks: 12,
       xp: 45,
     },
     ironAvoidanceCape: {
       skill: "Leatherworking",
       level: 10,
-      costs: { bristleHide: 2, rope: 1 },
+      costs: { bristleHide: 2, rope: 1, emberbloom: 1 },
       ticks: 12,
       xp: 45,
     },
     steelMightCape: {
       skill: "Leatherworking",
       level: 15,
-      costs: { bristleHide: 2, rope: 1 },
+      costs: { bristleHide: 3, rope: 1, dewpetal: 1 },
       ticks: 12,
       xp: 60,
     },
     steelFortitudeCape: {
       skill: "Leatherworking",
       level: 15,
-      costs: { bristleHide: 2, rope: 1 },
+      costs: { bristleHide: 3, rope: 1, nightbloom: 1 },
       ticks: 12,
       xp: 60,
     },
     steelAvoidanceCape: {
       skill: "Leatherworking",
       level: 15,
-      costs: { bristleHide: 2, rope: 1 },
+      costs: { bristleHide: 3, rope: 1, emberbloom: 1 },
       ticks: 12,
       xp: 60,
     },
     emberiteMightCape: {
       skill: "Leatherworking",
       level: 20,
-      costs: { cinderHide: 2, rope: 1 },
+      costs: { cinderHide: 2, rope: 1, dewpetal: 1 },
       ticks: 12,
       xp: 75,
     },
     emberiteFortitudeCape: {
       skill: "Leatherworking",
       level: 20,
-      costs: { cinderHide: 2, rope: 1 },
+      costs: { cinderHide: 2, rope: 1, nightbloom: 1 },
       ticks: 12,
       xp: 75,
     },
     emberiteAvoidanceCape: {
       skill: "Leatherworking",
       level: 20,
-      costs: { cinderHide: 2, rope: 1 },
+      costs: { cinderHide: 2, rope: 1, emberbloom: 1 },
       ticks: 12,
       xp: 75,
     },
@@ -1392,6 +1392,15 @@ describe("making improved gear (spec §2, §3)", () => {
     );
   });
 
+  test("a cape can come out improved with an added Virtue, on top of the one its recipe names (#217)", () => {
+    expect(madeItem("bronzeMightCape", 5, rolling(0, 0.5, 0))).toBe(
+      "bronzeMightCape:uncommon:fortitude",
+    );
+    expect(madeItem("bronzeMightCape", 5, rolling(0.04))).toBe(
+      "bronzeMightCape",
+    );
+  });
+
   test("each Virtue is a third of improved pieces, whatever the slot", () => {
     expect(madeItem("copperLeggings", 1, rolling(0, 0.5, 0.3333))).toBe(
       "copperLeggings:uncommon:fortitude",
@@ -1496,45 +1505,42 @@ describe("#238's Leatherworking and Jewelsmithing", () => {
     ).toBeUndefined();
   });
 
-  test("the capes take two of the band's hides and a rope, at the piece's tier, for 15–75", () => {
+  test("the capes take the band's hides, a third at Bronze and Steel, a rope, and their Virtue potion's plant, for 15–75", () => {
     expect(materialLines("copperMightCape")).toEqual([
       ["tarnHide", 2],
       ["rope", 1],
+      ["dewpetal", 1],
+    ]);
+    expect(materialLines("steelFortitudeCape")).toEqual([
+      ["bristleHide", 3],
+      ["rope", 1],
+      ["nightbloom", 1],
     ]);
     expect(materialLines("emberiteAvoidanceCape")).toEqual([
       ["cinderHide", 2],
       ["rope", 1],
+      ["emberbloom", 1],
     ]);
     expect(xpLines("copperMightCape")).toEqual([["leatherworkingXp", 15]]);
     expect(xpLines("emberiteAvoidanceCape")).toEqual([
       ["leatherworkingXp", 75],
     ]);
+    const bronzeCapeStock: [string, number][] = [
+      ["tarnHide", 3],
+      ["rope", 1],
+      ["dewpetal", 1],
+    ];
     expect(
-      makeRefusal("bronzeMightCape", learner([["tarnHide", 3]], xpForLevel(5))),
+      makeRefusal(
+        "bronzeMightCape",
+        learner(bronzeCapeStock.slice(0, 2), xpForLevel(5)),
+      ),
     ).toBe("Not enough materials");
     expect(
-      makeRefusal(
-        "bronzeMightCape",
-        learner(
-          [
-            ["tarnHide", 2],
-            ["rope", 1],
-          ],
-          xpForLevel(4),
-        ),
-      ),
+      makeRefusal("bronzeMightCape", learner(bronzeCapeStock, xpForLevel(4))),
     ).toBe("Needs Leatherworking 5");
     expect(
-      makeRefusal(
-        "bronzeMightCape",
-        learner(
-          [
-            ["tarnHide", 2],
-            ["rope", 1],
-          ],
-          xpForLevel(5),
-        ),
-      ),
+      makeRefusal("bronzeMightCape", learner(bronzeCapeStock, xpForLevel(5))),
     ).toBeUndefined();
   });
 

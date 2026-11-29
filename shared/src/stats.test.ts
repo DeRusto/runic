@@ -33,19 +33,20 @@ describe("Avoidance", () => {
   });
 
   test("a worn gossamer cloak adds its 0.2 points on top of its cape's (#217)", () => {
-    // The uncommon cape's own Avoidance Virtue is 0.1 point at Copper, and the cloak adds 0.2.
+    // The uncommon cape's own Avoidance is 0.1 point at Copper, its rolled Avoidance another 0.1, and the cloak adds 0.2.
     expect(
       avoidanceOf({
         defenseXp: 0,
         cape: "copperAvoidanceCape:uncommon:avoidance:gossamer",
       }).gear,
-    ).toBe(0.3);
+    ).toBe(0.4);
+    // A common Copper Avoidance cape carries 0.1 point too, on #217's ladder.
     expect(
       avoidanceOf({ defenseXp: 0, cape: "copperAvoidanceCape:gossamer" }).gear,
-    ).toBe(0.2);
+    ).toBe(0.3);
     expect(
       avoidanceOf({ defenseXp: 0, cape: "copperAvoidanceCape" }).gear,
-    ).toBe(0);
+    ).toBe(0.1);
   });
 
   test("a worn amulet's Avoidance is its own stat, in tenths (#238)", () => {
