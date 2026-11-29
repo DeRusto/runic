@@ -13,7 +13,7 @@ import { Agility } from "./agility.ts";
 import { setAppearance } from "./appearance.ts";
 import { Bank } from "./banking.ts";
 import { pickSpell } from "./casting.ts";
-import { respawned, respawnIfDue } from "./death.ts";
+import { respawned } from "./death.ts";
 import { Eating } from "./eating.ts";
 import { Enemies } from "./enemies.ts";
 import { Fighting } from "./fighting.ts";
@@ -28,8 +28,9 @@ import { Making } from "./making.ts";
 import { mixPotion } from "./mixing.ts";
 import { pinSkill } from "./pinning.ts";
 import type { QueuedAction } from "./playerActions.ts";
+import { advancePlayerTimers } from "./advancePlayerTimers.ts";
 import { loginSave, playerFromSave, saveOf } from "./playerSave.ts";
-import { advancePrayer, buryIntent, shrineIntent } from "./prayer.ts";
+import { buryIntent, shrineIntent } from "./prayer.ts";
 import { togglePrayer } from "./prayers.ts";
 import { Quests } from "./quests.ts";
 import type { PlayerSave } from "./saves.ts";
@@ -449,7 +450,7 @@ export class Simulation {
     this.fighting.advancePlayerSwings();
     this.walking.syncActions();
     this.fighting.advanceEnemies();
-    this.advancePlayerTimers();
+    advancePlayerTimers(this.world, this.eating);
     this.sites.advance();
     for (const enemy of this.enemies.returnDead(this.state.tick))
       this.events.push({ type: "enemyReturned", enemy });
@@ -463,14 +464,5 @@ export class Simulation {
     this.queuedActions.clear();
     applySlotIntents(this.world, this.eating);
     this.logouts.apply();
-  }
-
-  /** Each player's respawn once their death is over, or else their healing, then Prayer recovery and burial. */
-  private advancePlayerTimers() {
-    for (const id of this.world.unsyncedPlayers.keys()) {
-      if (this.world.player(id).dead) respawnIfDue(this.world, id);
-      else this.eating.heal(id, this.state.tick);
-      advancePrayer(this.world, id);
-    }
   }
 }
