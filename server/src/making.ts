@@ -1,4 +1,5 @@
 import {
+  flatPlayerOf,
   AUGMENTATIONS,
   FIRES,
   make,
@@ -77,7 +78,7 @@ export class Making {
         }
       }
       const player = this.world.state.players.get(id)!;
-      const refusal = makeRefusal(making.item, player);
+      const refusal = makeRefusal(making.item, flatPlayerOf(player));
       if (refusal) {
         unsynced.action = undefined;
         this.world.events.push({ type: "told", player: id, line: refusal });
@@ -101,7 +102,7 @@ export class Making {
     const fire = at ? this.world.state.fires.get(siteId(at)) : undefined;
     const outcome = make(
       item,
-      player,
+      flatPlayerOf(player),
       this.world.random,
       fire ? FIRES[fire.log].burnPercent : 0,
     );

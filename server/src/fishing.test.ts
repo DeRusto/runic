@@ -58,7 +58,7 @@ test("a success at Fishing 1 gives a perch and its experience, with no doubles o
     { type: "fish", player: "a", success: true, count: 1, finds: [] },
   ]);
   expect(player().inventory[0]).toBe("perch");
-  expect(player().fishingXp).toBe(8);
+  expect(player().skills.fishingXp).toBe(8);
   expect(catchesLeft()).toBe(4);
 });
 
@@ -67,7 +67,7 @@ test("at Fishing 20 a pike comes up on a 20% roll, with its own experience", () 
   rolls = [SUCCEED, 0.19];
   fish();
   expect(player().inventory[0]).toBe("pike");
-  expect(player().fishingXp).toBe(xpForLevel(20) + 32);
+  expect(player().skills.fishingXp).toBe(xpForLevel(20) + 32);
 });
 
 test("at Fishing 20, a missed pike roll gives a trout on a 30% roll, and missing both a perch", () => {
@@ -77,7 +77,7 @@ test("at Fishing 20, a missed pike roll gives a trout on a 30% roll, and missing
   rolls = [SUCCEED, 0.2, 0.3];
   fish();
   expect([...player().inventory].slice(0, 2)).toEqual(["trout", "perch"]);
-  expect(player().fishingXp).toBe(xpForLevel(20) + 20 + 8);
+  expect(player().skills.fishingXp).toBe(xpForLevel(20) + 20 + 8);
 });
 
 test("below Fishing 20 no pike comes up, and the first catch roll is trout's", () => {
@@ -181,6 +181,6 @@ test("a save from before Fishing loads with none", () => {
     health: 10,
     inventory: [],
   });
-  expect(player("c").fishingXp).toBe(0);
+  expect(player("c").skills.fishingXp).toBe(0);
   expect(sim.saveOf("c")).toMatchObject({ fishingXp: 0 });
 });

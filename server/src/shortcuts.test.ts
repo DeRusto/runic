@@ -1,4 +1,5 @@
 import {
+  flatPlayerOf,
   INVENTORY_SLOTS,
   OBSTACLES,
   parseRegion,
@@ -75,7 +76,11 @@ describe("a shortcut", () => {
     const sim = crosser(SUCCEED, { level: 9 });
     sim.queueCross("a", "ridgeStile");
     runTicks(sim, 12);
-    expect(player(sim)).toMatchObject({ x: 1, y: 1, agilityXp: xpForLevel(9) });
+    expect(flatPlayerOf(player(sim))).toMatchObject({
+      x: 1,
+      y: 1,
+      agilityXp: xpForLevel(9),
+    });
   });
 
   test("at its level, it crosses one way and back, paying experience both ways", () => {
@@ -83,7 +88,7 @@ describe("a shortcut", () => {
     const { xp, ticks } = OBSTACLES.ridgeStile;
     sim.queueCross("a", "ridgeStile");
     runTicks(sim, 2 + ticks);
-    expect(player(sim)).toMatchObject({
+    expect(flatPlayerOf(player(sim))).toMatchObject({
       x: 4,
       y: 1,
       agilityXp: xpForLevel(10) + xp,
@@ -92,7 +97,7 @@ describe("a shortcut", () => {
     runTicks(sim, 1);
     expect(sim.isBusy("a")).toBe(true);
     runTicks(sim, ticks);
-    expect(player(sim)).toMatchObject({
+    expect(flatPlayerOf(player(sim))).toMatchObject({
       x: 2,
       y: 1,
       agilityXp: xpForLevel(10) + 2 * xp,
@@ -104,7 +109,7 @@ describe("a shortcut", () => {
     sim.queueCross("a", "ridgeStile");
     const events = runTicks(sim, 2 + OBSTACLES.ridgeStile.ticks);
     const hit = OBSTACLES.ridgeStile.shortcut!.failHit;
-    expect(player(sim)).toMatchObject({
+    expect(flatPlayerOf(player(sim))).toMatchObject({
       x: 2,
       y: 1,
       health: 1000 - hit,

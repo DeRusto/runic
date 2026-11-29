@@ -1,4 +1,4 @@
-import { parseRegion } from "@runic/shared";
+import { flatPlayerOf, parseRegion } from "@runic/shared";
 import { expect, test } from "vitest";
 import { newSave } from "./playerSave.ts";
 import type { PlayerSave } from "./saves.ts";
@@ -34,7 +34,7 @@ test("praying walks to the shrine and refills each tick on arrival without payin
   expect(player.prayerPoints).toBe(40);
   tick(30);
   expect(player.prayerPoints).toBe(140);
-  expect(player.prayerXp).toBe(8450);
+  expect(player.skills.prayerXp).toBe(8450);
   expect(player.action).toBe("");
 });
 
@@ -58,18 +58,18 @@ test("offering takes one bone every two ticks in bag order and awards Prayer and
   });
   sim.queueOfferBones("a", shrine);
   tick(2);
-  expect(player.prayerXp).toBe(0);
+  expect(player.skills.prayerXp).toBe(0);
   tick();
-  expect(player.prayerXp).toBe(40);
+  expect(player.skills.prayerXp).toBe(40);
   expect(player.inventory[0]).toBe("");
   tick(2);
-  expect(player.prayerXp).toBe(55);
+  expect(player.skills.prayerXp).toBe(55);
   expect(player.inventoryCounts[2]).toBe(1);
   tick(2);
-  expect(player.prayerXp).toBe(70);
+  expect(player.skills.prayerXp).toBe(70);
   tick(2);
   expect([...player.inventory]).toEqual(["", "rope", "", ""]);
-  expect(player).toMatchObject({
+  expect(flatPlayerOf(player)).toMatchObject({
     prayerXp: 110,
     masteryXp: 7,
     masteryHundredths: 70,
@@ -92,7 +92,7 @@ test.each(["walk", "pray"])(
     if (next === "walk") sim.queueWalk("a", { x: 3, y: 1 });
     else sim.queuePray("a", shrine);
     tick(4);
-    expect(player.prayerXp).toBe(15);
+    expect(player.skills.prayerXp).toBe(15);
     expect(player.inventoryCounts[0]).toBe(1);
   },
 );
@@ -114,7 +114,11 @@ test("an empty bag is refused before walking, and an invented shrine is ignored"
   sim.queuePray("a", beside);
   sim.queuePray("a", { x: 5.5, y: 1 });
   tick(8);
-  expect(player).toMatchObject({ x: 1, prayerPoints: 0, prayerXp: 0 });
+  expect(flatPlayerOf(player)).toMatchObject({
+    x: 1,
+    prayerPoints: 0,
+    prayerXp: 0,
+  });
 });
 
 test("the Cairns shrine refills like the village one", () => {

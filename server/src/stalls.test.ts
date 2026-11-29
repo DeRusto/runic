@@ -1,4 +1,5 @@
 import {
+  flatPlayerOf,
   INVENTORY_SLOTS,
   PICKPOCKET_INTERVAL_TICKS,
   STALLS,
@@ -96,7 +97,7 @@ describe.each([["food"], ["fish"], ["gem"]] as const)(
       const sim = thief(() => SUCCEED, level - 1);
       steal(sim, kind);
       expect(player(sim)).toMatchObject({ x: 1, y: 2 });
-      expect(player(sim).thievingXp).toBe(xpForLevel(level - 1));
+      expect(player(sim).skills.thievingXp).toBe(xpForLevel(level - 1));
       expect(itemsHeld(sim)).toBe(0);
     });
 
@@ -107,7 +108,7 @@ describe.each([["food"], ["fish"], ["gem"]] as const)(
       expect(player(sim).inventory).toContain(last.item);
       expect(player(sim).inventory).not.toContain("coins");
       expect(itemsHeld(sim)).toBe(last.most);
-      expect(player(sim).thievingXp).toBe(xpForLevel(level) + xp);
+      expect(player(sim).skills.thievingXp).toBe(xpForLevel(level) + xp);
       expect(lines(events)).toEqual([`You take from the ${kind} stall.`]);
       expect(events).toContainEqual({
         type: "stallEmptied",
@@ -178,7 +179,7 @@ describe("Marta's stalls", () => {
     const events = steal(sim, "fish");
     expect(itemsHeld(sim)).toBe(0);
     expect(player(sim).health).toBe(1000);
-    expect(player(sim).thievingXp).toBe(xpForLevel(15));
+    expect(player(sim).skills.thievingXp).toBe(xpForLevel(15));
     expect(sim.isBusy("a")).toBe(false);
     expect(events.some((event) => event.type === "stunned")).toBe(false);
     expect(lines(events)).toEqual([
@@ -223,7 +224,7 @@ describe("Marta's stalls", () => {
     (stall) => {
       const sim = thief(() => SUCCEED);
       steal(sim, stall);
-      expect(player(sim)).toMatchObject({
+      expect(flatPlayerOf(player(sim))).toMatchObject({
         x: 1,
         y: 2,
         thievingXp: xpForLevel(25),

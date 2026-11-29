@@ -143,7 +143,7 @@ describe.each([
     }
     expect(s.state.enemies.get(id)!.state).toBe("dead");
     const player = s.state.players.get("a")!;
-    expect(player.attackXp + player.strengthXp).toBe(xp);
+    expect(player.skills.attackXp + player.skills.strengthXp).toBe(xp);
   });
 });
 
@@ -179,8 +179,8 @@ describe("a docile creature", () => {
     s.queueTarget("a", "0");
     run(s, 1);
     const player = s.state.players.get("a")!;
-    expect(player.attackXp + player.strengthXp).toBe(12);
-    expect(player.hitpointsXp).toBe(4050 + 12);
+    expect(player.skills.attackXp + player.skills.strengthXp).toBe(12);
+    expect(player.skills.hitpointsXp).toBe(4050 + 12);
   });
 
   test("every player who damaged it finds its hide on the ground, at 100%", () => {

@@ -5,6 +5,7 @@ import {
   makingOf,
   type MakeItem,
   RECIPES,
+  SKILLS,
   WALK_INTENT,
   xpForLevel,
 } from "@runic/shared";
@@ -60,8 +61,23 @@ vi.stubGlobal("document", {
   removeEventListener: (type: string) => listeners.delete(type),
 });
 
-const me = (held: [string, number][], more: Partial<SyncedPlayer> = {}) =>
-  ({
+const SKILL_FIELDS = new Set<string>(SKILLS.map(([, field]) => field));
+
+/** A fake synced player from flat fields, nested as the real one is: experience in its skills. */
+const synced = (fields: object) => {
+  const entries = Object.entries(fields);
+  return {
+    ...Object.fromEntries(
+      entries.filter(([field]) => !SKILL_FIELDS.has(field)),
+    ),
+    skills: Object.fromEntries(
+      entries.filter(([field]) => SKILL_FIELDS.has(field)),
+    ),
+  } as unknown as SyncedPlayer;
+};
+
+const me = (held: [string, number][], more: object = {}) =>
+  synced({
     // Next to both stations, unless a test walks away.
     x: 5,
     y: 1,
@@ -78,7 +94,7 @@ const me = (held: [string, number][], more: Partial<SyncedPlayer> = {}) =>
     inventory: held.map(([item]) => item),
     inventoryCounts: held.map(([, count]) => count),
     ...more,
-  }) as unknown as SyncedPlayer;
+  });
 
 /** Points at a row, and reads its tooltip line by line. */
 const tipOf = (row: any) => {

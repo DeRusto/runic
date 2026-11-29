@@ -1,4 +1,5 @@
 import {
+  flatPlayerOf,
   CROSS_INTENT,
   crossRefusal,
   OBSTACLES,
@@ -115,7 +116,7 @@ export function walkOnClick(
   ) => {
     const me = room.state.players.get(room.sessionId);
     if (!me) return;
-    const refused = refusal(me.thievingXp);
+    const refused = refusal(me.skills.thievingXp);
     if (refused) return printChatLine(refused);
     showMarker(x, y);
     send();
@@ -159,7 +160,7 @@ export function walkOnClick(
     if (crossing()) return;
     const me = room.state.players.get(room.sessionId);
     if (!me) return;
-    const refused = crossRefusal(obstacle, me);
+    const refused = crossRefusal(obstacle, flatPlayerOf(me));
     if (refused) return printChatLine(refused);
     showMarker(x, y);
     room.send(CROSS_INTENT, obstacle);
@@ -258,7 +259,12 @@ export function walkOnClick(
     const site = siteUnder(raycaster);
     const me = room.state.players.get(room.sessionId);
     if (site && me) {
-      const refusal = gatherRefusal(site.skill, site.kind, site.left(), me);
+      const refusal = gatherRefusal(
+        site.skill,
+        site.kind,
+        site.left(),
+        flatPlayerOf(me),
+      );
       if (refusal) {
         printChatLine(refusal);
       } else {

@@ -2,7 +2,12 @@ import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { combatLevel, GEAR_SLOTS, parseRegion } from "@runic/shared";
+import {
+  flatPlayerOf,
+  combatLevel,
+  GEAR_SLOTS,
+  parseRegion,
+} from "@runic/shared";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { db, openDatabase } from "./db.ts";
 import { NO_EXPERIENCE } from "./playerSave.ts";
@@ -285,7 +290,7 @@ describe("a save from the first slice, written before the stacks migration", () 
     sim.addPlayer("a", readSave(7), "Old");
 
     const player = sim.state.players.get("a")!;
-    expect(player).toMatchObject({
+    expect(flatPlayerOf(player)).toMatchObject({
       attackXp: 1234,
       strengthXp: 1234,
       defenseXp: 567,
@@ -317,7 +322,10 @@ describe("a save from the first slice, written before the stacks migration", () 
     expect(player.inventoryCounts[0]).toBe(2);
     expect(player.inventoryCounts[4]).toBe(1);
     expect(player.inventoryCounts[9]).toBe(1);
-    expect(player).toMatchObject({ attackXp: 1234, strengthXp: 1234 });
+    expect(flatPlayerOf(player)).toMatchObject({
+      attackXp: 1234,
+      strengthXp: 1234,
+    });
     expect(player.bank.every((item) => item === "")).toBe(true);
     await database.shutdown();
   });
@@ -415,7 +423,7 @@ describe("a save from just before the melee split", () => {
     );
     sim.addPlayer("a", readSave(8)!, "Fighter");
     // 0.25 × (5 + 1 + 21) + 0.325 × (20 + 20) = 19.75
-    expect(combatLevel(sim.state.players.get("a")!)).toBe(19);
+    expect(combatLevel(sim.state.players.get("a")!.skills)).toBe(19);
     await database.shutdown();
   });
 });
@@ -492,7 +500,7 @@ describe("a save from just before Ranged (#276)", () => {
       () => 0,
     );
     sim.addPlayer("a", readSave(10)!, "Archer");
-    expect(sim.state.players.get("a")).toMatchObject({
+    expect(flatPlayerOf(sim.state.players.get("a")!)).toMatchObject({
       weapon: "charwoodBow",
       weaponCount: 1,
       ammo: "",
@@ -658,7 +666,7 @@ test("a pre-Prayer save gains a full pool and keeps all its progress", async () 
     const region = parseRegion("TTTTTTT\nTR....T\nTTTTTTT");
     const sim = new Simulation(region, () => 0);
     sim.addPlayer("a", saved, "Knight");
-    expect(sim.state.players.get("a")).toMatchObject({
+    expect(flatPlayerOf(sim.state.players.get("a")!)).toMatchObject({
       prayerXp: 0,
       prayerPoints: 10,
     });
@@ -667,7 +675,7 @@ test("a pre-Prayer save gains a full pool and keeps all its progress", async () 
     writeSave(1, sim.saveOf("b")!);
     const restarted = new Simulation(region, () => 0);
     restarted.addPlayer("a", readSave(1), "Knight");
-    expect(restarted.state.players.get("a")).toMatchObject({
+    expect(flatPlayerOf(restarted.state.players.get("a")!)).toMatchObject({
       prayerXp: 50,
       prayerPoints: 0,
     });

@@ -322,3 +322,4 @@ export * from "./triangle.ts";
 
 export * from "./spellEffects.ts";
 export * from "./holding.ts";
+export * from "./flatPlayer.ts";

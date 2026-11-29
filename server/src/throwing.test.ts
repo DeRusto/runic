@@ -1,4 +1,5 @@
 import {
+  flatPlayerOf,
   EMPTY_SLOT,
   INVENTORY_SLOTS,
   NO_CLEAR_SHOT_LINE,
@@ -200,7 +201,7 @@ describe("throwing", () => {
     expect(run(s, 1).find((e) => e.type === "playerSwing")).toMatchObject({
       damage: 200,
     });
-    expect(me(s)).toMatchObject({
+    expect(flatPlayerOf(me(s))).toMatchObject({
       rangedXp: 12,
       hitpointsXp: 4062,
       attackXp: 0,

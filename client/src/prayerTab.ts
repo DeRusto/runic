@@ -1,4 +1,5 @@
 import {
+  flatPlayerOf,
   isBoostPrayer,
   levelFor,
   maxPrayerPoints,
@@ -48,7 +49,8 @@ export function showPrayerTab(
       row.onclick = () => {
         if (!me) return;
         const refusal =
-          !me.prayers.includes(prayer) && prayerRefusal(me, prayer);
+          !me.prayers.includes(prayer) &&
+          prayerRefusal(flatPlayerOf(me), prayer);
         if (refusal) say(refusal);
         else room.send(PRAYER_INTENT, prayer);
       };
@@ -62,11 +64,11 @@ export function showPrayerTab(
 
   return (player: SyncedPlayer) => {
     me = player;
-    const max = maxPrayerPoints(player.prayerXp);
+    const max = maxPrayerPoints(player.skills.prayerXp);
     points.textContent = `Prayer points ${player.prayerPoints} / ${max}`;
     bar.max = max;
     bar.value = player.prayerPoints;
-    const level = levelFor(player.prayerXp);
+    const level = levelFor(player.skills.prayerXp);
     for (const { prayer, level: needs, boost, row } of rows) {
       if (!boost) continue;
       row.setAttribute("aria-disabled", String(level < needs));

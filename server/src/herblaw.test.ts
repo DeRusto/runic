@@ -65,7 +65,7 @@ test("a diagonal next to the bush counts, so there is no step before the attempt
 test("a success gives the XP and the food, uses a pick and ends the action", () => {
   sim.queueGather("a", "herblaw", BERRY);
   expect(attemptTicks(40)).toEqual([ARRIVAL_TICK]);
-  expect(player().herblawXp).toBe(10);
+  expect(player().skills.herblawXp).toBe(10);
   expect(player().inventory[0]).toBe("berry");
   expect(picksLeft(BERRY)).toBe(4);
 });
@@ -101,7 +101,7 @@ test("a failure gives nothing, keeps the bush, and tries again every 8 ticks", (
     ARRIVAL_TICK + 8,
     ARRIVAL_TICK + 16,
   ]);
-  expect(player().herblawXp).toBe(0);
+  expect(player().skills.herblawXp).toBe(0);
   expect(food()).toEqual([]);
   expect(picksLeft(BERRY)).toBe(5);
 });
@@ -128,20 +128,20 @@ test("the roll is against 50% at the bush's own level", () => {
   roll = 0.5;
   sim.queueGather("b", "herblaw", BERRY);
   runTicks(1);
-  expect(player("b").herblawXp).toBe(0);
+  expect(player("b").skills.herblawXp).toBe(0);
 
   addAt("c", 0);
   roll = 0.49;
   sim.queueGather("c", "herblaw", BERRY);
   runTicks(1);
-  expect(player("c").herblawXp).toBe(10);
+  expect(player("c").skills.herblawXp).toBe(10);
 });
 
 test("XP stops at the cap", () => {
   addAt("b", MAX_XP - 5);
   sim.queueGather("b", "herblaw", BERRY);
   runTicks(1);
-  expect(player("b").herblawXp).toBe(MAX_XP);
+  expect(player("b").skills.herblawXp).toBe(MAX_XP);
 });
 
 test("a herb bush needs Herblaw 10, gives 25 XP and a herb", () => {
@@ -152,7 +152,7 @@ test("a herb bush needs Herblaw 10, gives 25 XP and a herb", () => {
   addAt("b", xpForLevel(10), 5, 2);
   sim.queueGather("b", "herblaw", HERB);
   runTicks(1);
-  expect(player("b").herblawXp).toBe(xpForLevel(10) + 25);
+  expect(player("b").skills.herblawXp).toBe(xpForLevel(10) + 25);
   expect(player("b").inventory[0]).toBe("herb");
 });
 
@@ -417,7 +417,7 @@ describe("logging out", () => {
     const later = new Simulation(TILES, () => SUCCEED);
     later.addPlayer("b", save);
     const back = later.state.players.get("b")!;
-    expect(back.herblawXp).toBe(10);
+    expect(back.skills.herblawXp).toBe(10);
     expect(back.inventory[0]).toBe("berry");
   });
 });

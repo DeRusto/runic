@@ -1,4 +1,5 @@
 import {
+  flatPlayerOf,
   addItems,
   mixRefusal,
   potionFromPlant,
@@ -17,7 +18,7 @@ export function mixPotion(world: World, id: string, slot: number) {
   const player = world.state.players.get(id)!;
   const potion = potionFromPlant(player.inventory[slot]!);
   if (!potion) return;
-  const refusal = mixRefusal(potion, player);
+  const refusal = mixRefusal(potion, flatPlayerOf(player));
   if (refusal) {
     world.events.push({ type: "told", player: id, line: refusal });
     return;

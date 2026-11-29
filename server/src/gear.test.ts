@@ -1,4 +1,5 @@
 import {
+  flatPlayerOf,
   EMPTY_SLOT,
   INVENTORY_SLOTS,
   MAX_XP,
@@ -229,7 +230,7 @@ describe("damage on a hit is (100 + bonus)..(200 + 100 per 20 Strength levels + 
         const damage = swing((i + 0.5) / 1000, { weapon, strengthXp });
         return {
           damage,
-          xp: me().attackXp + me().strengthXp - strengthXp,
+          xp: me().skills.attackXp + me().skills.strengthXp - strengthXp,
         };
       });
       const mean = (of: (one: (typeof swung)[number]) => number) =>
@@ -265,7 +266,7 @@ describe("damage on a hit is (100 + bonus)..(200 + 100 per 20 Strength levels + 
     sim.queueTarget("a", "0");
     sim.tick();
     expect(swings()).toEqual([100]);
-    expect(me()).toMatchObject({ attackXp: 3, strengthXp: 3 });
+    expect(flatPlayerOf(me())).toMatchObject({ attackXp: 3, strengthXp: 3 });
   });
 });
 
@@ -320,24 +321,24 @@ describe("blocking", () => {
     const swing = blockRolled(0, { shield: "copperShield" });
     expect(swing).toMatchObject({ damage: 0, blocked: true });
     expect(me().health).toBe(1000);
-    expect(me().blockingXp).toBe(40);
-    expect(me().defenseXp).toBe(6);
+    expect(me().skills.blockingXp).toBe(40);
+    expect(me().skills.defenseXp).toBe(6);
   });
 
   test("a hit that isn't blocked lands as usual and trains no Blocking", () => {
     const swing = blockRolled(0.1, { shield: "copperShield" });
     expect(swing).toMatchObject({ damage: 100, blocked: false });
     expect(me().health).toBe(900);
-    expect(me().blockingXp).toBe(0);
-    expect(me().defenseXp).toBe(10);
+    expect(me().skills.blockingXp).toBe(0);
+    expect(me().skills.defenseXp).toBe(10);
   });
 
   test("a miss stays a miss, with no block roll or Blocking experience", () => {
     const swing = spiderSwing({ shield: "copperShield" }, MISS, 0);
     expect(swing).toMatchObject({ damage: 0, blocked: false });
     expect(rolls).toEqual([0]);
-    expect(me().blockingXp).toBe(0);
-    expect(me().defenseXp).toBe(6);
+    expect(me().skills.blockingXp).toBe(0);
+    expect(me().skills.defenseXp).toBe(6);
   });
 
   test("with no shield there is no block roll", () => {
@@ -369,7 +370,7 @@ describe("blocking", () => {
     blockRolled(0, { shield: "copperShield" });
     expect(sim.saveOf("a")).toMatchObject({ blockingXp: 40 });
     start({ blockingXp: 40 });
-    expect(me().blockingXp).toBe(40);
+    expect(me().skills.blockingXp).toBe(40);
   });
 });
 
@@ -483,9 +484,9 @@ describe("armour", () => {
 
   test("armour on or off gives the same Defense experience for the same hit", () => {
     skeletonSwing({}, HIT, HIT_300);
-    const bare = me().defenseXp;
+    const bare = me().skills.defenseXp;
     skeletonSwing(FULL_EMBERITE, HIT, HIT_300);
-    expect(me().defenseXp).toBe(bare);
+    expect(me().skills.defenseXp).toBe(bare);
     // 6 for the swing, and 4 per 100 of the 300 hit.
     expect(bare).toBe(18);
   });
@@ -840,7 +841,7 @@ describe("the ammo slot (Ranged spec §2)", () => {
     start({ weapon: "copperSword" });
     expect(me()).toMatchObject({ ammo: "", ammoCount: 0, weaponCount: 1 });
     sim.addPlayer("b");
-    expect(sim.state.players.get("b")).toMatchObject({
+    expect(flatPlayerOf(sim.state.players.get("b")!)).toMatchObject({
       ammo: "",
       ammoCount: 0,
       weapon: "",
@@ -970,7 +971,7 @@ describe("bows (Ranged spec §2)", () => {
 
   test("Ranged experience is saved and loaded", () => {
     start({ rangedXp: 1234 });
-    expect(me().rangedXp).toBe(1234);
+    expect(me().skills.rangedXp).toBe(1234);
     expect(sim.saveOf("a")).toMatchObject({ rangedXp: 1234 });
   });
 });
@@ -1019,8 +1020,8 @@ describe("staves (Magic spec §2)", () => {
       return swings();
     };
     expect(cast("charwoodStaff")).toEqual([200]);
-    expect(me()).toMatchObject({ attackXp: 0, strengthXp: 0 });
-    expect(me().magicXp).toBeGreaterThan(LEVEL_20_XP);
+    expect(flatPlayerOf(me())).toMatchObject({ attackXp: 0, strengthXp: 0 });
+    expect(me().skills.magicXp).toBeGreaterThan(LEVEL_20_XP);
     expect(cast("birchStaff")).toEqual([0]);
   });
 
@@ -1043,7 +1044,7 @@ describe("staves (Magic spec §2)", () => {
 
   test("Magic experience is saved and loaded", () => {
     start({ magicXp: 1234 });
-    expect(me().magicXp).toBe(1234);
+    expect(me().skills.magicXp).toBe(1234);
     expect(sim.saveOf("a")).toMatchObject({ magicXp: 1234 });
   });
 });

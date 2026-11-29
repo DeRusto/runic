@@ -1,4 +1,5 @@
 import {
+  flatPlayerOf,
   armourPercentOf,
   avoidanceOf,
   blockOf,
@@ -219,7 +220,8 @@ export function showCharacterSheet(
       }
     },
     /** In raw numbers, as the bottom bar's health is (issue #216). */
-    drawStats(me: SyncedPlayer) {
+    drawStats(player: SyncedPlayer) {
+      const me = flatPlayerOf(player);
       // A bow's rows are a shot's, and a staff's a cast's (Ranged spec §4, Magic spec §5).
       const hit = wieldsStaff(me)
         ? magicHitOf(me)
@@ -270,10 +272,10 @@ export function showCharacterSheet(
       }
     },
     drawSkills(me: SyncedPlayer) {
-      combat.textContent = `Combat level ${combatLevel(me)} · Total level ${totalLevel(me)}`;
+      combat.textContent = `Combat level ${combatLevel(me.skills)} · Total level ${totalLevel(me.skills)}`;
       for (const entry of rows) {
         const { skill, field, name, bar } = entry;
-        const xp = me[field];
+        const xp = me.skills[field];
         name.textContent = `${skill} ${levelFor(xp)}`;
         bar.value = levelProgress(xp);
         entry.xp = xp;

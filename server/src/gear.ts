@@ -82,7 +82,7 @@ export class Gear {
     const item = player.inventory[slot]!;
     const gear = gearOf(item);
     if (!gear) return;
-    const refusal = gearRefusal(item, player);
+    const refusal = gearRefusal(item, player.skills);
     if (refusal) {
       this.world.tell(id, refusal);
       return;

@@ -20,17 +20,22 @@ import { getTableColumns } from "drizzle-orm";
 import { players } from "./schema.ts";
 import type { PlayerSave } from "./saves.ts";
 import { maxHealthTotal } from "./worldContext.ts";
-import { Player } from "./worldState.ts";
+import { Player, Skills } from "./worldState.ts";
 
 /** Every column of the save, so a new column is saved without touching this file. */
 const SAVED_FIELDS = Object.keys(getTableColumns(players)).filter(
   (field) => field !== "accountId",
 ) as (keyof PlayerSave)[];
 
+type SkillField = (typeof SKILLS)[number][1];
+const SKILL_FIELDS = new Set<string>(SKILLS.map(([, field]) => field));
+const isSkillField = (field: string): field is SkillField =>
+  SKILL_FIELDS.has(field);
+
 /** Every skill at 0 experience. */
 export const NO_EXPERIENCE = Object.fromEntries(
   SKILLS.map(([, field]) => [field, 0]),
-) as Record<(typeof SKILLS)[number][1], number>;
+) as Record<SkillField, number>;
 
 /** A new account's save, standing on `tile`. */
 export const newSave = (tile: Tile): PlayerSave => ({
@@ -99,12 +104,27 @@ export function syncedOf(save: PlayerSave) {
   };
 }
 
+/** The synced player holding these fields, as `syncedOf` gives them: the experience goes into its skills (#349). */
+export function syncedPlayerOf(
+  fields: ReturnType<typeof syncedOf>,
+): InstanceType<typeof Player> {
+  const entries = Object.entries(fields);
+  const skills = entries.filter(([field]) => isSkillField(field));
+  const own = entries.filter(([field]) => !isSkillField(field));
+  return Object.assign(new Player(), Object.fromEntries(own), {
+    skills: Object.assign(new Skills(), Object.fromEntries(skills)),
+  });
+}
+
 /** Builds the synced player at login, with derived health and the quest list. */
-export function playerFromSave(save: PlayerSave, username: string) {
+export function playerFromSave(
+  save: PlayerSave,
+  username: string,
+): InstanceType<typeof Player> {
   const fields = syncedOf(save);
   const maxHealth = maxHealthTotal(fields);
   const questProgress = save.quests ?? {};
-  return Object.assign(new Player(), fields, {
+  return Object.assign(syncedPlayerOf(fields), {
     username,
     maxHealth,
     // A Fortitude potion can leave saved health above the normal maximum.
@@ -116,13 +136,13 @@ export function playerFromSave(save: PlayerSave, username: string) {
   });
 }
 
-/** What to write to the database for this player: every column, read from the synced player.
+/** What to write to the database for this player: every column, read from the synced player and its skills.
  * A quest's synced ids and stages become the progress record the save holds (#231); the caller
  * that knows the unsynced state adds each quest's repeat turn-ins. */
 export function saveOf(player: InstanceType<typeof Player>): PlayerSave {
   const saved = Object.fromEntries(
     SAVED_FIELDS.map((field) => {
-      const value = player[field];
+      const value = isSkillField(field) ? player.skills[field] : player[field];
       return [field, value instanceof ArraySchema ? [...value] : value];
     }),
   ) as Record<string, unknown>;

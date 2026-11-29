@@ -113,34 +113,34 @@ test("materials leave and the item and experience arrive together at the end of 
   sim.queueMake("a", { item: "copperBar", all: false });
   run(6);
   expect(items()).toEqual([["copperOre", 2]]);
-  expect(player().smithingXp).toBe(0);
-  expect(player().miningXp).toBe(0);
+  expect(player().skills.smithingXp).toBe(0);
+  expect(player().skills.miningXp).toBe(0);
   run(1);
   expect(items()).toEqual([
     ["copperOre", 1],
     ["copperBar", 1],
   ]);
-  expect(player().smithingXp).toBe(0);
-  expect(player().miningXp).toBe(2);
+  expect(player().skills.smithingXp).toBe(0);
+  expect(player().skills.miningXp).toBe(2);
 });
 
 test("an Emberite bar gives 12 Mining experience and no Smithing", () => {
   add([["emberiteOre", 1]], { miningXp: xpForLevel(20) });
   sim.queueMake("a", { item: "emberiteBar", all: false });
   run(7);
-  expect(player().smithingXp).toBe(0);
-  expect(player().miningXp).toBe(xpForLevel(20) + 12);
+  expect(player().skills.smithingXp).toBe(0);
+  expect(player().skills.miningXp).toBe(xpForLevel(20) + 12);
 });
 
 test("a sword or shield gives only Smithing experience", () => {
   add([["copperBar", 7]]);
   sim.queueMake("a", { item: "copperSword", all: false });
   run(13);
-  expect(player().smithingXp).toBe(18);
+  expect(player().skills.smithingXp).toBe(18);
   sim.queueMake("a", { item: "copperShield", all: false });
   run(17);
-  expect(player().smithingXp).toBe(42);
-  expect(player().miningXp).toBe(0);
+  expect(player().skills.smithingXp).toBe(42);
+  expect(player().skills.miningXp).toBe(0);
 });
 
 test("Smithing levels don't open smelting's Mining gate", () => {
@@ -148,8 +148,8 @@ test("Smithing levels don't open smelting's Mining gate", () => {
   sim.queueMake("a", { item: "ironBar", all: false });
   run(7);
   expect(items()).toEqual([["ironOre", 1]]);
-  expect(player().smithingXp).toBe(xpForLevel(50));
-  expect(player().miningXp).toBe(0);
+  expect(player().skills.smithingXp).toBe(xpForLevel(50));
+  expect(player().skills.miningXp).toBe(0);
   expect(lines()).toEqual(["Needs Mining 10"]);
 });
 
@@ -180,7 +180,7 @@ test("Make all goes on until the materials run out, then says so once", () => {
   run(30);
   expect(items()).toEqual([[`copperBar`, 2]]);
   expect(player().action).toBe("");
-  expect(player().miningXp).toBe(4);
+  expect(player().skills.miningXp).toBe(4);
   expect(lines()).toEqual(["Not enough materials"]);
 });
 
@@ -202,7 +202,7 @@ test("clicking something else stops the work, and only the progress is lost", ()
   sim.queueWalk("a", { x: 5, y: 2 });
   run(20);
   expect(items()).toEqual([["copperOre", 1]]);
-  expect(player().smithingXp).toBe(0);
+  expect(player().skills.smithingXp).toBe(0);
   expect(player().action).toBe("");
   expect(lines()).toEqual([]);
 });
@@ -226,8 +226,8 @@ test("too low a level on arrival ends it, whatever is held", () => {
   add([["ironOre", 5]], { id: "b", miningXp: xpForLevel(10) });
   sim.queueMake("b", { item: "ironBar", all: false });
   run(7);
-  expect(player("b").miningXp).toBe(xpForLevel(10) + 6);
-  expect(player("b").smithingXp).toBe(0);
+  expect(player("b").skills.miningXp).toBe(xpForLevel(10) + 6);
+  expect(player("b").skills.smithingXp).toBe(0);
 });
 
 test("materials dropped during the wait end it with a line, and nothing is made", () => {
@@ -239,7 +239,7 @@ test("materials dropped during the wait end it with a line, and nothing is made"
   expect(player().action).toBe("making");
   run(10);
   expect(items()).toEqual([]);
-  expect(player().smithingXp).toBe(0);
+  expect(player().skills.smithingXp).toBe(0);
   expect(lines()).toEqual(["Not enough materials"]);
 });
 
@@ -258,7 +258,7 @@ test("with no room the materials stay, and it ends with one line", () => {
   run(20);
   expect(player().inventory[0]).toBe("copperOre");
   expect(player().inventoryCounts[0]).toBe(2);
-  expect(player().smithingXp).toBe(0);
+  expect(player().skills.smithingXp).toBe(0);
   expect(player().action).toBe("");
   expect(lines()).toEqual(["Your inventory is full."]);
 });
@@ -304,7 +304,7 @@ test("costs come out of several stacks, and an emptied slot is freed", () => {
     ["herb", 1],
     ["copperBar", 2],
   ]);
-  expect(player().smithingXp).toBe(24);
+  expect(player().skills.smithingXp).toBe(24);
 });
 
 test("gear takes a slot each", () => {
@@ -390,7 +390,7 @@ test("dying stops the work", () => {
   expect(dropped.map(({ item, count }) => [item, count])).toEqual([
     ["copperOre", 1],
   ]);
-  expect(player().smithingXp).toBe(0);
+  expect(player().skills.smithingXp).toBe(0);
 });
 
 test.each([
@@ -483,7 +483,7 @@ test("a piece of gear can come out improved, for the same experience, and says w
   sim.queueMake("a", { item: "copperSword", all: false });
   run(13);
   expect(items()).toEqual([["copperSword:rare:fortitude", 1]]);
-  expect(player().smithingXp).toBe(18);
+  expect(player().skills.smithingXp).toBe(18);
   expect(seen.map(({ event }) => event)).toContainEqual({
     type: "made",
     player: "a",
@@ -504,7 +504,7 @@ test("one bar of a tier makes ten arrowheads of it, for 6 Smithing (#228)", () =
   sim.queueMake("a", { item: "copperArrowhead", all: false });
   run(7);
   expect(items()).toEqual([["copperArrowhead", 10]]);
-  expect(player().smithingXp).toBe(6);
+  expect(player().skills.smithingXp).toBe(6);
   expect(seen.map(({ event }) => event)).toContainEqual({
     type: "made",
     player: "a",
@@ -521,7 +521,7 @@ test("Make all tops up the batch's stack before filling another slot (#228)", ()
     ["copperArrowhead", 10],
     ["copperArrowhead", 20],
   ]);
-  expect(player().smithingXp).toBe(18);
+  expect(player().skills.smithingXp).toBe(18);
 });
 
 test("an Emberite arrowhead needs no Emberbone, unlike the gear and the knife (#228)", () => {
@@ -620,7 +620,7 @@ describe("cooking at the range (#221)", () => {
     sim.queueMake("a", { item: "cookedPerch", all: false });
     run(7);
     expect(items()).toEqual([["cookedPerch", 1]]);
-    expect(sim.state.players.get("a")!.cookingXp).toBe(12);
+    expect(sim.state.players.get("a")!.skills.cookingXp).toBe(12);
     expect(seen.map(({ event }) => event)).toContainEqual({
       type: "make",
       player: "a",
@@ -642,7 +642,7 @@ describe("cooking at the range (#221)", () => {
     sim.queueMake("a", { item: "cookedPerch", all: false });
     run(7);
     expect(items()).toEqual([]);
-    expect(sim.state.players.get("a")!.cookingXp).toBe(0);
+    expect(sim.state.players.get("a")!.skills.cookingXp).toBe(0);
     expect(lines()).toEqual(["You burn the [Cooked perch]."]);
   });
 
@@ -664,7 +664,7 @@ describe("cooking at the range (#221)", () => {
     sim.queueMake("a", { item: "cookedPerch", all: false });
     run(7);
     expect(items()).toEqual([["cookedPerch:delicious", 1]]);
-    expect(sim.state.players.get("a")!.cookingXp).toBe(12);
+    expect(sim.state.players.get("a")!.skills.cookingXp).toBe(12);
     expect(seen.map(({ event }) => event)).toContainEqual({
       type: "made",
       player: "a",
@@ -788,7 +788,7 @@ describe("crafting at the workbench (#225)", () => {
     sim.queueMake("a", { item: "rope", all: false });
     run(7);
     expect(items()).toEqual([["rope", 1]]);
-    expect(sim.state.players.get("a")!.craftingXp).toBe(8);
+    expect(sim.state.players.get("a")!.skills.craftingXp).toBe(8);
     expect(made()).toEqual(["rope"]);
     expect(seen.map(({ event }) => event)).toContainEqual({
       type: "make",
@@ -809,7 +809,9 @@ describe("crafting at the workbench (#225)", () => {
     sim.queueMake("a", { item: "torch", all: false });
     run(7);
     expect(items()).toEqual([["torch", 1]]);
-    expect(sim.state.players.get("a")!.craftingXp).toBe(xpForLevel(5) + 14);
+    expect(sim.state.players.get("a")!.skills.craftingXp).toBe(
+      xpForLevel(5) + 14,
+    );
   });
 
   test("a vial needs Crafting 10 and comes from a cinderglass", () => {
@@ -822,7 +824,9 @@ describe("crafting at the workbench (#225)", () => {
     sim.queueMake("b", { item: "vial", all: false });
     run(7);
     expect(items("b")).toEqual([["vial", 1]]);
-    expect(sim.state.players.get("b")!.craftingXp).toBe(xpForLevel(10) + 20);
+    expect(sim.state.players.get("b")!.skills.craftingXp).toBe(
+      xpForLevel(10) + 20,
+    );
   });
 
   test("a birch staff is made from a birch log at Crafting 1, paying Crafting (Magic spec §2)", () => {
@@ -830,7 +834,7 @@ describe("crafting at the workbench (#225)", () => {
     sim.queueMake("a", { item: "birchStaff", all: false });
     run(7);
     expect(items()).toEqual([["birchStaff", 1]]);
-    expect(sim.state.players.get("a")!.craftingXp).toBe(8);
+    expect(sim.state.players.get("a")!.skills.craftingXp).toBe(8);
     expect(made()).toEqual(["birchStaff"]);
   });
 
@@ -874,7 +878,7 @@ describe("crafting at the workbench (#225)", () => {
       sim.queueMake("a", { item, all: false });
       run(7);
       expect(items()).toEqual([[item, 1]]);
-      expect(sim.state.players.get("a")!.craftingXp).toBe(
+      expect(sim.state.players.get("a")!.skills.craftingXp).toBe(
         xpForLevel(level) + xp,
       );
     });
@@ -966,12 +970,12 @@ describe("fletching at the workbench (#228)", () => {
     sim.queueMake("a", { item: "arrowShaft", all: false });
     run(7);
     expect(items()).toEqual([["arrowShaft", 10]]);
-    expect(sim.state.players.get("a")!.fletchingXp).toBe(2);
+    expect(sim.state.players.get("a")!.skills.fletchingXp).toBe(2);
     fletch([["charwoodLog", 1]], { id: "b" });
     sim.queueMake("b", { item: "arrowShaft", all: false });
     run(7);
     expect(items("b")).toEqual([["arrowShaft", 10]]);
-    expect(sim.state.players.get("b")!.fletchingXp).toBe(2);
+    expect(sim.state.players.get("b")!.skills.fletchingXp).toBe(2);
   });
 
   test("Make all keeps fletching shafts from two logs into one stack (#228)", () => {
@@ -979,7 +983,7 @@ describe("fletching at the workbench (#228)", () => {
     sim.queueMake("a", { item: "arrowShaft", all: true });
     run(14);
     expect(items()).toEqual([["arrowShaft", 20]]);
-    expect(sim.state.players.get("a")!.fletchingXp).toBe(4);
+    expect(sim.state.players.get("a")!.skills.fletchingXp).toBe(4);
   });
 
   test("an arrow costs ten of each of its parts, and the head's tier is its own", () => {
@@ -994,7 +998,7 @@ describe("fletching at the workbench (#228)", () => {
     sim.queueMake("a", { item: "ironArrow", all: false });
     run(7);
     expect(items()).toEqual([["ironArrow", 10]]);
-    expect(sim.state.players.get("a")!.fletchingXp).toBe(8);
+    expect(sim.state.players.get("a")!.skills.fletchingXp).toBe(8);
     // The copper head doesn't fit the iron arrow, and a missing feather is noticed too.
     fletch(
       [
@@ -1037,7 +1041,9 @@ describe("fletching at the workbench (#228)", () => {
     // At Fletching 20 the improved chance is 7.8%, so the first roll improves it.
     expect(items()).toEqual([["birchBow:rare:fortitude", 1]]);
     expect(random).toHaveBeenCalledTimes(3);
-    expect(sim.state.players.get("a")!.fletchingXp).toBe(xpForLevel(20) + 20);
+    expect(sim.state.players.get("a")!.skills.fletchingXp).toBe(
+      xpForLevel(20) + 20,
+    );
   });
 
   test("a bow's improved chance is the Fletching level's, not the Smithing level's", () => {
@@ -1093,7 +1099,7 @@ describe("fletching at the workbench (#228)", () => {
     sim.queueMake("b", { item: "birchBow", all: false });
     run(7);
     expect(items("b")).toEqual([["birchBow", 1]]);
-    expect(sim.state.players.get("b")!.fletchingXp).toBe(20);
+    expect(sim.state.players.get("b")!.skills.fletchingXp).toBe(20);
   });
 });
 
@@ -1163,7 +1169,9 @@ describe("the gossamer cloak's augmentation on the server (#217, #225)", () => {
     expect(items()).toEqual([
       ["copperMightCape:uncommon:fortitude:gossamer", 1],
     ]);
-    expect(sim.state.players.get("a")!.craftingXp).toBe(xpForLevel(15) + 25);
+    expect(sim.state.players.get("a")!.skills.craftingXp).toBe(
+      xpForLevel(15) + 25,
+    );
     expect(made()).toEqual(["copperMightCape:uncommon:fortitude:gossamer"]);
   });
 
@@ -1186,7 +1194,9 @@ describe("the gossamer cloak's augmentation on the server (#217, #225)", () => {
       "copperMightCape:uncommon:fortitude:gossamer",
       "bronzeFortitudeCape:gossamer",
     ]);
-    expect(sim.state.players.get("a")!.craftingXp).toBe(xpForLevel(15) + 50);
+    expect(sim.state.players.get("a")!.skills.craftingXp).toBe(
+      xpForLevel(15) + 50,
+    );
     expect(lines()).toEqual(["Not enough materials"]);
   });
 
@@ -1232,7 +1242,9 @@ describe("the gossamer cloak's augmentation on the server (#217, #225)", () => {
       ["copperMightCape:gossamer", 1],
       ...Array(28).fill(["herb", 20]),
     ]);
-    expect(sim.state.players.get("a")!.craftingXp).toBe(xpForLevel(15) + 25);
+    expect(sim.state.players.get("a")!.skills.craftingXp).toBe(
+      xpForLevel(15) + 25,
+    );
     expect(lines()).toEqual([]);
   });
 
@@ -1329,7 +1341,7 @@ describe("runecrafting at the altar (#232)", () => {
     sim.queueMake("a", { item: "airRune", all: false });
     run(7);
     expect(items()).toEqual([["airRune", 1]]);
-    expect(sim.state.players.get("a")!.runecraftingXp).toBe(5);
+    expect(sim.state.players.get("a")!.skills.runecraftingXp).toBe(5);
     expect(
       seen.flatMap(({ event }) =>
         event.type === "make" ? [event.station] : [],
@@ -1351,7 +1363,9 @@ describe("runecrafting at the altar (#232)", () => {
     sim.queueMake("b", { item: "waterRune", all: true });
     run(14);
     expect(items("b")).toEqual([["waterRune", 2]]);
-    expect(sim.state.players.get("b")!.runecraftingXp).toBe(xpForLevel(5) + 16);
+    expect(sim.state.players.get("b")!.skills.runecraftingXp).toBe(
+      xpForLevel(5) + 16,
+    );
   });
 
   test("at a rune's doubling level one essence makes two runes and pays for both", () => {
@@ -1360,7 +1374,9 @@ describe("runecrafting at the altar (#232)", () => {
     sim.queueMake("a", { item: "airRune", all: false });
     run(7);
     expect(items()).toEqual([["airRune", 1]]);
-    expect(sim.state.players.get("a")!.runecraftingXp).toBe(xpForLevel(1) + 5);
+    expect(sim.state.players.get("a")!.skills.runecraftingXp).toBe(
+      xpForLevel(1) + 5,
+    );
     craft([["runeEssence", 1]], {
       id: "b",
       runecraftingXp: xpForLevel(2),
@@ -1368,7 +1384,9 @@ describe("runecrafting at the altar (#232)", () => {
     sim.queueMake("b", { item: "airRune", all: false });
     run(7);
     expect(items("b")).toEqual([["airRune", 2]]);
-    expect(sim.state.players.get("b")!.runecraftingXp).toBe(xpForLevel(2) + 10);
+    expect(sim.state.players.get("b")!.skills.runecraftingXp).toBe(
+      xpForLevel(2) + 10,
+    );
   });
 
   test("focus runes are made from Runecrafting 1 for 5 experience, two to an essence at 2 (Magic spec §4)", () => {
@@ -1376,12 +1394,14 @@ describe("runecrafting at the altar (#232)", () => {
     sim.queueMake("a", { item: "focusRune", all: false });
     run(7);
     expect(items()).toEqual([["focusRune", 1]]);
-    expect(sim.state.players.get("a")!.runecraftingXp).toBe(5);
+    expect(sim.state.players.get("a")!.skills.runecraftingXp).toBe(5);
     craft([["runeEssence", 1]], { id: "b", runecraftingXp: xpForLevel(2) });
     sim.queueMake("b", { item: "focusRune", all: false });
     run(7);
     expect(items("b")).toEqual([["focusRune", 2]]);
-    expect(sim.state.players.get("b")!.runecraftingXp).toBe(xpForLevel(2) + 10);
+    expect(sim.state.players.get("b")!.skills.runecraftingXp).toBe(
+      xpForLevel(2) + 10,
+    );
   });
 
   test("fury runes need Runecrafting 15 and pay 16 experience, two to an essence at 30 (Magic spec §4)", () => {
@@ -1394,14 +1414,14 @@ describe("runecrafting at the altar (#232)", () => {
     sim.queueMake("b", { item: "furyRune", all: false });
     run(7);
     expect(items("b")).toEqual([["furyRune", 1]]);
-    expect(sim.state.players.get("b")!.runecraftingXp).toBe(
+    expect(sim.state.players.get("b")!.skills.runecraftingXp).toBe(
       xpForLevel(15) + 16,
     );
     craft([["runeEssence", 1]], { id: "c", runecraftingXp: xpForLevel(30) });
     sim.queueMake("c", { item: "furyRune", all: false });
     run(7);
     expect(items("c")).toEqual([["furyRune", 2]]);
-    expect(sim.state.players.get("c")!.runecraftingXp).toBe(
+    expect(sim.state.players.get("c")!.skills.runecraftingXp).toBe(
       xpForLevel(30) + 32,
     );
   });
@@ -1421,7 +1441,7 @@ describe("runecrafting at the altar (#232)", () => {
       ["airRune", 2],
       ["airRune", 200],
     ]);
-    expect(sim.state.players.get("a")!.runecraftingXp).toBe(
+    expect(sim.state.players.get("a")!.skills.runecraftingXp).toBe(
       xpForLevel(20) + 30,
     );
     // Make all runs out of essence on its next try, and says so once.

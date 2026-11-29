@@ -52,7 +52,7 @@ export class ThievingTargets {
     if (!player || typeof target !== "string") return undefined;
     if (!isPickpocketTarget(target) || !this.standingAt(target))
       return undefined;
-    if (pickpocketRefusal(PICKPOCKETS[target], player.thievingXp))
+    if (pickpocketRefusal(PICKPOCKETS[target], player.skills.thievingXp))
       return undefined;
     return { kind: "pickpocketing", target };
   }
@@ -62,7 +62,7 @@ export class ThievingTargets {
     const player = this.world.state.players.get(id);
     if (!player || typeof stall !== "string") return undefined;
     if (!isStallKind(stall) || !this.stalls.has(stall)) return undefined;
-    if (stallRefusal(stall, player.thievingXp)) return undefined;
+    if (stallRefusal(stall, player.skills.thievingXp)) return undefined;
     return { kind: "stealing", stall };
   }
 
@@ -72,7 +72,7 @@ export class ThievingTargets {
     if (!player || typeof strongbox !== "string") return undefined;
     if (!isStrongboxKind(strongbox) || !this.strongboxes.has(strongbox))
       return undefined;
-    if (strongboxRefusal(strongbox, player.thievingXp)) return undefined;
+    if (strongboxRefusal(strongbox, player.skills.thievingXp)) return undefined;
     return { kind: "opening", strongbox };
   }
 
@@ -141,7 +141,7 @@ export class ThievingTargets {
       const player = this.world.state.players.get(id)!;
       const world = {
         random: this.world.random,
-        thievingXp: player.thievingXp,
+        thievingXp: player.skills.thievingXp,
         earnXp: (gained: number) =>
           this.world.earnXp(player, "thievingXp", gained),
         give: (item: ItemId, count: number) =>

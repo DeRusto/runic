@@ -1,4 +1,5 @@
 import {
+  flatPlayerOf,
   INVENTORY_SLOTS,
   PICKPOCKET_INTERVAL_TICKS,
   PLAYER_DEAD_TICKS,
@@ -116,7 +117,7 @@ describe.each([["boneyard"], ["hollow"]] as const)(
       const sim = thief(() => SUCCEED, level - 1);
       open(sim, kind);
       expect(player(sim)).toMatchObject({ x: 1, y: 2 });
-      expect(player(sim).thievingXp).toBe(xpForLevel(level - 1));
+      expect(player(sim).skills.thievingXp).toBe(xpForLevel(level - 1));
       expect(itemsHeld(sim)).toBe(0);
     });
 
@@ -126,7 +127,7 @@ describe.each([["boneyard"], ["hollow"]] as const)(
       expect(held(sim, "coins")).toBe(coins.most);
       expect(held(sim, STRONGBOXES[kind].gems.at(-1)!.item)).toBe(1);
       expect(held(sim, "fireRune")).toBe(STRONGBOXES[kind].runes.at(-1)!.most);
-      expect(player(sim).thievingXp).toBe(xpForLevel(level) + xp);
+      expect(player(sim).skills.thievingXp).toBe(xpForLevel(level) + xp);
       expect(lines(events)).toEqual([`You open ${name}.`]);
       expect(events).toContainEqual({
         type: "strongboxEmptied",
@@ -160,7 +161,7 @@ describe.each([["boneyard"], ["hollow"]] as const)(
       const events = open(sim, kind);
       expect(itemsHeld(sim)).toBe(0);
       expect(player(sim).health).toBe(3000 - trapHit);
-      expect(player(sim).thievingXp).toBe(xpForLevel(level));
+      expect(player(sim).skills.thievingXp).toBe(xpForLevel(level));
       expect(sim.isBusy("a")).toBe(true);
       expect(events).toContainEqual({
         type: "trapSprung",
@@ -185,7 +186,7 @@ describe.each([["boneyard"], ["hollow"]] as const)(
 
       const after = runTicks(sim, PLAYER_DEAD_TICKS);
       expect(after).toContainEqual({ type: "playerRespawned", player: "a" });
-      expect(player(sim)).toMatchObject({
+      expect(flatPlayerOf(player(sim))).toMatchObject({
         dead: false,
         x: 1,
         y: 2,
@@ -281,7 +282,7 @@ describe("strongboxes", () => {
     (strongbox) => {
       const sim = thief(() => SUCCEED);
       open(sim, strongbox);
-      expect(player(sim)).toMatchObject({
+      expect(flatPlayerOf(player(sim))).toMatchObject({
         x: 1,
         y: 2,
         thievingXp: xpForLevel(55),

@@ -64,7 +64,7 @@ export function showBankWindow(room: WorldConnection, openMenu: OpenMenu) {
     addTip(slot, () => {
       const item = me?.bank[i];
       if (!item || !me) return "";
-      const tip = itemTip(item, me);
+      const tip = itemTip(item, me.skills);
       // The slot shows a short form, so the tip gives the exact count (village spec §3).
       if (item === COINS) tip.kind = `${count().toLocaleString("en")} coins`;
       return itemTipParts(tip);

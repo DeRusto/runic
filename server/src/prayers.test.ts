@@ -1,4 +1,5 @@
 import {
+  flatPlayerOf,
   EAT_SWING_DELAY_TICKS,
   EMPTY_SLOT,
   INVENTORY_SLOTS,
@@ -221,8 +222,11 @@ describe("the boosts in a fight", () => {
     ] as const) {
       // Five points above the plain chance against a melee Spider misses, and lands with Far Sight's ten.
       const roll =
-        landChanceOf(hitOfKit(me(prayerAt(20, kit))).chance, style, "melee") +
-        0.05;
+        landChanceOf(
+          hitOfKit(flatPlayerOf(me(prayerAt(20, kit)))).chance,
+          style,
+          "melee",
+        ) + 0.05;
       const missed = prayerAt(20, kit, roll, 0);
       missed.queueTarget("a", "0");
       run(missed, 1);

@@ -1,4 +1,5 @@
 import {
+  flatPlayerOf,
   drainPrayerPoints,
   isBoostPrayer,
   OUT_OF_PRAYER_LINE,
@@ -19,7 +20,11 @@ export function togglePrayer(world: World, id: string, prayer: unknown) {
   if (world.isCrossing(id)) return;
   const player = world.state.players.get(id);
   if (!player || player.dead || !isBoostPrayer(prayer)) return;
-  if (!player.prayers.includes(prayer) && prayerRefusal(player, prayer)) return;
+  if (
+    !player.prayers.includes(prayer) &&
+    prayerRefusal(flatPlayerOf(player), prayer)
+  )
+    return;
   setPrayers(player, prayersAfterToggle([...player.prayers], prayer));
 }
 

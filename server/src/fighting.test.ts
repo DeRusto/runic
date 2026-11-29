@@ -1,4 +1,10 @@
-import { siteId, MAX_XP, parseRegion, type WorldEvent } from "@runic/shared";
+import {
+  flatPlayerOf,
+  siteId,
+  MAX_XP,
+  parseRegion,
+  type WorldEvent,
+} from "@runic/shared";
 import { describe, expect, test } from "vitest";
 import type { PlayerSave } from "./saves.ts";
 import { Simulation } from "./simulation.ts";
@@ -306,7 +312,7 @@ describe("the player's swing", () => {
       s.queueTarget("a", "0");
       expect(run(s, 1)[0]).toMatchObject({ damage, critical });
       const xp = Math.round((damage * 6) / 100);
-      expect(player(s).attackXp + player(s).strengthXp).toBe(xp);
+      expect(player(s).skills.attackXp + player(s).skills.strengthXp).toBe(xp);
     },
   );
 
@@ -328,7 +334,10 @@ describe("the player's swing", () => {
     spider(s).health = 250;
     s.queueTarget("a", "0");
     expect(run(s, 1)[0]).toMatchObject({ damage: 250, critical: true });
-    expect(player(s)).toMatchObject({ attackXp: 8, strengthXp: 7 });
+    expect(flatPlayerOf(player(s))).toMatchObject({
+      attackXp: 8,
+      strengthXp: 7,
+    });
   });
 
   test("a Balanced hit splits 6 XP per 100 damage between Attack and Strength, Hitpoints gets 6 too, and a miss gives none", () => {
@@ -338,9 +347,9 @@ describe("the player's swing", () => {
     s.queueTarget("a", "0");
     run(s, 1);
     const paid = { attackXp: 6, strengthXp: 6, hitpointsXp: 4062 };
-    expect(player(s)).toMatchObject(paid);
+    expect(flatPlayerOf(player(s))).toMatchObject(paid);
     run(s, 8);
-    expect(player(s)).toMatchObject(paid);
+    expect(flatPlayerOf(player(s))).toMatchObject(paid);
   });
 
   test.each([
@@ -355,7 +364,7 @@ describe("the player's swing", () => {
       s.setStance("a", stance);
       s.queueTarget("a", "0");
       run(s, 1);
-      expect(player(s)).toMatchObject({
+      expect(flatPlayerOf(player(s))).toMatchObject({
         attackXp,
         strengthXp,
         hitpointsXp: 4062,
@@ -390,7 +399,10 @@ describe("the player's swing", () => {
     run(s, 1);
     s.setStance("a", "forceful");
     run(s, 8);
-    expect(player(s)).toMatchObject({ attackXp: 12, strengthXp: 12 });
+    expect(flatPlayerOf(player(s))).toMatchObject({
+      attackXp: 12,
+      strengthXp: 12,
+    });
   });
 
   test("each swing's XP rounds to the nearest whole number", () => {
@@ -399,7 +411,7 @@ describe("the player's swing", () => {
     spider(s).health = 109; // So the swing deals 109: 6.54 XP, rounding to 7.
     s.queueTarget("a", "0");
     run(s, 1);
-    expect(player(s)).toMatchObject({
+    expect(flatPlayerOf(player(s))).toMatchObject({
       attackXp: 4,
       strengthXp: 3,
       hitpointsXp: 4057,
@@ -412,7 +424,7 @@ describe("the player's swing", () => {
     spider(s).health = 100;
     s.queueTarget("a", "0");
     run(s, 1);
-    expect(player(s)).toMatchObject({
+    expect(flatPlayerOf(player(s))).toMatchObject({
       attackXp: 3,
       strengthXp: 3,
       hitpointsXp: 4056,
@@ -429,7 +441,7 @@ describe("the player's swing", () => {
     });
     s.queueTarget("a", "0");
     run(s, 1);
-    expect(player(s)).toMatchObject({
+    expect(flatPlayerOf(player(s))).toMatchObject({
       attackXp: MAX_XP,
       strengthXp: MAX_XP,
       hitpointsXp: MAX_XP,
@@ -484,22 +496,22 @@ describe("the Spider's swing", () => {
     );
     const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
     expect(mean(hit.map((one) => 1000 - one.health))).toBeCloseTo(150, 0);
-    expect(mean(hit.map((one) => one.defenseXp))).toBeCloseTo(12, 1);
+    expect(mean(hit.map((one) => one.skills.defenseXp))).toBeCloseTo(12, 1);
   });
 
   test("Defense gives 6 XP for a miss", () => {
-    expect(spiderSwingWith({}, MISS).defenseXp).toBe(6);
+    expect(spiderSwingWith({}, MISS).skills.defenseXp).toBe(6);
   });
 
   test("Defense gives 6 XP for a hit plus 4 per 100 damage taken, rounded", () => {
-    expect(spiderSwingWith({}, 0, TOP).defenseXp).toBe(14);
-    expect(spiderSwingWith({}, 0, 0.5).defenseXp).toBe(12); // 150 damage.
+    expect(spiderSwingWith({}, 0, TOP).skills.defenseXp).toBe(14);
+    expect(spiderSwingWith({}, 0, 0.5).skills.defenseXp).toBe(12); // 150 damage.
   });
 
   test("Defense XP stops at the cap", () => {
-    expect(spiderSwingWith({ defenseXp: MAX_XP - 1 }, MISS).defenseXp).toBe(
-      MAX_XP,
-    );
+    expect(
+      spiderSwingWith({ defenseXp: MAX_XP - 1 }, MISS).skills.defenseXp,
+    ).toBe(MAX_XP);
   });
 });
 
@@ -516,7 +528,7 @@ describe("dying", () => {
   test("a hit at 100 health kills, counting as a hit for 100, and the Spider gives up at once", () => {
     const s = dying();
     const events = run(s, 5);
-    expect(player(s)).toMatchObject({
+    expect(flatPlayerOf(player(s))).toMatchObject({
       health: 0,
       dead: true,
       target: "",
@@ -546,7 +558,7 @@ describe("dying", () => {
     expect(run(s, 4)).toEqual([]);
     expect(player(s)).toMatchObject({ x: 3, y: 1, health: 0, dead: true });
     expect(run(s, 1)).toMatchObject([{ type: "playerRespawned", player: "a" }]);
-    expect(player(s)).toMatchObject({
+    expect(flatPlayerOf(player(s))).toMatchObject({
       x: 1,
       y: 1,
       health: 1000,
@@ -878,8 +890,8 @@ describe("several players", () => {
     expect(spider(s).target).toBe("a");
     events.push(...run(s, 4));
 
-    expect(player(s, "a").attackXp).toBe(3);
-    expect(player(s, "b").attackXp).toBe(0);
+    expect(player(s, "a").skills.attackXp).toBe(3);
+    expect(player(s, "b").skills.attackXp).toBe(0);
     expect(swingTicks(events, "enemySwing")).toEqual([5, 13]);
     expect(events.filter((e) => e.type === "enemySwing")[0]).toMatchObject({
       player: "b",

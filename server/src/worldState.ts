@@ -16,17 +16,22 @@ import { Enemy } from "./enemies.ts";
 import { GroundItem } from "./groundItems.ts";
 
 const xpField = () => t.uint32().default(0);
-/** One synced experience field per skill, so a new row in `SKILLS` needs no edit here. */
-const XP_FIELDS = Object.fromEntries(
-  SKILLS.map(([, field]) => [field, xpField()]),
-) as Record<(typeof SKILLS)[number][1], ReturnType<typeof xpField>>;
+
+/** A player's experience in every skill, one synced field per row in `SKILLS`, so a new skill needs no edit here. Its own schema because Colyseus caps a schema at 64 synced fields (#349). */
+export const Skills = schema(
+  Object.fromEntries(SKILLS.map(([, field]) => [field, xpField()])) as Record<
+    (typeof SKILLS)[number][1],
+    ReturnType<typeof xpField>
+  >,
+  "Skills",
+);
 
 export const Player = schema(
   {
     username: t.string(),
     x: t.uint8(),
     y: t.uint8(),
-    ...XP_FIELDS,
+    skills: t.ref(Skills),
     /** The fraction of a point of Mastery not yet earned, so small gains add up. */
     masteryHundredths: t.uint8().default(0),
     /** Each started quest's id, in the order they were started (#231). */

@@ -1,5 +1,6 @@
 import {
   addXp,
+  flatPlayerOf,
   BANK_SLOTS,
   COMBAT_LOCK_TICKS,
   heldRefusal,
@@ -87,12 +88,13 @@ export class World {
 
   /** Mastery's share is of what lands, so experience lost to the cap earns none. */
   earnXp(player: SyncedPlayer, field: XpField, gained: number) {
-    const before = player[field];
-    player[field] = addXp(before, gained);
+    const { skills } = player;
+    const before = skills[field];
+    skills[field] = addXp(before, gained);
     const hundredths =
       player.masteryHundredths +
-      (player[field] - before) * MASTERY_SHARE_PERCENT;
-    player.masteryXp = addXp(player.masteryXp, Math.floor(hundredths / 100));
+      (skills[field] - before) * MASTERY_SHARE_PERCENT;
+    skills.masteryXp = addXp(skills.masteryXp, Math.floor(hundredths / 100));
     player.masteryHundredths = hundredths % 100;
   }
 
@@ -100,7 +102,8 @@ export class World {
   fitHealth(id: string) {
     const player = this.player(id);
     player.maxHealth =
-      maxHealthTotal(player) + (this.unsynced(id).potion?.bonus ?? 0);
+      maxHealthTotal(flatPlayerOf(player)) +
+      (this.unsynced(id).potion?.bonus ?? 0);
     player.health = Math.min(player.health, player.maxHealth);
   }
 

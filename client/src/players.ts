@@ -78,7 +78,7 @@ export function showPlayers(
       figure.update(
         now,
         action === "crossing" && tile
-          ? crossingShown(tile, player, player.agilityXp)
+          ? crossingShown(tile, player, player.skills.agilityXp)
           : undefined,
       );
       hitBoxes

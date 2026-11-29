@@ -219,7 +219,7 @@ export function showFights(room: WorldConnection) {
         const player = room.state.players.get(event.player);
         if (!figure || !player) continue;
         if (event.success && event.player === room.sessionId) holdResult();
-        const interval = pickIntervalTicks(levelFor(player[xpField]));
+        const interval = pickIntervalTicks(levelFor(player.skills[xpField]));
         const clipMs = figure.onceWithin(clip, interval * TICK_MS);
         setTimeout(() => {
           // The line names every find, including any that went to the ground.

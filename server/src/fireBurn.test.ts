@@ -102,14 +102,14 @@ test("a lethal burn pays only for remaining health and awards the caster loot", 
   const { s, enemy, player } = fight("fireDart");
   enemy.health = 497;
   tick(s);
-  const { magicXp, hitpointsXp } = player;
+  const { magicXp, hitpointsXp } = player.skills;
   expect(enemy.health).toBe(13);
   tick(s);
   expect(tick(s)).toEqual([
     { type: "burnHit", enemy: "0", player: "mage", damage: 13 },
   ]);
-  expect(player.magicXp - magicXp).toBe(1);
-  expect(player.hitpointsXp - hitpointsXp).toBe(1);
+  expect(player.skills.magicXp - magicXp).toBe(1);
+  expect(player.skills.hitpointsXp - hitpointsXp).toBe(1);
   expect(enemy).toMatchObject({ health: 0, state: "dead", fire: false });
   expect(s.events).toContainEqual({ type: "enemyDied", enemy: "0" });
   expect(s.events).toContainEqual(
@@ -130,12 +130,12 @@ test.each([
   (first, second, damage) => {
     const { s, enemy, player } = fight(first);
     tick(s);
-    const firstXp = player.magicXp;
+    const firstXp = player.skills.magicXp;
     addMage(s, "second", second);
     const other = s.state.players.get("second")!;
     s.queueTarget("second", "0");
     expect(tick(s)).toEqual([]);
-    const { magicXp, hitpointsXp } = other;
+    const { magicXp, hitpointsXp } = other.skills;
     for (let elapsed = 1; elapsed <= 6; elapsed++) {
       expect(tick(s)).toEqual(
         elapsed % 2 === 0
@@ -144,10 +144,10 @@ test.each([
       );
     }
     expect(enemy.fire).toBe(false);
-    expect(player.magicXp).toBe(firstXp);
+    expect(player.skills.magicXp).toBe(firstXp);
     const earned = damage === 127 ? 24 : 18;
-    expect(other.magicXp - magicXp).toBe(earned);
-    expect(other.hitpointsXp - hitpointsXp).toBe(earned);
+    expect(other.skills.magicXp - magicXp).toBe(earned);
+    expect(other.skills.hitpointsXp - hitpointsXp).toBe(earned);
   },
 );
 

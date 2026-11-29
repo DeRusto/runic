@@ -109,16 +109,16 @@ export function advancePrayer(world: World, id: string) {
   if (shrineAction && action.kind === "praying") {
     player.prayerPoints = shrinePrayerPoints(
       player.prayerPoints,
-      player.prayerXp,
+      player.skills.prayerXp,
     );
-    if (player.prayerPoints === maxPrayerPoints(player.prayerXp))
+    if (player.prayerPoints === maxPrayerPoints(player.skills.prayerXp))
       world.clearAction(id);
     return;
   }
   if (!praying)
     player.prayerPoints = regeneratePrayerPoints(
       player.prayerPoints,
-      player.prayerXp,
+      player.skills.prayerXp,
       tick,
     );
   if (shrineAction && action.kind === "offering")

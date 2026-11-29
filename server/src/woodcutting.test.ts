@@ -60,7 +60,7 @@ test("a success gives one birch log and its experience, with no doubles or finds
       event: { type: "chop", player: "a", success: true, count: 1, finds: [] },
     },
   ]);
-  expect(player().woodcuttingXp).toBe(8);
+  expect(player().skills.woodcuttingXp).toBe(8);
   expect(player().inventory[0]).toBe("birchLog");
   expect(player().inventoryCounts[0]).toBe(1);
   expect(chopsLeft(BIRCH)).toBe(3);
@@ -74,7 +74,7 @@ test("each kind gives its own log and experience", () => {
     "oakLog",
     "charwoodLog",
   ]);
-  expect(player("b").woodcuttingXp).toBe(xpForLevel(20) + 20 + 32);
+  expect(player("b").skills.woodcuttingXp).toBe(xpForLevel(20) + 20 + 32);
 });
 
 test("a run-out tree is a stump that still blocks, and grows back in place after its regrow time", () => {
@@ -121,6 +121,6 @@ test("a save from before Woodcutting loads with none", () => {
     health: 10,
     inventory: [],
   });
-  expect(player("c").woodcuttingXp).toBe(0);
+  expect(player("c").skills.woodcuttingXp).toBe(0);
   expect(sim.saveOf("c")).toMatchObject({ woodcuttingXp: 0 });
 });

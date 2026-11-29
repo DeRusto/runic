@@ -1,4 +1,5 @@
 import {
+  flatPlayerOf,
   coinTurnRefusal,
   isUtilitySpell,
   landingOf,
@@ -39,8 +40,8 @@ export function castUtility(
   const player = world.player(id);
   const refusal =
     spell === "coinTurn"
-      ? coinTurnRefusal(player, slot)
-      : utilitySpellRefusal(player, spell, world.lockRunning(id));
+      ? coinTurnRefusal(flatPlayerOf(player), slot)
+      : utilitySpellRefusal(flatPlayerOf(player), spell, world.lockRunning(id));
   if (refusal) return world.tell(id, refusal);
   world.clearAction(id);
   if (spell === "coinTurn") {

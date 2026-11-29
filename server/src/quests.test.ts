@@ -161,8 +161,8 @@ describe("Odo's repeat turn-ins", () => {
       talkToOdo();
       expect(events).toEqual([talk("repeat")]);
       expect(choose(TURN_IN)).toEqual([talk("oreAgain")]);
-      expect(me().miningXp).toBe(12 * turns);
-      expect(me().masteryXp).toBe(0);
+      expect(me().skills.miningXp).toBe(12 * turns);
+      expect(me().skills.masteryXp).toBe(0);
     }
     expect([...me().questStages]).toEqual([QUEST_DONE]);
     expect(me().questPoints).toBe(1);
@@ -367,7 +367,7 @@ describe("the quest is saved with the player", () => {
     talkToOdo();
     expect(events).toEqual([talk("repeat")]);
     choose(TURN_IN);
-    expect(me().miningXp).toBe(36);
+    expect(me().skills.miningXp).toBe(36);
   });
 
   test("a save from before the quests starts fresh", () => {

@@ -114,7 +114,10 @@ export class Quests {
       if (!this.takeTurnIn(id, player, repeat.turnIn)) return false;
       progress.turns++;
       // Quest experience earns no Mastery share (glossary: Mastery).
-      player[repeat.xpField] = addXp(player[repeat.xpField], repeat.xp);
+      player.skills[repeat.xpField] = addXp(
+        player.skills[repeat.xpField],
+        repeat.xp,
+      );
       return true;
     }
     const stage = stageOf(quest, progress.stage)!;

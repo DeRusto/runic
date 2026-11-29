@@ -1,4 +1,5 @@
 import {
+  flatPlayerOf,
   AMMO_RECOVERY_CHANCE,
   atRangeOf,
   attackRefusal,
@@ -113,13 +114,14 @@ export class Fighting {
     // read now, picks the shot or the swing and so the player's side (#271).
     const against = ENEMIES[enemy.kind].style;
     const { random } = this.world;
+    const flat = flatPlayerOf(player);
     const { damage, critical, xp } =
       style === "magic"
-        ? magicHit(player, against, might, enemy.health, random, accuracy)
+        ? magicHit(flat, against, might, enemy.health, random, accuracy)
         : ranged
-          ? rangedHit(player, against, might, enemy.health, random, accuracy)
+          ? rangedHit(flat, against, might, enemy.health, random, accuracy)
           : playerHit(
-              player,
+              flat,
               player.stance,
               against,
               might,
@@ -199,7 +201,7 @@ export class Fighting {
     const avoidance = avoidanceBoostOf(this.world, playerId);
     const { damage, blocked, critical, hit, xp } = enemyHit(
       enemy.kind,
-      player,
+      flatPlayerOf(player),
       avoidance,
       this.world.random,
       enemy.elite,

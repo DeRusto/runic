@@ -164,13 +164,13 @@ test.each([
 test("an elite Fenwing gives twice the Hitpoints experience through damage", () => {
   const { add, kill, returnWith } = encounter("j");
   const player = add("a");
-  const before = player.hitpointsXp;
+  const before = player.skills.hitpointsXp;
   kill("a");
-  expect(player.hitpointsXp - before).toBe(30);
+  expect(player.skills.hitpointsXp - before).toBe(30);
   returnWith(0);
-  const ordinaryXp = player.hitpointsXp;
+  const ordinaryXp = player.skills.hitpointsXp;
   kill("a");
-  expect(player.hitpointsXp - ordinaryXp).toBe(60);
+  expect(player.skills.hitpointsXp - ordinaryXp).toBe(60);
 });
 
 test("each damager gets two bag picks from an elite Gorger", () => {

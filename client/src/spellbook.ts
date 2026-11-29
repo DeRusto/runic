@@ -1,4 +1,5 @@
 import {
+  flatPlayerOf,
   CAST_INTENT,
   COIN_TURN_CHOOSE_LINE,
   COMBAT_SPELLS,
@@ -59,7 +60,7 @@ export function showSpellbook(
     // Off by aria-disabled, not disabled, so a click still says why.
     button.onclick = () => {
       if (!me) return;
-      const refusal = spellPickRefusal(me, spell);
+      const refusal = spellPickRefusal(me.skills, spell);
       if (refusal) say(refusal);
       else room.send(SPELL_INTENT, spell);
     };
@@ -80,7 +81,7 @@ export function showSpellbook(
     button.onclick = () => {
       if (!me) return;
       if (spell === "coinTurn") return coinTurn.toggle(button);
-      const refusal = utilitySpellRefusal(me, spell);
+      const refusal = utilitySpellRefusal(flatPlayerOf(me), spell);
       if (refusal) say(refusal);
       else room.send(CAST_INTENT, { spell });
     };
@@ -92,7 +93,7 @@ export function showSpellbook(
 
   return (player: SyncedPlayer) => {
     me = player;
-    const level = levelFor(player.magicXp);
+    const level = levelFor(player.skills.magicXp);
     for (const { spell, gate, button } of spells) {
       button.setAttribute("aria-disabled", String(level < gate));
       button.setAttribute("aria-pressed", String(player.combatSpell === spell));
@@ -125,7 +126,7 @@ function pickForCoinTurn(
     stop();
     const me = player();
     if (!me) return;
-    const refusal = coinTurnRefusal(me, slot);
+    const refusal = coinTurnRefusal(flatPlayerOf(me), slot);
     if (refusal) say(refusal);
     else room.send(CAST_INTENT, { spell, slot });
   };
@@ -139,7 +140,7 @@ function pickForCoinTurn(
   return {
     toggle(button: HTMLElement) {
       if (waiting) return stop();
-      const refusal = utilitySpellRefusal(player()!, spell);
+      const refusal = utilitySpellRefusal(flatPlayerOf(player()!), spell);
       if (refusal) return say(refusal);
       waiting = { button, before: takeOverSlots(pick) };
       button.setAttribute("aria-pressed", "true");

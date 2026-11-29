@@ -1,4 +1,5 @@
 import {
+  flatPlayerOf,
   EMPTY_SLOT,
   INVENTORY_SLOTS,
   inSight,
@@ -113,7 +114,7 @@ describe("a shot", () => {
     expect(events.find((e) => e.type === "playerSwing")).toMatchObject({
       damage: 200,
     });
-    expect(me(s)).toMatchObject({
+    expect(flatPlayerOf(me(s))).toMatchObject({
       rangedXp: 12,
       hitpointsXp: 4062,
       attackXp: 0,
@@ -134,7 +135,7 @@ describe("a shot", () => {
     spider(s).health = 50;
     s.queueTarget("a", "0");
     run(s, 1);
-    expect(me(s).rangedXp).toBe(3);
+    expect(me(s).skills.rangedXp).toBe(3);
   });
 });
 
@@ -262,7 +263,11 @@ describe("walking into reach", () => {
     spider(s).x = 14;
     const walking = run(s, 12);
     expect(shotTicks(walking)).toEqual([]);
-    expect(me(s)).toMatchObject({ ammoCount: 9, rangedXp: 0, x: 7 });
+    expect(flatPlayerOf(me(s))).toMatchObject({
+      ammoCount: 9,
+      rangedXp: 0,
+      x: 7,
+    });
     expect(shotTicks(run(s, 1))).toEqual([14]);
     expect(me(s)).toMatchObject({ ammoCount: 8, x: 8 });
   });
@@ -291,7 +296,11 @@ describe("the check before each shot", () => {
       { player: "a", tick: 2 },
       { player: "b", tick: 9 },
     ]);
-    expect(me(s)).toMatchObject({ ammoCount: 9, rangedXp: 0, action: "" });
+    expect(flatPlayerOf(me(s))).toMatchObject({
+      ammoCount: 9,
+      rangedXp: 0,
+      action: "",
+    });
   });
 
   test("a target found dead when the shot falls due ends the attack, with no arrow spent and no experience", () => {
@@ -301,7 +310,11 @@ describe("the check before each shot", () => {
     spider(s).state = "dead";
     const events = run(s, 1);
     expect(shotTicks(events)).toEqual([]);
-    expect(me(s)).toMatchObject({ ammoCount: 9, rangedXp: 0, action: "" });
+    expect(flatPlayerOf(me(s))).toMatchObject({
+      ammoCount: 9,
+      rangedXp: 0,
+      action: "",
+    });
   });
 
   test("arrows taken off while walking back into reach stop the attack once the shot falls due", () => {
@@ -323,7 +336,7 @@ describe("the check before each shot", () => {
     s.takeOff("a", "weapon");
     const events = run(s, 9);
     expect(shotTicks(events)).toEqual([]);
-    expect(me(s)).toMatchObject({
+    expect(flatPlayerOf(me(s))).toMatchObject({
       ammoCount: 9,
       attackXp: 0,
       strengthXp: 0,
@@ -356,7 +369,7 @@ describe("repeated attack intents", () => {
       events.push(...run(s, 1));
     }
     expect(shotTicks(events)).toEqual([1, 9]);
-    expect(me(s)).toMatchObject({ ammoCount: 8, rangedXp: 26 });
+    expect(flatPlayerOf(me(s))).toMatchObject({ ammoCount: 8, rangedXp: 26 });
   });
 });
 
@@ -393,7 +406,7 @@ describe("sight", () => {
     const s = archer({ rows: behind("H") });
     s.queueTarget("a", "0");
     run(s, 2);
-    expect(me(s)).toMatchObject({ ammoCount: 10, rangedXp: 0 });
+    expect(flatPlayerOf(me(s))).toMatchObject({ ammoCount: 10, rangedXp: 0 });
   });
 
   test("a target that moves out of sight mid-fight is walked to again before the next shot", () => {
@@ -434,7 +447,7 @@ describe("sight", () => {
     const events = run(s, 9);
     expect(shotTicks(events)).toEqual([]);
     expect(told(events)).toEqual([NO_CLEAR_SHOT_LINE]);
-    expect(me(s)).toMatchObject({
+    expect(flatPlayerOf(me(s))).toMatchObject({
       x: 1,
       y: 1,
       ammoCount: 10,

@@ -48,7 +48,7 @@ export class Gathering {
         continue;
       }
       if (this.world.state.tick < unsynced.nextAttemptTick) continue;
-      const level = levelFor(player[xpField]);
+      const level = levelFor(player.skills[xpField]);
       unsynced.nextAttemptTick =
         this.world.state.tick + pickIntervalTicks(level);
       const source = gatheringSource(skill, site.kind);

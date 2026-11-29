@@ -118,18 +118,20 @@ const stateHolding = (...stacks: [string, number][]) => ({
       {
         health: 1000,
         maxHealth: 1000,
-        prayerXp: 0,
         prayerPoints: 10,
         prayers: [],
-        attackXp: 0,
-        strengthXp: 0,
-        defenseXp: 0,
-        herblawXp: 0,
-        hitpointsXp: 0,
-        miningXp: 0,
-        smithingXp: 0,
-        blockingXp: 0,
-        masteryXp: 0,
+        skills: {
+          prayerXp: 0,
+          attackXp: 0,
+          strengthXp: 0,
+          defenseXp: 0,
+          herblawXp: 0,
+          hitpointsXp: 0,
+          miningXp: 0,
+          smithingXp: 0,
+          blockingXp: 0,
+          masteryXp: 0,
+        },
         pinnedSkills: TODAY,
         tools: [],
         weapon: "",
@@ -338,7 +340,7 @@ describe("the skills column", () => {
 
   test("a skill's bar shows its total experience in the tooltip (spec §5)", () => {
     const state = statePinning("Attack");
-    state.players.get("me")!.attackXp = 12345;
+    state.players.get("me")!.skills.attackXp = 12345;
     room.onStateChange.invoke(state);
     nextFrame();
     const bar = skillsBox.children[0].children.at(-1);
@@ -362,7 +364,7 @@ describe("the skills column", () => {
   /** The right-hand label over Mining's bar, with this much Mining experience. */
   const nextLevelLabel = (miningXp: number) => {
     const state = statePinning("Mining");
-    Object.assign(state.players.get("me")!, { miningXp });
+    Object.assign(state.players.get("me")!.skills, { miningXp });
     room.onStateChange.invoke(state);
     nextFrame();
     return skillsBox.children.find((child) => !child.hidden).children[1]
@@ -451,7 +453,7 @@ describe("gear in the bar", () => {
       /\[tip-refusal\]You need Attack 10 to equip this\.$/,
     );
     const state = stateHolding(["ironSword", 1]);
-    state.players.get("me")!.attackXp = LEVEL_10_XP;
+    state.players.get("me")!.skills.attackXp = LEVEL_10_XP;
     room.onStateChange.invoke(state);
     nextFrame();
     expect(slot(0).dataset.locked).toBe("false");
@@ -694,14 +696,18 @@ describe("lighting a fire from a log's slot (#224)", () => {
   ) => {
     // The tile the player stands on, as the server would know it.
     tiles[1]![2] = tile;
+    const base = stateHolding(held).players.get("me")!;
     const me = {
-      ...stateHolding(held).players.get("me"),
+      ...base,
       x: 2,
       y: 1,
-      woodcuttingXp: 0,
-      fishingXp: 0,
-      cookingXp: 0,
-      firemakingXp,
+      skills: {
+        ...base.skills,
+        woodcuttingXp: 0,
+        fishingXp: 0,
+        cookingXp: 0,
+        firemakingXp,
+      },
       tools,
     };
     room.state.fires = new Map(fires.map((id) => [id, { log: "birchLog" }]));
@@ -783,7 +789,8 @@ describe("lighting a fire from a log's slot (#224)", () => {
 test("Prayer shows synced current points beside the maximum for its level", () => {
   expect(prayer.textContent).toBe("Prayer 10 / 10");
   const state = stateWith();
-  Object.assign(state.players.get("me")!, { prayerXp: 50, prayerPoints: 7 });
+  Object.assign(state.players.get("me")!, { prayerPoints: 7 });
+  Object.assign(state.players.get("me")!.skills, { prayerXp: 50 });
   room.onStateChange.invoke(state);
   expect(prayer.textContent).toBe("Prayer 7 / 20");
 });

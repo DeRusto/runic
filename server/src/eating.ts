@@ -1,4 +1,5 @@
 import {
+  flatPlayerOf,
   DELICIOUS_BUFF_INTERVAL_TICKS,
   DELICIOUS_BUFF_PERCENT,
   DELICIOUS_BUFF_TICKS,
@@ -68,7 +69,9 @@ export class Eating {
         bonus:
           virtue === "fortitude"
             ? Math.round(
-                (maxHealthTotal(player) * FORTITUDE_POTION_PERCENT) / 100,
+                (maxHealthTotal(flatPlayerOf(player)) *
+                  FORTITUDE_POTION_PERCENT) /
+                  100,
               )
             : 0,
       };
