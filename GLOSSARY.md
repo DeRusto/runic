@@ -695,7 +695,7 @@ A weapon crafted at the workbench: the birch staff from a birch log, the oak sta
 _Avoid_: Wand, rod (that is the fishing tool)
 
 **Ability bar**:
-The ten numbered slots above the inventory. Each slot can hold a spell, food or potion shortcut. Click a slot or press its number to use it. The bar saves with the player (Magic spec §11).
+The ten numbered slots above the inventory. Each slot can hold a spell, food, potion or prayer shortcut. Click a slot or press its number to use it. A prayer shortcut turns its prayer on or off. The bar saves with the player (Magic spec §11, Prayer spec §6).
 
 **Spellbook**:
 The character sheet's fourth tab, beside Gear, Skills and Appearance. It lists the combat spells in gate order with each one's Magic gate, runes, hit bonus and effect, then the utility spells with their gate, runes and what they do. It greys spells above the player's Magic level and highlights the picked combat spell. Clicking a combat spell picks it, and clicking a utility spell casts it (Magic spec §6, §9).

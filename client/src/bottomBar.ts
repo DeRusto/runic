@@ -134,6 +134,7 @@ export function showBottomBar(
     document.getElementById("ability-bar")!,
     room.send.bind(room),
     (spell, button) => sheet.useSpell(spell, button),
+    printChatLine,
   );
   const drawInventory = showInventory(
     room,

@@ -32,3 +32,18 @@ test("bar edits validate entries, swap and clear, and survive logging out", () =
   expect(saved.inventory).toEqual(["berry"]);
   expect(saved.health).toBe(750);
 });
+
+test("a locked prayer can be saved on the bar and an unknown prayer cannot replace it", () => {
+  const sim = new Simulation(parseRegion("TTT\nTRT\nTTT"), () => 0);
+  sim.addPlayer("first");
+  sim.editAbilityBar("first", { slot: 9, entry: "lightStep" });
+  sim.editAbilityBar("first", { slot: 9, entry: "unknownPrayer" });
+
+  const saved = sim.saveOf("first")!;
+  sim.removePlayer("first");
+  sim.addPlayer("back", saved);
+  expect(sim.saveOf("back")!.abilitySlots).toEqual([
+    ...Array(9).fill(""),
+    "lightStep",
+  ]);
+});
