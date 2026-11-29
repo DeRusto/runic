@@ -111,9 +111,9 @@ describe("turning prayers on and off", () => {
     expect(active(s)).toEqual([]);
   });
 
-  test("a ward, an unknown name or anything but a string is ignored", () => {
+  test("an unknown name or anything but a string is ignored", () => {
     const s = prayerAt(99);
-    for (const prayer of ["wardOfSteel", "toString", 3, undefined, {}])
+    for (const prayer of ["toString", 3, undefined, {}])
       s.togglePrayer("a", prayer);
     expect(active(s)).toEqual([]);
   });

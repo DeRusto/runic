@@ -41,7 +41,7 @@ Two shrines stand on the region, each one tile of four stone columns under a car
 
 ## 5. Prayers
 
-A player turns prayers on and off from the Prayer tab. Nine boost prayers stand on three ladders of three steps each. The three wards are listed but cannot be turned on yet; a later ticket builds them.
+A player turns prayers on and off from the Prayer tab. Nine boost prayers stand on three ladders of three steps each, and three wards each guard against one enemy style.
 
 | Prayer         | Ladder, Step | Prayer Level | Effect                                   | Drain per 200 Ticks |
 | -------------- | ------------ | ------------ | ---------------------------------------- | ------------------- |
@@ -60,7 +60,9 @@ A player turns prayers on and off from the Prayer tab. Nine boost prayers stand 
 
 An Accuracy prayer adds its points to the player's chance to land with every style, on the same scale as worn Accuracy and before the combat triangle moves it. A Might prayer adds to a landed hit with every style, on top of a Might potion. An Avoidance prayer adds to the player's Avoidance against every enemy, on top of an Avoidance potion; an enemy still keeps its 5% chance to hit. Prayers add on top of gear Virtues and potions.
 
-One step of each ladder runs at a time: turning on another step turns the first off. Different ladders run together.
+A ward halves an enemy's landed hit of its style after armour, rounding up, so a landed hit never falls to 0. It leaves the enemy's chance to hit, the player's block and an elite's critical alone, so a warded player is never safe. The Thornling fights with ranged, the Skeleton Mage with magic, and every other enemy with melee. The magic ward halves the Skeleton Mage's damage and leaves its hold: a landed hit still holds the player.
+
+One step of each ladder runs at a time: turning on another step turns the first off. One ward runs at a time, and a new ward turns the old one off. Different ladders and a ward run together, and their drains add up.
 
 Each active prayer adds its drain every tick, and each whole 200 costs one point, so the fraction carries between ticks and drain is exact over time. Two step-1 prayers together cost one point every 10 ticks. While any prayer is on, no points regenerate. When the pool reaches 0, every prayer switches off and the chat says "You have run out of prayer points. Your prayers fade."
 
@@ -70,6 +72,6 @@ Prayers switch off on death. They are not saved, so logging out switches them of
 
 ## 6. The Prayer Tab
 
-The Prayer tab sits on the character sheet after Spellbook. It shows the points as a bar and as "Prayer points x / y", then the twelve prayers in level order, each with its name, level, drain a minute (200 ticks) and effect. Prayers above the player's level show greyed, and so do the wards until they arrive. Active prayers are lit. Clicking a prayer turns it on or off, or prints why it cannot be turned on.
+The Prayer tab sits on the character sheet after Spellbook. It shows the points as a bar and as "Prayer points x / y", then the twelve prayers in level order, each with its name, level, drain a minute (200 ticks) and effect. Prayers above the player's level show greyed. Active prayers are lit. Clicking a prayer turns it on or off, or prints why it cannot be turned on.
 
 Every player with any prayer on shows a small glowing blue star over their head, between the health bar and their name, which everyone sees.

@@ -20,6 +20,7 @@ import {
   PLAYER_CRIT_MULTIPLIER,
   XP_PER_DAMAGE_DEALT,
 } from "./index.ts";
+import { wardedDamage } from "./prayers.ts";
 import { levelFor, type XpField } from "./skills.ts";
 import { meleeXpOf, type Stance } from "./stances.ts";
 import {
@@ -133,7 +134,8 @@ export function playerHit(
  * `avoidanceBonus` (an Avoidance potion's, #222), with the combat triangle read from the weapon
  * in the player's hand now (#271), then a block. `hit` is whether it hit at all,
  * blocked or not. An unblocked elite hit can crit before armour and the health cap.
- * Armour never turns a landed hit into 0.
+ * Armour never turns a landed hit into 0. `warded` is whether the player's ward guards against
+ * this enemy's style: it halves the hit after armour and leaves the rolls alone (Prayer spec §5).
  */
 export function enemyHit(
   kind: EnemyKind,
@@ -142,6 +144,7 @@ export function enemyHit(
   random: () => number,
   elite = false,
   accuracyPenalty = 0,
+  warded = false,
 ) {
   const avoidance = avoidanceOf(player);
   const { maxDamage } = ENEMIES[kind];
@@ -169,6 +172,7 @@ export function enemyHit(
   const armoured =
     landed &&
     Math.max(1, Math.round((landed * (100 - armourPercentOf(player))) / 100));
+  const taken = warded ? wardedDamage(armoured) : armoured;
   // From the hit before armour, so better armour doesn't slow Defense training.
   const defenseXp = Math.round(
     DEFENSE_XP_PER_ENEMY_SWING +
@@ -182,7 +186,7 @@ export function enemyHit(
     ["defenseXp", defenseXp],
   ];
   return {
-    damage: Math.min(armoured, player.health),
+    damage: Math.min(taken, player.health),
     blocked,
     critical,
     hit: rolled > 0,

@@ -28,6 +28,7 @@ import { spendArrow, spendKnife } from "./gear.ts";
 import type { Enemies, Enemy } from "./enemies.ts";
 import { nextTo } from "./pathfinding.ts";
 import { finishEnemyDeath } from "./enemyDeath.ts";
+import { isWardedAgainst } from "./prayers.ts";
 import { lostWeaponFor } from "./playerActions.ts";
 import type { Quests } from "./quests.ts";
 import type { VillagerWindows } from "./villagerWindows.ts";
@@ -212,6 +213,7 @@ export class Fighting {
       this.world.random,
       enemy.elite,
       this.enemies.accuracyPenalty(enemyId),
+      isWardedAgainst(this.world, playerId, ENEMIES[enemy.kind].style),
     );
     player.health -= damage;
     for (const [field, gained] of xp) this.world.earnXp(player, field, gained);
