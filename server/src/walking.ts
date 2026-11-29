@@ -171,7 +171,7 @@ export class Walking {
           ? (pathNextTo(this.world.tiles, player, nextTo) ?? [])
           : findPath(this.world.tiles, player, unsynced.path.at(-1)!);
       }
-      if (!unsynced.path.length) continue;
+      if (!unsynced.path.length || this.world.stopIfHeld(id)) continue;
       Object.assign(player, unsynced.path.shift());
       unsynced.nextStepTick = this.world.state.tick + WALK_TICKS_PER_TILE;
     }

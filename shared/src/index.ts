@@ -230,6 +230,8 @@ export type WorldEvent =
   /** An item finished at a station, by its id, so the client can name an improved one (spec §5). */
   | { type: "made"; player: string; item: string }
   | { type: "eaten"; player: string }
+  /** A Skeleton Mage's landed hit holds `player` in place for `ticks`, restarting any running hold (#335). */
+  | { type: "held"; player: string; ticks: number }
   /** A Delicious fish's buff started or was refreshed for `player`, with `ticks` of it left (#221). */
   | { type: "delicious"; player: string; ticks: number }
   /** A Virtue potion's buff started or was refreshed for `player`, with `ticks` of it left (#222). */
@@ -318,3 +320,4 @@ export * from "./fishing.ts";
 export * from "./triangle.ts";
 
 export * from "./spellEffects.ts";
+export * from "./holding.ts";

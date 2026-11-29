@@ -34,6 +34,7 @@ export function die(world: World, id: string, player: SyncedPlayer) {
   unsynced.delicious = undefined;
   unsynced.potion = undefined;
   unsynced.busy = undefined;
+  unsynced.heldUntilTick = undefined;
   endPrayers(player);
   world.fitHealth(id);
   unsynced.respawnTick = world.state.tick + PLAYER_DEAD_TICKS;

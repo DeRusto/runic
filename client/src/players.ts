@@ -1,5 +1,10 @@
 import { Callbacks, type Room } from "@colyseus/sdk";
-import { itemParts, type TileKind } from "@runic/shared";
+import {
+  EVENTS,
+  itemParts,
+  type TileKind,
+  type WorldEvent,
+} from "@runic/shared";
 import type { WorldRoom } from "../../server/src/WorldRoom.ts";
 import {
   addSeeThroughOutline,
@@ -9,6 +14,7 @@ import {
 import type * as THREE from "three";
 import { crossingShown } from "./crossings.ts";
 import { HIT_BOX_HEIGHT, newHitBox } from "./hitBoxes.ts";
+import { Holds } from "./holds.ts";
 import { Overhead } from "./overhead.ts";
 import { camera, focusOn, scene } from "./scene.ts";
 
@@ -28,6 +34,10 @@ export function showPlayers(
 
   // A plain box, as for enemies, so a right-click between the legs still counts.
   const hitBoxes = new Map<string, THREE.Mesh>();
+  const holds = new Holds();
+  room.onMessage(EVENTS, (events: WorldEvent[]) => {
+    for (const event of events) holds.apply(event, performance.now());
+  });
 
   callbacks.onAdd("players", (player, id) => {
     hitBoxes.set(id, newHitBox());
@@ -83,6 +93,7 @@ export function showPlayers(
       if (player) {
         overhead.showHealth(player.health, player.maxHealth);
         overhead.showPrayerMark(player.prayers.length > 0);
+        overhead.showHeld(holds.secondsLeft(id, now));
       }
       overhead.place(figures.get(id)!.model.position);
     }

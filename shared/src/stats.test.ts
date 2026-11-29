@@ -82,8 +82,14 @@ describe("the combat triangle on a chance to hit (#271)", () => {
   });
 
   test("a ranged enemy loses 10 points against melee and keeps its chance against ranged", () => {
-    expect(enemyHitChance("skeletonMage", 0, "melee")).toBeCloseTo(0.6);
-    expect(enemyHitChance("skeletonMage", 0, "ranged")).toBeCloseTo(0.7);
+    expect(enemyHitChance("thornling", 0, "melee")).toBeCloseTo(0.3);
+    expect(enemyHitChance("thornling", 0, "ranged")).toBeCloseTo(0.4);
+  });
+
+  test("the Skeleton Mage, a magic enemy, gains 10 points against melee and loses 10 against ranged (#335)", () => {
+    expect(enemyHitChance("skeletonMage", 0, "melee")).toBeCloseTo(0.8);
+    expect(enemyHitChance("skeletonMage", 0, "ranged")).toBeCloseTo(0.6);
+    expect(enemyHitChance("skeletonMage", 0, "magic")).toBeCloseTo(0.7);
   });
 
   test("keeps an enemy's 5% floor and never goes past a whole chance", () => {
