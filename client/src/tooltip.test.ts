@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { addTip, refreshTip, tipPosition } from "./tooltip.ts";
+import { addTip, hideTip, refreshTip, tipPosition } from "./tooltip.ts";
 
 describe("the tooltip's placement (spec §5)", () => {
   const size = { width: 100, height: 20 };
@@ -81,6 +81,13 @@ describe("a tooltip under a still pointer", () => {
     element.onpointerdown!({ clientX: 5, clientY: 500 } as PointerEvent);
     refreshTip();
     expect(tip.hidden).toBe(false);
+  });
+
+  test("stays hidden after a panel hides it, though its row is still under the pointer", () => {
+    hovered(() => ["Copper bar"]);
+    hideTip();
+    refreshTip();
+    expect(tip.hidden).toBe(true);
   });
 
   test("stops redrawing once the pointer leaves, or its element is gone", () => {
