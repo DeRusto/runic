@@ -212,6 +212,7 @@ describe("the healed event", () => {
 });
 
 describe("the playerSwing event", () => {
+  const showBurn = vi.fn();
   const enemy = {
     flash: vi.fn(),
     nudgeFrom: vi.fn(),
@@ -244,9 +245,51 @@ describe("the playerSwing event", () => {
     vi.useFakeTimers();
     vi.clearAllMocks();
     enemyFigures.set("0", enemy);
-    enemyOverheads.set("0", { holdBlow: vi.fn(), showBlow: vi.fn() });
+    enemyOverheads.set("0", {
+      holdBlow: vi.fn(),
+      showBlow: vi.fn(),
+      showBurn,
+    });
   });
   afterEach(() => vi.useRealTimers());
+
+  test("a burn shows immediate damage and can kill without replaying the caster's attack", () => {
+    send(
+      [
+        { type: "burnHit", enemy: "0", player: "a", damage: 48 },
+        { type: "enemyDied", enemy: "0" },
+      ],
+      "birchStaff",
+    );
+    expect(showBurn).toHaveBeenCalledWith(48);
+    expect(enemy.flash).toHaveBeenCalledOnce();
+    expect(figure.once).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(0);
+    expect(enemy.dieAndSink).toHaveBeenCalledOnce();
+  });
+
+  test("the first burn waits for the cast that lit it to connect", () => {
+    const { contactMs } = swingFor("birchStaff", "a", 408);
+    const onMessage = vi.fn();
+    showFights({
+      onReconnect: vi.fn(),
+      onMessage,
+      state: {
+        tick: 408,
+        players: new Map([["a", { weapon: "birchStaff" }]]),
+        enemies: new Map([["0", { kind: "spider" }]]),
+      },
+    } as unknown as WorldConnection);
+    const receive = onMessage.mock.calls[0]![1];
+    receive([swing(484)]);
+    vi.advanceTimersByTime(600);
+    receive([{ type: "burnHit", enemy: "0", player: "a", damage: 48 }]);
+    expect(showBurn).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(contactMs - 600);
+    expect(showBurn).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(120);
+    expect(showBurn).toHaveBeenCalledWith(48);
+  });
 
   test("with a sword, plays the clip every viewer picks and lands at its contact", () => {
     const { clip, contactMs } = swingFor("copperSword", "a", 408);

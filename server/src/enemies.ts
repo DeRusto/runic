@@ -5,13 +5,13 @@ import {
   ENEMIES,
   effectOf,
   type CombatSpell,
-  rollLoot,
   tilesApart,
   WALK_TICKS_PER_TILE,
   type LootWon,
   type Tile,
   type TileKind,
 } from "@runic/shared";
+import { applyEnemyDamage, type EnemyHealthMemory } from "./enemyHealth.ts";
 import { EnemyEffects } from "./enemyEffects.ts";
 import { Enemy, type EnemyWorld, type SyncedEnemy } from "./enemyState.ts";
 import { findPath, legalSteps, nextTo, pathToFirst } from "./pathfinding.ts";
@@ -19,15 +19,11 @@ import { findPath, legalSteps, nextTo, pathToFirst } from "./pathfinding.ts";
 export { Enemy, type EnemyWorld } from "./enemyState.ts";
 
 /** What an enemy remembers that clients don't: its home tile, timers and who has damaged it. */
-type Memory = {
+type Memory = EnemyHealthMemory & {
   home: Tile;
   nextStepTick: number;
   nextSwingTick: number;
-  returnTick: number;
-  effects: EnemyEffects;
   leashOrigin: Tile;
-  /** Who has damaged it since it last recovered or returned. Not saved (spec §6). */
-  damagers: Set<string>;
 };
 
 /**
@@ -85,28 +81,49 @@ export class Enemies {
   ): LootWon[] | undefined {
     const enemy = this.synced.get(enemyId)!;
     const memory = this.memories.get(enemyId)!;
-    const { docile, returnTicks, loot, bone } = ENEMIES[enemy.kind];
-    if (!docile) {
+    if (!ENEMIES[enemy.kind].docile) {
       if (enemy.state !== "fighting") this.startFight(tick, enemy, memory);
       enemy.target = playerId;
       memory.leashOrigin = { x: attacker.x, y: attacker.y };
     }
-    if (damage) memory.damagers.add(playerId);
-    enemy.health -= damage;
-    if (enemy.health > 0) {
-      const effect = damage && spell ? effectOf(spell) : undefined;
-      if (effect)
-        memory.effects.apply(enemy, effect, tick, memory.nextSwingTick);
-      return undefined;
+    const lootWon = applyEnemyDamage(
+      tick,
+      enemy,
+      memory,
+      damage,
+      this.random,
+      playerId,
+    );
+    const effect = damage && spell && enemy.health > 0 && effectOf(spell);
+    if (effect)
+      memory.effects.apply(
+        enemy,
+        effect,
+        tick,
+        memory.nextSwingTick,
+        playerId,
+        damage,
+      );
+    return lootWon;
+  }
+
+  /** Burn hits use the damage and loot rules without renewing the chase. */
+  *advanceBurns(tick: number, hasPlayer: (id: string) => boolean) {
+    for (const [id, memory] of this.memories) {
+      const enemy = this.synced.get(id)!;
+      const burn = memory.effects.advanceBurn(enemy, tick);
+      if (!burn) continue;
+      const damage = Math.min(enemy.health, burn.damage);
+      const loot = applyEnemyDamage(
+        tick,
+        enemy,
+        memory,
+        damage,
+        this.random,
+        hasPlayer(burn.player) ? burn.player : undefined,
+      );
+      yield { id, enemy, player: burn.player, damage, loot };
     }
-    memory.effects.clear(enemy);
-    enemy.state = "dead";
-    enemy.target = "";
-    memory.returnTick = tick + returnTicks;
-    // It starts over, as it can't be damaged until it returns.
-    const won = rollLoot(loot, memory.damagers, this.random, bone, enemy.elite);
-    memory.damagers.clear();
-    return won;
   }
 
   /** Accuracy points a running air spell takes from this enemy. */

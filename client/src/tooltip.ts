@@ -25,6 +25,15 @@ export function tipPosition(cursor: Point, tip: Size, window: Size) {
   };
 }
 
+/** The element under the pointer and where the pointer last was, so its tip can redraw without a move. */
+let hovered:
+  | {
+      element: HTMLElement;
+      content: () => TipContent;
+      cursor: { clientX: number; clientY: number };
+    }
+  | undefined;
+
 const tooltip = () => document.getElementById("tooltip")!;
 
 /** Shows `content` in the one tooltip beside the cursor, or hides it when there is nothing to show. */
@@ -47,18 +56,11 @@ export function showTip(
   tip.style.top = `${top}px`;
 }
 
+/** Hides the tip and forgets the hovered element, so a state change doesn't bring a closed panel's tip back. */
 export function hideTip() {
+  hovered = undefined;
   tooltip().hidden = true;
 }
-
-/** The element under the pointer and where the pointer last was, so its tip can redraw without a move. */
-let hovered:
-  | {
-      element: HTMLElement;
-      content: () => TipContent;
-      cursor: { clientX: number; clientY: number };
-    }
-  | undefined;
 
 function drawHovered() {
   if (!hovered) return;
@@ -85,17 +87,11 @@ export function addTip(element: HTMLElement, content: () => TipContent) {
     };
     drawHovered();
   };
-  element.onpointerleave = () => {
-    if (hovered?.element === element) hovered = undefined;
-    hideTip();
-  };
+  element.onpointerleave = hideTip;
 }
 
 /** Redraws the tip under a still pointer, as a state change can change what it describes: a Make all's counts, say. */
 export function refreshTip() {
-  if (hovered?.element.isConnected === false) {
-    hovered = undefined;
-    hideTip();
-  }
-  drawHovered();
+  if (hovered?.element.isConnected === false) hideTip();
+  else drawHovered();
 }

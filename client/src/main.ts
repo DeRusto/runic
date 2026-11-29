@@ -131,8 +131,8 @@ function enterWorld(room: WorldConnection) {
   showDialogueBox(room);
   showStoreWindow(room, openMenu);
   showBankWindow(room, openMenu);
-  // After every panel's own handler, so the tip under a still pointer reads what they just drew.
-  room.onStateChange(refreshTip);
+  // On the frame after every panel's own handler, as the bottom bar draws its slots on the next frame.
+  room.onStateChange(() => requestAnimationFrame(refreshTip));
 
   logout.hidden = false;
   showLogoutConfirm(room);
