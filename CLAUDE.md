@@ -18,7 +18,7 @@ Follow `docs/coding-standards.md` when writing or reviewing code.
 
 ### Colyseus schema limit
 
-Colyseus allows at most 64 synced fields per schema. Keep the `Player` schema in `server/src/worldState.ts` well under that: put related groups of per-player values in child schemas, keep server-only state unsynced, and send one-off changes as events; never add a field to `Player` directly.
+Colyseus allows at most 64 synced fields per schema. Keep the `Player` schema in `server/src/worldState.ts` well under that: before adding a synced field to `Player`, check whether it belongs in a child schema, in unsynced server-only state, or in an event.
 
 ### Writing style
 
