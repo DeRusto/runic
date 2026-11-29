@@ -16,6 +16,10 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 Follow `docs/coding-standards.md` when writing or reviewing code.
 
+### Colyseus schema limit
+
+Colyseus allows at most 64 synced fields per schema. Keep the `Player` schema in `server/src/worldState.ts` well under that: before adding a synced field to `Player`, check whether it belongs in a child schema, in unsynced server-only state, or in an event.
+
 ### Writing style
 
 Only the agent-style rule names load at startup. Before writing prose (docs, ADRs, glossary entries, PR bodies, issues, commit messages), read the relevant rules in `.agent-style/RULES.md`.
