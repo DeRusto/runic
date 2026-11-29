@@ -133,12 +133,15 @@ describe("equipping a stack of knives", () => {
     expect(inventoryOf(s)).toHaveLength(INVENTORY_SLOTS);
   });
 
-  test("more of the knife in hand tops the stack up to 20, and the rest stays", () => {
-    const s = thrower({ held: ["copperThrowingKnife"], inventoryCounts: [15] });
+  test("more of the knife in hand tops the stack up to 200, and the rest stays", () => {
+    const s = thrower({
+      held: ["copperThrowingKnife"],
+      inventoryCounts: [195],
+    });
     s.equip("a", 0);
     expect(me(s)).toMatchObject({
       weapon: "copperThrowingKnife",
-      weaponCount: 20,
+      weaponCount: 200,
     });
     expect(inventoryOf(s)).toEqual([["copperThrowingKnife", 5]]);
   });

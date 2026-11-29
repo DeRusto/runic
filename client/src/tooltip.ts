@@ -51,20 +51,51 @@ export function hideTip() {
   tooltip().hidden = true;
 }
 
+/** The element under the pointer and where the pointer last was, so its tip can redraw without a move. */
+let hovered:
+  | {
+      element: HTMLElement;
+      content: () => TipContent;
+      cursor: { clientX: number; clientY: number };
+    }
+  | undefined;
+
+function drawHovered() {
+  if (!hovered) return;
+  const { element, content, cursor } = hovered;
+  const shown = content();
+  showTip(
+    typeof shown === "string"
+      ? colouredNames(shown, [element.dataset.item ?? ""])
+      : shown,
+    cursor,
+  );
+}
+
 /**
  * Shows the tooltip while the pointer is on `element`. A plain line colours the name of the
  * element's `data-item`. Not `title`, which can't colour a name or follow the cursor (spec §5).
  */
 export function addTip(element: HTMLElement, content: () => TipContent) {
-  element.onpointermove = (event) => {
-    const shown = content();
-    showTip(
-      typeof shown === "string"
-        ? colouredNames(shown, [element.dataset.item ?? ""])
-        : shown,
-      event,
-    );
+  element.onpointermove = element.onpointerdown = (event) => {
+    hovered = {
+      element,
+      content,
+      cursor: { clientX: event.clientX, clientY: event.clientY },
+    };
+    drawHovered();
   };
-  // A click can change what the element describes, so the tip would be stale until the pointer moves.
-  element.onpointerleave = element.onpointerdown = hideTip;
+  element.onpointerleave = () => {
+    if (hovered?.element === element) hovered = undefined;
+    hideTip();
+  };
+}
+
+/** Redraws the tip under a still pointer, as a state change can change what it describes: a Make all's counts, say. */
+export function refreshTip() {
+  if (hovered?.element.isConnected === false) {
+    hovered = undefined;
+    hideTip();
+  }
+  drawHovered();
 }

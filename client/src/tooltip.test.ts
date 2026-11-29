@@ -1,5 +1,5 @@
-import { describe, expect, test } from "vitest";
-import { tipPosition } from "./tooltip.ts";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { addTip, refreshTip, tipPosition } from "./tooltip.ts";
 
 describe("the tooltip's placement (spec §5)", () => {
   const size = { width: 100, height: 20 };
@@ -31,5 +31,66 @@ describe("the tooltip's placement (spec §5)", () => {
       left: 838,
       top: 32,
     });
+  });
+});
+
+describe("a tooltip under a still pointer", () => {
+  let tip: { hidden: boolean; shown: unknown[]; style: Record<string, string> };
+  beforeEach(() => {
+    tip = { hidden: true, shown: [], style: {} };
+    vi.stubGlobal("document", {
+      getElementById: () => ({
+        ...tip,
+        set hidden(value: boolean) {
+          tip.hidden = value;
+        },
+        get hidden() {
+          return tip.hidden;
+        },
+        replaceChildren: (...parts: unknown[]) => (tip.shown = parts),
+        style: tip.style,
+        offsetWidth: 10,
+        offsetHeight: 10,
+      }),
+    });
+    vi.stubGlobal("innerWidth", 1000);
+    vi.stubGlobal("innerHeight", 700);
+  });
+
+  const hovered = (content: () => string[]) => {
+    const element = {
+      dataset: {},
+      isConnected: true,
+    } as unknown as HTMLElement;
+    addTip(element, content);
+    element.onpointermove!({ clientX: 5, clientY: 500 } as PointerEvent);
+    return element;
+  };
+
+  test("redraws on a state change, with no pointer move", () => {
+    let count = 1;
+    hovered(() => [`${count} held`]);
+    count = 2;
+    refreshTip();
+    expect(tip.shown).toEqual(["2 held"]);
+    expect(tip.hidden).toBe(false);
+  });
+
+  test("stays up through a click, so a Make all can be watched", () => {
+    const element = hovered(() => ["Copper bar"]);
+    element.onpointerdown!({ clientX: 5, clientY: 500 } as PointerEvent);
+    refreshTip();
+    expect(tip.hidden).toBe(false);
+  });
+
+  test("stops redrawing once the pointer leaves, or its element is gone", () => {
+    const element = hovered(() => ["Copper bar"]);
+    element.onpointerleave!({} as PointerEvent);
+    refreshTip();
+    expect(tip.hidden).toBe(true);
+    const removed = hovered(() => ["Copper bar"]);
+    (removed as { isConnected: boolean }).isConnected = false;
+    refreshTip();
+    expect(tip.hidden).toBe(true);
   });
 });

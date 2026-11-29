@@ -1,4 +1,13 @@
-import { MAKE_INTENT, WALK_INTENT, xpForLevel } from "@runic/shared";
+import {
+  AUGMENTATIONS,
+  itemName,
+  MAKE_INTENT,
+  makingOf,
+  type MakeItem,
+  RECIPES,
+  WALK_INTENT,
+  xpForLevel,
+} from "@runic/shared";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { SyncedPlayer } from "./characterSheet.ts";
 import { addPanel } from "./panels.ts";
@@ -95,6 +104,9 @@ const sections = () =>
   byId.get("smithing-rows")!.children.filter((section) => !section.hidden);
 const shownRows = () => sections().flatMap((s: any) => s.children.slice(1));
 const texts = (row: any) => row.children.map((c: any) => c.textContent);
+/** The shown row whose piece reads `name`. */
+const rowNamed = (name: string) =>
+  shownRows().find((row: any) => texts(row)[1] === name);
 /** A row's one line: the piece, then its short cost and any reason underneath. */
 const line = (row: any) => texts(row).slice(1, 3);
 /** What a tier's header reads, and whether its section is unfolded. */
@@ -158,55 +170,55 @@ test("the workbench lists Crafting's and Fletching's recipes under two sections 
     ["Leatherworking", "", true],
   ]);
   expect(shownRows()).toHaveLength(41);
-  expect(texts(shownRows()[0]).slice(1, 2)).toEqual(["Rope"]);
-  expect(line(shownRows()[1])).toEqual([
+  expect(texts(rowNamed("Rope")).slice(1, 2)).toEqual(["Rope"]);
+  expect(line(rowNamed("Torch"))).toEqual([
     "Torch",
     "1 Birch log + 1 Rope · Needs Crafting 5",
   ]);
-  expect(line(shownRows()[2])).toEqual([
+  expect(line(rowNamed("Vial"))).toEqual([
     "Vial",
     "1 Cinderglass · Needs Crafting 10",
   ]);
   // Magic spec §2's staves: their wood, and from oak a gem.
-  expect(line(shownRows()[3])).toEqual([
+  expect(line(rowNamed("Birch staff"))).toEqual([
     "Birch staff",
     "1 Birch log · Not enough materials",
   ]);
-  expect(line(shownRows()[4])).toEqual([
+  expect(line(rowNamed("Oak staff"))).toEqual([
     "Oak staff",
     "1 Oak log + 1 Ashstone · Needs Crafting 10",
   ]);
-  expect(line(shownRows()[5])).toEqual([
+  expect(line(rowNamed("Charwood staff"))).toEqual([
     "Charwood staff",
     "1 Charwood log + 1 Cinderglass · Needs Crafting 20",
   ]);
   // The cloak's own tip says what it keeps, and its cape is any cape.
-  expect(line(shownRows()[6])).toEqual([
+  expect(line(rowNamed("Gossamer cloak"))).toEqual([
     "Gossamer cloak",
     "1 Spider silk + 1 Cape · Needs Crafting 15",
   ]);
   // A shaft's log is any tier's, and the arrow's head is its own tier's.
-  expect(line(shownRows()[7])).toEqual([
+  expect(line(rowNamed("Arrow shaft"))).toEqual([
     "Arrow shaft",
     "1 Log · Not enough materials",
   ]);
-  expect(line(shownRows()[8])).toEqual([
+  expect(line(rowNamed("Copper arrow"))).toEqual([
     "Copper arrow",
     "10 Arrow shaft + 10 Copper arrowhead + 10 Feather · Not enough materials",
   ]);
-  expect(line(shownRows()[12])).toEqual([
+  expect(line(rowNamed("Emberite arrow"))).toEqual([
     "Emberite arrow",
     "10 Arrow shaft + 10 Emberite arrowhead + 10 Feather · Not enough materials",
   ]);
-  expect(line(shownRows()[13])).toEqual([
+  expect(line(rowNamed("Birch bow"))).toEqual([
     "Birch bow",
     "1 Birch log + 1 Rope · Not enough materials",
   ]);
-  expect(line(shownRows()[14])).toEqual([
+  expect(line(rowNamed("Oak bow"))).toEqual([
     "Oak bow",
     "1 Oak log + 1 Rope · Needs Fletching 10",
   ]);
-  expect(line(shownRows()[15])).toEqual([
+  expect(line(rowNamed("Charwood bow"))).toEqual([
     "Charwood bow",
     "1 Charwood log + 1 Rope · Needs Fletching 20",
   ]);
@@ -258,8 +270,8 @@ test("a crafting row is refused on Crafting, and the cloak also on its cape and 
       craftingXp: xpForLevel(15),
     }),
   );
-  expect(line(shownRows()[0])).toEqual(["Rope", "2 Spider silk"]);
-  expect(line(shownRows()[6])).toEqual([
+  expect(line(rowNamed("Rope"))).toEqual(["Rope", "2 Spider silk"]);
+  expect(line(rowNamed("Gossamer cloak"))).toEqual([
     "Gossamer cloak",
     "1 Spider silk + 1 Cape · Not enough materials",
   ]);
@@ -272,11 +284,11 @@ test("a crafting row is refused on Crafting, and the cloak also on its cape and 
       { craftingXp: xpForLevel(15) },
     ),
   );
-  expect(line(shownRows()[6])).toEqual([
+  expect(line(rowNamed("Gossamer cloak"))).toEqual([
     "Gossamer cloak",
     "1 Spider silk + 1 Cape",
   ]);
-  const make = buttons(shownRows()[6])[1]!;
+  const make = buttons(rowNamed("Gossamer cloak"))[1]!;
   make.onclick!(undefined as never);
   expect(send).toHaveBeenCalledWith("make", {
     item: "gossamerCloak",
@@ -359,30 +371,33 @@ test("the workbench lists Leatherworking's hides and capes under its own section
     (s: any) => texts(s.children[0])[0] === "Leatherworking",
   )!;
   expect(leather.children).toHaveLength(26);
-  expect(texts(leather.children[1]).slice(1, 3)).toEqual([
-    "Copper gloves",
+  expect(texts(rowNamed("Tarn hide gloves")).slice(1, 3)).toEqual([
+    "Tarn hide gloves",
     "2 Tarn hide · Not enough materials",
   ]);
-  expect(texts(leather.children[2]).slice(1, 3)).toEqual([
-    "Copper boots",
+  expect(texts(rowNamed("Tarn hide boots")).slice(1, 3)).toEqual([
+    "Tarn hide boots",
     "2 Tarn hide · Not enough materials",
   ]);
-  expect(line(leather.children[14])).toEqual([
-    "Bronze might cape",
-    "2 Tarn hide + 1 Rope · Needs Leatherworking 5",
+  expect(line(rowNamed("Hardened tarn hide might cape"))).toEqual([
+    "Hardened tarn hide might cape",
+    "3 Tarn hide + 1 Rope + 1 Dewpetal · Needs Leatherworking 5",
   ]);
-  expect(line(leather.children[25])).toEqual([
-    "Emberite avoidance cape",
-    "2 Cinder hide + 1 Rope · Needs Leatherworking 20",
+  expect(line(rowNamed("Cinder hide avoidance cape"))).toEqual([
+    "Cinder hide avoidance cape",
+    "2 Cinder hide + 1 Rope + 1 Emberbloom · Needs Leatherworking 20",
   ]);
   // A Crafting level alone doesn't lift a Leatherworking row.
   patch(me([["tarnHide", 3]], { craftingXp: xpForLevel(99) }));
-  expect(line(leather.children[3])).toEqual([
-    "Bronze gloves",
+  expect(line(rowNamed("Thick tarn hide gloves"))).toEqual([
+    "Thick tarn hide gloves",
     "3 Tarn hide · Needs Leatherworking 5",
   ]);
   patch(me([["tarnHide", 3]], { leatherworkingXp: xpForLevel(5) }));
-  expect(line(leather.children[3])).toEqual(["Bronze gloves", "3 Tarn hide"]);
+  expect(line(rowNamed("Thick tarn hide gloves"))).toEqual([
+    "Thick tarn hide gloves",
+    "3 Tarn hide",
+  ]);
 });
 
 test("the anvil's arrowhead and knife rows name the piece alone, and a fletching row opens with the materials held (#228)", () => {
@@ -719,4 +734,31 @@ test("a fire burning out closes its panel, and cancels a walk to it", () => {
   patch(current);
   patch(me([], { x: 8, y: 1 }));
   expect(panel().hidden).toBe(true);
+});
+
+test("every section lists its rows by the level they need, lowest first", () => {
+  const levelByName = new Map(
+    [...Object.keys(RECIPES), ...Object.keys(AUGMENTATIONS)].map((item) => [
+      itemName(item),
+      makingOf(item as MakeItem).level,
+    ]),
+  );
+  for (const station of [
+    "furnace",
+    "anvil",
+    "range",
+    "workbench",
+    "altar",
+  ] as const) {
+    open(station);
+    for (const section of sections()) {
+      const levels = section.children
+        .slice(1)
+        .map((row: any) =>
+          levelByName.get(buttons(row)[0].ariaLabel.replace("Make 1 ", "")),
+        );
+      expect(levels.every((level: number) => level !== undefined)).toBe(true);
+      expect(levels).toEqual([...levels].sort((a, b) => a - b));
+    }
+  }
 });

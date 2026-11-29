@@ -723,15 +723,15 @@ describe("the ammo slot (Ranged spec §2)", () => {
     expect(me()).toMatchObject({ ammo: "bronzeArrow", ammoCount: 20 });
   });
 
-  test("more of the same arrow tops the slot up to 20, and the rest stays in the inventory", () => {
+  test("more of the same arrow tops the slot up to 200, and the rest stays in the inventory", () => {
     start({
       held: ["copperArrow"],
       inventoryCounts: [15],
       ammo: "copperArrow",
-      ammoCount: 12,
+      ammoCount: 192,
     });
     sim.equip("a", 0);
-    expect(me()).toMatchObject({ ammo: "copperArrow", ammoCount: 20 });
+    expect(me()).toMatchObject({ ammo: "copperArrow", ammoCount: 200 });
     expect(me().inventory[0]).toBe("copperArrow");
     expect(me().inventoryCounts[0]).toBe(7);
   });
@@ -741,7 +741,7 @@ describe("the ammo slot (Ranged spec §2)", () => {
       held: ["copperArrow"],
       inventoryCounts: [15],
       ammo: "copperArrow",
-      ammoCount: 12,
+      ammoCount: 192,
     });
     sim.queueDrop("a", 0, 20);
     sim.equip("a", 0);
@@ -769,10 +769,10 @@ describe("the ammo slot (Ranged spec §2)", () => {
       held: ["copperArrow"],
       inventoryCounts: [5],
       ammo: "copperArrow",
-      ammoCount: 20,
+      ammoCount: 200,
     });
     sim.equip("a", 0);
-    expect(me().ammoCount).toBe(20);
+    expect(me().ammoCount).toBe(200);
     expect(me().inventoryCounts[0]).toBe(5);
     expect(told()).toEqual(["Your ammo slot is full."]);
   });

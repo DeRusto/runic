@@ -146,23 +146,23 @@ describe("spending arrows", () => {
     expect(me(s).ammoCount).toBe(8);
   });
 
-  test("the last arrow's shot refills the slot with up to 20 of the same arrow from the inventory, and the fight carries on", () => {
+  test("the last arrow's shot refills the slot with up to 200 of the same arrow from the inventory, and the fight carries on", () => {
     const s = archer({
       ammoCount: 1,
       held: ["bronzeArrow", "copperArrow", "copperArrow"],
-      inventoryCounts: [5, 15, 10],
+      inventoryCounts: [5, 150, 100],
     });
     s.queueTarget("a", "0");
     const events = run(s, 9);
     expect(shotTicks(events)).toEqual([1, 9]);
-    // 20 came in after the first shot, and the second spent one.
-    expect(me(s)).toMatchObject({ ammo: "copperArrow", ammoCount: 19 });
+    // 200 came in after the first shot, and the second spent one.
+    expect(me(s)).toMatchObject({ ammo: "copperArrow", ammoCount: 199 });
     expect([...me(s).inventory.slice(0, 3)]).toEqual([
       "bronzeArrow",
       EMPTY_SLOT,
       "copperArrow",
     ]);
-    expect([...me(s).inventoryCounts.slice(0, 3)]).toEqual([5, 0, 5]);
+    expect([...me(s).inventoryCounts.slice(0, 3)]).toEqual([5, 0, 50]);
   });
 
   test("with no arrows left anywhere, the attack stops and the chat says so", () => {

@@ -12,14 +12,14 @@ A bow shot or knife throw pays Ranged experience, which Longrange splits with De
 
 ## 2. Gear, gates and the ammo slot
 
-The gear set gains an eleventh slot, the ammo slot (#269). It holds one stack of arrows and nothing else, up to 20, the inventory's stack size (owner, 2026-11-23). A save from before this build loads with it empty. The ammo slot can hold arrows while a sword is in hand; arrows do nothing unless a bow is wielded (§4).
+The gear set gains an eleventh slot, the ammo slot (#269). It holds one stack of arrows and nothing else, up to 200, the stack size of arrows, throwing knives and runes (owner, 2026-11-23; raised from 20 on 2026-11-27). A save from before this build loads with it empty. The ammo slot can hold arrows while a sword is in hand; arrows do nothing unless a bow is wielded (§4).
 
 The weapon slot and the ammo slot each carry a count, synced and saved beside the item, because throwing knives stack in the weapon slot (#269). Equipping, taking off and drop on death move the whole count:
 
 | Action | Ammo slot |
 | --- | --- |
 | Equip arrows into an empty slot | The whole inventory stack moves in |
-| Equip more of the arrow already worn | The slot tops up to 20, and the rest stays in its inventory slot; a full slot says so and takes none |
+| Equip more of the arrow already worn | The slot tops up to 200, and the rest stays in its inventory slot; a full slot says so and takes none |
 | Equip another tier | The two stacks trade places, each with its own count |
 | Take off | The whole stack goes to the first empty inventory slot, or is refused with no empty slot |
 | Die | The whole stack drops as one ground item, under the ground item rules (#71) |
@@ -104,7 +104,7 @@ The Ranged stance decides where a shot's experience goes and can change its reac
 
 ### Spending and refill
 
-Each shot spends one arrow from the ammo slot, hit or miss. When a shot spends the slot's last arrow, the slot refills with up to 20 more of the same arrow from the inventory, taken from its slots in order, so the fight carries on (owner, 2026-11-23). Other tiers in the inventory are left alone.
+Each shot spends one arrow from the ammo slot, hit or miss. When a shot spends the slot's last arrow, the slot refills with up to 200 more of the same arrow from the inventory, taken from its slots in order, so the fight carries on (owner, 2026-11-23). Other tiers in the inventory are left alone.
 
 When neither the slot nor the inventory holds any more of that arrow, the attack stops at once and the chat says "You have no arrows left to fire." The enemy keeps fighting as usual. A bow with an empty ammo slot cannot start an attack, with the same line, and a player in that state who is hit while idle does not fight back. Nothing is said then: the line comes when the arrows run out or when the player tries to attack.
 
@@ -134,7 +134,7 @@ Throwing knives use the ranged hit, sight and experience rules in §4. A player 
 | Steel | 250 | 15 |
 | Emberite | 300 | 20 |
 
-Smithing uses the existing anvil recipes and produces common knives. A player equips up to 20 of one tier in the weapon slot, and the Gear tab shows the count. Equipping more of the same tier by hand tops up the stack to 20. Swapping puts the entire worn stack into the inventory slot freed by the incoming weapon. Taking the stack off requires an empty inventory slot. On death the remaining knives drop together under the ground item rules (#71).
+Smithing uses the existing anvil recipes and produces common knives. A player equips up to 200 of one tier in the weapon slot, and the Gear tab shows the count. Equipping more of the same tier by hand tops up the stack to 200. Swapping puts the entire worn stack into the inventory slot freed by the incoming weapon. Taking the stack off requires an empty inventory slot. On death the remaining knives drop together under the ground item rules (#71).
 
 A throw spends one knife whether it hits or misses. The last throw empties the weapon slot, ends the attack and shows “You have no throwing knives left to throw.” Any knives in the inventory remain there. The enemy can keep attacking, and the player stays idle against it until they give another order, equip a weapon, or either combatant dies.
 

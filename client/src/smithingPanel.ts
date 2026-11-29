@@ -125,7 +125,8 @@ export function showSmithingPanel(room: WorldConnection) {
       rows,
     };
   };
-  // In the table's order; an augmentation joins its skill's section after the recipes (#225).
+  // Sections in the skills table's order. Each lists its recipes and augmentations by the level
+  // they need, and keeps the table's order between rows at the same level.
   const sections = (Object.keys(MAKING_SKILLS) as MakingSkill[]).flatMap(
     (skill) => {
       const { places, tiered } = MAKING_SKILLS[skill] as {
@@ -135,7 +136,7 @@ export function showSmithingPanel(room: WorldConnection) {
       const makes: MakeItem[] = [
         ...items.filter((item) => RECIPES[item].skill === skill),
         ...augmentations.filter((kind) => AUGMENTATIONS[kind].skill === skill),
-      ];
+      ].sort((a, b) => makingOf(a).level - makingOf(b).level);
       return tiered
         ? TIERS.map((tier) =>
             section(

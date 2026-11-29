@@ -39,6 +39,17 @@ describe("ITEMS", () => {
     expect(ITEMS.emberiteShield.stack).toBe(1);
   });
 
+  test("arrows, throwing knives and runes stack to 200, and their parts stay at 20", () => {
+    expect(ITEMS.copperArrow.stack).toBe(200);
+    expect(ITEMS.emberiteArrow.stack).toBe(200);
+    expect(ITEMS.ironThrowingKnife.stack).toBe(200);
+    expect(ITEMS.airRune.stack).toBe(200);
+    expect(ITEMS.furyRune.stack).toBe(200);
+    expect(ITEMS.copperArrowhead.stack).toBe(20);
+    expect(ITEMS.arrowShaft.stack).toBe(20);
+    expect(ITEMS.runeEssence.stack).toBe(20);
+  });
+
   test("the potion plants, the vial and the potions all stack to 20 (#222)", () => {
     expect(ITEMS.dewpetal.stack).toBe(20);
     expect(ITEMS.nightbloom.stack).toBe(20);
@@ -68,10 +79,10 @@ describe("ITEMS", () => {
     expect(ITEMS.bronzeRing.stack).toBe(1);
   });
 
-  test("the essence find and the runes stack to 20 (#232)", () => {
+  test("the essence find stacks to 20 and the runes to 200 (#232)", () => {
     expect(ITEMS.strangeMaterial.stack).toBe(20);
     expect(ITEMS.runeEssence.stack).toBe(20);
-    for (const rune of RUNES) expect(ITEMS[rune].stack).toBe(20);
+    for (const rune of RUNES) expect(ITEMS[rune].stack).toBe(200);
   });
 
   test("the silk, the rope and the torch stack to 20, and a cape takes a whole slot (#225)", () => {
@@ -82,15 +93,15 @@ describe("ITEMS", () => {
     expect(ITEMS.emberiteAvoidanceCape.stack).toBe(1);
   });
 
-  test("Fletching's shafts, arrowheads, arrows and throwing knives stack to 20, and a bow takes a whole slot (#228)", () => {
+  test("Fletching's shafts and arrowheads stack to 20, arrows and throwing knives to 200, and a bow takes a whole slot (#228)", () => {
     expect(ITEMS.arrowShaft.stack).toBe(20);
     expect(ITEMS.feather.stack).toBe(20);
     expect(ITEMS.copperArrowhead.stack).toBe(20);
     expect(ITEMS.emberiteArrowhead.stack).toBe(20);
-    expect(ITEMS.copperArrow.stack).toBe(20);
-    expect(ITEMS.emberiteArrow.stack).toBe(20);
-    expect(ITEMS.copperThrowingKnife.stack).toBe(20);
-    expect(ITEMS.emberiteThrowingKnife.stack).toBe(20);
+    expect(ITEMS.copperArrow.stack).toBe(200);
+    expect(ITEMS.emberiteArrow.stack).toBe(200);
+    expect(ITEMS.copperThrowingKnife.stack).toBe(200);
+    expect(ITEMS.emberiteThrowingKnife.stack).toBe(200);
     expect(ITEMS.birchBow.stack).toBe(1);
     expect(ITEMS.charwoodBow.stack).toBe(1);
   });
@@ -201,12 +212,32 @@ describe("an item's name", () => {
 
   test("a gossamer cloak leads with its variant, and keeps its cape's (#217, #225)", () => {
     expect(itemName("copperMightCape:gossamer")).toBe(
-      "Gossamer copper might cape",
+      "Gossamer tarn hide might cape",
     );
     expect(itemName("copperMightCape:uncommon:might:gossamer")).toBe(
-      "Gossamer copper might cape of Might",
+      "Gossamer tarn hide might cape of Might",
     );
   });
+
+  test.each([
+    ["copperGloves", "Tarn hide gloves"],
+    ["bronzeBoots", "Thick tarn hide boots"],
+    ["ironGloves", "Bristle hide gloves"],
+    ["steelBoots", "Thick bristle hide boots"],
+    ["emberiteGloves:rare:might", "Cinder hide gloves of Might"],
+    ["copperFortitudeCape", "Tarn hide fortitude cape"],
+    ["bronzeMightCape", "Hardened tarn hide might cape"],
+    [
+      "steelAvoidanceCape:uncommon:avoidance",
+      "Hardened bristle hide avoidance cape of Avoidance",
+    ],
+    ["emberiteMightCape", "Cinder hide might cape"],
+  ])(
+    "leather piece %s is named for its hide, not its metal tier: %s",
+    (id, name) => {
+      expect(itemName(id)).toBe(name);
+    },
+  );
 });
 
 test("the chat names an item by its name in square brackets", () => {

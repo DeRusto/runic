@@ -44,22 +44,42 @@ const CAPE_COMMON_VIRTUES: Record<
   avoidance: [1, 1, 2, 2, 3],
 };
 
-/** The size of `item`'s Virtue, 0 for a common piece. Its unit is multiplied by the tier number, read from the base id's prefix, and rare is double uncommon (spec §3). A bow is sized by the wood tier at the metal tier its gate matches (#228), and a cape carries its Virtue at every Quality, on the ½-uncommon ladder above (#217). */
-function virtueSize(item: string) {
-  const { base, quality, virtue } = itemParts(item);
-  if (!virtue) return 0;
+/** The Virtue a cape's recipe names, from its base id, or undefined for any other piece (#217). */
+const capeVirtue = (base: string) =>
+  base.match(/(Might|Fortitude|Avoidance)Cape$/)?.[1]?.toLowerCase() as
+    Virtue | undefined;
+
+/** A base id's tier number: a bow's wood at the metal tier its gate matches (#228), else the metal tier its prefix names. */
+function tierOf(base: string) {
   const wood = Object.entries(WOOD_TIERS).find(([name]) =>
     base.startsWith(name),
   );
-  const tier = wood
-    ? wood[1]
-    : TIERS.findIndex((name) => base.startsWith(name)) + 1;
-  const uncommon = VIRTUE_EFFECTS[virtue].unit * tier;
-  if (GEAR.get(base)?.slot === "cape")
-    return quality === "common"
-      ? CAPE_COMMON_VIRTUES[virtue][tier - 1]!
-      : uncommon * (quality === "rare" ? 2 : 1);
-  return uncommon * (quality === "rare" ? 2 : 1);
+  return wood ? wood[1] : TIERS.findIndex((name) => base.startsWith(name)) + 1;
+}
+
+/**
+ * Every Virtue `item` carries, with its size. A cape carries the one its recipe names at every
+ * Quality, on the ½-uncommon ladder above (#217). An improved piece, a cape included, also
+ * carries the Virtue it rolled: its unit times the tier, doubled when rare (spec §3).
+ */
+function virtuesOn(item: string): [Virtue, number][] {
+  const { base, quality, virtue } = itemParts(item);
+  const tier = tierOf(base);
+  const rolledSize = (rolled: Virtue) =>
+    VIRTUE_EFFECTS[rolled].unit * tier * (quality === "rare" ? 2 : 1);
+  const virtues: [Virtue, number][] = [];
+  const named = capeVirtue(base);
+  if (named)
+    virtues.push([
+      named,
+      quality === "common"
+        ? CAPE_COMMON_VIRTUES[named][tier - 1]!
+        : rolledSize(named),
+    ]);
+  // Rolling the cape's own Virtue makes it one bigger Virtue, not two lines of the same.
+  if (virtue && virtue === named) virtues[0]![1] += rolledSize(virtue);
+  else if (virtue) virtues.push([virtue, rolledSize(virtue)]);
+  return virtues;
 }
 
 /** The total of one Virtue over every worn piece, as armour adds up, in that Virtue's unit. */
@@ -67,15 +87,21 @@ export const virtueOf = (
   player: Partial<Record<GearSlot, string>>,
   virtue: Virtue,
 ) =>
-  GEAR_SLOTS.reduce((total, slot) => {
-    const item = player[slot] ?? "";
-    return total + (itemParts(item).virtue === virtue ? virtueSize(item) : 0);
-  }, 0);
+  GEAR_SLOTS.reduce(
+    (total, slot) =>
+      virtuesOn(player[slot] ?? "").reduce(
+        (sum, [carried, size]) => sum + (carried === virtue ? size : 0),
+        total,
+      ),
+    0,
+  );
 
-/** What the Gear tab says `item`'s Virtue does, after its base stat, or undefined for a common piece (spec §5). */
+/** What the Gear tab says `item`'s Virtues do, after its base stat, or undefined for a piece with none (spec §5). */
 export function virtueDoes(item: string) {
-  const { virtue } = itemParts(item);
-  return virtue ? VIRTUE_EFFECTS[virtue].does(virtueSize(item)) : undefined;
+  const lines = virtuesOn(item).map(([virtue, size]) =>
+    VIRTUE_EFFECTS[virtue].does(size),
+  );
+  return lines.length ? lines.join(" ") : undefined;
 }
 
 /** The tenths of Avoidance a gossamer cloak adds to its cape (§217, tunable at build). */
