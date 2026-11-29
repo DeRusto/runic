@@ -1,4 +1,5 @@
 import {
+  flatPlayerOf,
   FIRES,
   LIGHTING_TICKS,
   lightRefusal,
@@ -20,7 +21,11 @@ export class Firemaking {
     const player = this.world.player(id);
     const unsynced = this.world.unsynced(id);
     const log = player.inventory[slot]!;
-    const refusal = lightRefusal(log, this.lightTileAt(player), player);
+    const refusal = lightRefusal(
+      log,
+      this.lightTileAt(player),
+      flatPlayerOf(player),
+    );
     if (refusal) {
       this.world.tell(id, refusal);
       return;

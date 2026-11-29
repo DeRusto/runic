@@ -181,7 +181,7 @@ describe.each([
   const untilSwung = (roll: number, shield: string) => {
     sim = new Simulation(parseRegion(`TTTTT\nT${tile}RST\nTTTTT`), () => roll);
     sim.addPlayer("a");
-    me().shield = shield;
+    me().equipment.shield = shield;
     sim.queueVisit("a", villager, then);
     sim.tick();
     sim.queueTarget("a", "0");

@@ -110,12 +110,12 @@ test("lighting takes a few ticks, then the fire appears on the player's tile and
   expect(items()).toEqual([]);
   run(LIGHTING_TICKS - 1);
   expect(fires()).toEqual([]);
-  expect(player().firemakingXp).toBe(0);
+  expect(player().skills.firemakingXp).toBe(0);
   run(1);
   expect(fires()).toEqual([
     ["2,1", "birchLog", sim.state.tick + FIRES.birchLog.ticks],
   ]);
-  expect(player().firemakingXp).toBe(10);
+  expect(player().skills.firemakingXp).toBe(10);
   expect(player().action).toBe("");
   expect(seen.map(({ event }) => event)).toContainEqual({
     type: "make",
@@ -146,7 +146,7 @@ test.each([
   sim.queueLight("a", 0);
   run(LIGHTING_TICKS + 1);
   expect(fireAt(2, 1)!.log).toBe(log);
-  expect(player().firemakingXp).toBe(gate + xp);
+  expect(player().skills.firemakingXp).toBe(gate + xp);
 });
 
 test("a fire is visible to everyone, and burns out silently", () => {
@@ -172,7 +172,7 @@ test("one fire to a tile, and lighting another there is refused", () => {
   run(1);
   expect(lines()).toEqual(["There is already a fire here."]);
   expect(fires()).toHaveLength(1);
-  expect(player().firemakingXp).toBe(10);
+  expect(player().skills.firemakingXp).toBe(10);
   expect(items()).toEqual([["birchLog", 1]]);
 });
 
@@ -235,7 +235,7 @@ test("a new click replaces the lighting, and the log is lost to it", () => {
   sim.queueWalk("a", { x: 3, y: 1 });
   run(LIGHTING_TICKS + 1);
   expect(sim.state.fires.size).toBe(0);
-  expect(player().firemakingXp).toBe(0);
+  expect(player().skills.firemakingXp).toBe(0);
   expect(items()).toEqual([]);
   expect(player().action).toBe("");
 });
@@ -300,7 +300,7 @@ describe("cooking at a fire (#224)", () => {
     sim.queueLight(id, 0);
     run(LIGHTING_TICKS + 1);
     hold(id, held);
-    player(id).cookingXp = cookingXp;
+    player(id).skills.cookingXp = cookingXp;
   }
 
   test("a fish cooks on a fire from the recipe's own materials, paying Cooking", () => {
@@ -308,7 +308,7 @@ describe("cooking at a fire (#224)", () => {
     sim.queueMake("a", { item: "cookedPerch", all: false, at: { x: 2, y: 1 } });
     run(7);
     expect(items()).toEqual([["cookedPerch", 1]]);
-    expect(player().cookingXp).toBe(12);
+    expect(player().skills.cookingXp).toBe(12);
     expect(player().action).toBe("");
   });
 

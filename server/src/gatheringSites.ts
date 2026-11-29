@@ -1,4 +1,5 @@
 import {
+  flatPlayerOf,
   GATHERING,
   GATHERING_SKILLS,
   gatheringSource,
@@ -76,7 +77,7 @@ export class GatheringSites {
 
   siteRefusal({ skill, kind, synced }: GatheringSite, player: SyncedPlayer) {
     const left = synced[GATHERING[skill].leftField]!;
-    return gatherRefusal(skill, kind, left, player);
+    return gatherRefusal(skill, kind, left, flatPlayerOf(player));
   }
 
   /** A full site on `tile`, which blocks while it's there. */

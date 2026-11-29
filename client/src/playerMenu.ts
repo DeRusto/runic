@@ -22,7 +22,7 @@ export function playerMenuChoices(room: WorldConnection, id: string) {
     Follow: () => room.send(CHAT, `/follow ${username}`),
     Attack: refuse("Attack"),
     Examine: () =>
-      printChatLine(`${username}, combat level ${combatLevel(player)}`),
+      printChatLine(`${username}, combat level ${combatLevel(player.skills)}`),
     Message: () => {
       const input = document.getElementById("chat-input") as HTMLInputElement;
       // Setting the value fires no input event, so raise the limit here as bottomBar does.

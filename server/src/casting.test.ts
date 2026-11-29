@@ -1,4 +1,5 @@
 import {
+  flatPlayerOf,
   EMPTY_SLOT,
   INVENTORY_SLOTS,
   inSight,
@@ -249,7 +250,7 @@ describe("a cast", () => {
       critical: false,
     });
     expect(spider(s).health).toBe(600);
-    expect(me(s)).toMatchObject({
+    expect(flatPlayerOf(me(s))).toMatchObject({
       magicXp: 14,
       hitpointsXp: 4062,
       attackXp: 0,
@@ -263,7 +264,10 @@ describe("a cast", () => {
     const s = mage({});
     s.queueTarget("a", "0");
     run(s, 1);
-    expect(me(s)).toMatchObject({ magicXp: 2, hitpointsXp: 4050 });
+    expect(flatPlayerOf(me(s))).toMatchObject({
+      magicXp: 2,
+      hitpointsXp: 4050,
+    });
   });
 
   test("tops out at the Magic max plus the spell's bonus, and can crit", () => {
@@ -309,7 +313,11 @@ describe("a cast", () => {
     const events = run(s, 10);
     expect(castTicks(events)).toEqual([]);
     expect(held(s, "airRune")).toBe(9);
-    expect(me(s)).toMatchObject({ attackXp: 0, strengthXp: 0, action: "" });
+    expect(flatPlayerOf(me(s))).toMatchObject({
+      attackXp: 0,
+      strengthXp: 0,
+      action: "",
+    });
   });
 });
 

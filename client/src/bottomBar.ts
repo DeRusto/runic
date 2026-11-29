@@ -1,4 +1,5 @@
 import {
+  flatPlayerOf,
   burialXp,
   BURY_INTENT,
   CHAT,
@@ -132,7 +133,7 @@ export function showBottomBar(
       const refusal = lightRefusal(
         slot.dataset.item,
         lightTileOf(shown),
-        shown,
+        flatPlayerOf(shown),
       );
       if (refusal) printChatLine(refusal);
       else room.send(LIGHT_INTENT, i);
@@ -172,7 +173,7 @@ export function showBottomBar(
     addTip(slot, () => {
       const item = slot.dataset.item;
       if (!item || !shown) return "";
-      const tip = itemTip(item, shown);
+      const tip = itemTip(item, shown.skills);
       // The slot shows a short form, so the tip gives the exact count.
       const count = shown.inventoryCounts[i] ?? 0;
       if (item === COINS) tip.kind = `${count.toLocaleString("en")} coins`;
@@ -254,7 +255,7 @@ export function showBottomBar(
     const me = state.players.get(room.sessionId);
     if (!me) return;
     health.textContent = `Health ${me.health} / ${me.maxHealth}`;
-    prayer.textContent = `Prayer ${me.prayerPoints} / ${maxPrayerPoints(me.prayerXp)}`;
+    prayer.textContent = `Prayer ${me.prayerPoints} / ${maxPrayerPoints(me.skills.prayerXp)}`;
     // Pins aren't a pick's result, so they never wait for its clip.
     for (const { name, row } of skills)
       row.hidden = !me.pinnedSkills.includes(name);
@@ -272,7 +273,7 @@ export function showBottomBar(
       slots.forEach((slot, i) => {
         const item = me.inventory[i] ?? "";
         slot.dataset.item = item;
-        const refusal = gearRefusal(item, me);
+        const refusal = gearRefusal(item, me.skills);
         slot.dataset.locked = String(!!refusal);
         slot.ariaLabel = refusal
           ? `${itemName(item)}. ${refusal}`
@@ -289,7 +290,7 @@ export function showBottomBar(
           item === COINS ? shortCount(count) : count > 1 ? String(count) : "";
       });
       for (const skill of skills) {
-        const xp = me[skill.field];
+        const xp = me.skills[skill.field];
         const level = levelFor(xp);
         skill.text.textContent = `${skill.name} ${level}`;
         // Spec §8.

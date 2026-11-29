@@ -1,4 +1,5 @@
 import {
+  flatPlayerOf,
   BLOCKING_XP_PER_BLOCK,
   DEFENSE_XP_PER_ENEMY_SWING,
   MAX_XP,
@@ -42,24 +43,33 @@ beforeEach(() => {
 
 test("a new player starts Mastery at 0 experience", () => {
   startAt(BUSH_TILES);
-  expect(me().masteryXp).toBe(0);
+  expect(me().skills.masteryXp).toBe(0);
   expect(me().masteryHundredths).toBe(0);
 });
 
 test("a berry's 10 experience earns 0.7, and the fractions add up", () => {
   startAt(BUSH_TILES, { x: 4, y: 1 });
   pickBerry();
-  expect(me().herblawXp).toBe(10);
-  expect(me()).toMatchObject({ masteryXp: 0, masteryHundredths: 70 });
+  expect(me().skills.herblawXp).toBe(10);
+  expect(flatPlayerOf(me())).toMatchObject({
+    masteryXp: 0,
+    masteryHundredths: 70,
+  });
   pickBerry();
-  expect(me()).toMatchObject({ masteryXp: 1, masteryHundredths: 40 });
+  expect(flatPlayerOf(me())).toMatchObject({
+    masteryXp: 1,
+    masteryHundredths: 40,
+  });
 });
 
 test("experience lost to the cap earns nothing", () => {
   startAt(BUSH_TILES, { x: 4, y: 1, herblawXp: MAX_XP - 1 });
   pickBerry();
-  expect(me().herblawXp).toBe(MAX_XP);
-  expect(me()).toMatchObject({ masteryXp: 0, masteryHundredths: 7 });
+  expect(me().skills.herblawXp).toBe(MAX_XP);
+  expect(flatPlayerOf(me())).toMatchObject({
+    masteryXp: 0,
+    masteryHundredths: 7,
+  });
 });
 
 test("experience at the cap earns nothing, and Mastery's own can't pass it", () => {
@@ -70,21 +80,24 @@ test("experience at the cap earns nothing, and Mastery's own can't pass it", () 
     masteryXp: MAX_XP,
   });
   pickBerry();
-  expect(me().masteryXp).toBe(MAX_XP);
+  expect(me().skills.masteryXp).toBe(MAX_XP);
   expect(me().masteryHundredths).toBe(0);
 });
 
 test("one swing pays Attack, Strength and Hitpoints, and earns a share of each", () => {
   startAt(SPIDER_TILES);
-  const hitpointsBefore = me().hitpointsXp;
+  const hitpointsBefore = me().skills.hitpointsXp;
   // Hits, for the lowest damage.
   rolls = [0, 0];
   sim.queueTarget("a", "0");
   sim.tick();
-  expect(me()).toMatchObject({ attackXp: 3, strengthXp: 3 });
-  expect(me().hitpointsXp).toBe(hitpointsBefore + 6);
+  expect(flatPlayerOf(me())).toMatchObject({ attackXp: 3, strengthXp: 3 });
+  expect(me().skills.hitpointsXp).toBe(hitpointsBefore + 6);
   // 7% of 3, twice, and of 6.
-  expect(me()).toMatchObject({ masteryXp: 0, masteryHundredths: 84 });
+  expect(flatPlayerOf(me())).toMatchObject({
+    masteryXp: 0,
+    masteryHundredths: 84,
+  });
 });
 
 test("a block earns a share of Blocking and of Defense", () => {
@@ -93,10 +106,13 @@ test("a block earns a share of Blocking and of Defense", () => {
   rolls = [0.99, 0, 0, 0];
   sim.queueTarget("a", "0");
   ticks(5);
-  expect(me().blockingXp).toBe(BLOCKING_XP_PER_BLOCK);
-  expect(me().defenseXp).toBe(DEFENSE_XP_PER_ENEMY_SWING);
+  expect(me().skills.blockingXp).toBe(BLOCKING_XP_PER_BLOCK);
+  expect(me().skills.defenseXp).toBe(DEFENSE_XP_PER_ENEMY_SWING);
   // 7% of 46.
-  expect(me()).toMatchObject({ masteryXp: 3, masteryHundredths: 22 });
+  expect(flatPlayerOf(me())).toMatchObject({
+    masteryXp: 3,
+    masteryHundredths: 22,
+  });
 });
 
 test("Mastery and its fraction are saved and come back at login", () => {
@@ -107,7 +123,10 @@ test("Mastery and its fraction are saved and come back at login", () => {
   sim.removePlayer("a");
   sim.addPlayer("a", save);
   pickBerry();
-  expect(me()).toMatchObject({ masteryXp: 1, masteryHundredths: 40 });
+  expect(flatPlayerOf(me())).toMatchObject({
+    masteryXp: 1,
+    masteryHundredths: 40,
+  });
 });
 
 test("Mastery can be pinned", () => {
@@ -121,7 +140,7 @@ test("Ranged experience earns Mastery its 7%, as every combat skill does (Ranged
   const world = new World(SPIDER_TILES, () => 0.99);
   const player = new Player();
   world.earnXp(player, "rangedXp", 150);
-  expect(player).toMatchObject({
+  expect(flatPlayerOf(player)).toMatchObject({
     rangedXp: 150,
     masteryXp: 10,
     masteryHundredths: 50,
@@ -132,7 +151,7 @@ test("Magic experience earns Mastery its 7%, as every skill does (Magic spec §1
   const world = new World(SPIDER_TILES, () => 0.99);
   const player = new Player();
   world.earnXp(player, "magicXp", 150);
-  expect(player).toMatchObject({
+  expect(flatPlayerOf(player)).toMatchObject({
     magicXp: 150,
     masteryXp: 10,
     masteryHundredths: 50,

@@ -1,4 +1,5 @@
 import {
+  flatPlayerOf,
   EMPTY_SLOT,
   INVENTORY_SLOTS,
   parseRegion,
@@ -111,13 +112,13 @@ describe("choosing a Ranged stance", () => {
       held: ["copperSword"],
     });
     s.equip("a", 0);
-    expect(me(s)).toMatchObject({
+    expect(flatPlayerOf(me(s))).toMatchObject({
       weapon: "copperSword",
       rangedStance: "rapid",
       stance: "precise",
     });
     s.equip("a", 0);
-    expect(me(s)).toMatchObject({
+    expect(flatPlayerOf(me(s))).toMatchObject({
       weapon: "birchBow",
       rangedStance: "rapid",
       stance: "precise",
@@ -134,7 +135,7 @@ describe("Steady", () => {
   test("all of a shot's experience goes to Ranged, with a bow and with knives", () => {
     for (const s of [archer({}, 0, 0, MISS), thrower({}, 0, 0, MISS)]) {
       shotTicks(attack(s), 1);
-      expect(me(s)).toMatchObject({
+      expect(flatPlayerOf(me(s))).toMatchObject({
         rangedXp: 12,
         defenseXp: 0,
         hitpointsXp: 4062,
@@ -160,7 +161,7 @@ describe("Rapid", () => {
       thrower({ rangedStance: "rapid" }, 0, 0, MISS),
     ]) {
       shotTicks(attack(s), 1);
-      expect(me(s)).toMatchObject({ rangedXp: 12, defenseXp: 0 });
+      expect(flatPlayerOf(me(s))).toMatchObject({ rangedXp: 12, defenseXp: 0 });
     }
   });
 });
@@ -203,7 +204,7 @@ describe("Longrange", () => {
       thrower({ rangedStance: "longrange" }, 0, 0, MISS),
     ]) {
       shotTicks(attack(s), 1);
-      expect(me(s)).toMatchObject({
+      expect(flatPlayerOf(me(s))).toMatchObject({
         rangedXp: 6,
         defenseXp: 6,
         hitpointsXp: 4062,
@@ -212,7 +213,7 @@ describe("Longrange", () => {
     // 105 plus 100 is 205 damage, for 12.3, rounded to 12; a 215 hit gives 12.9, rounded to 13.
     const odd = archer({ rangedStance: "longrange" }, 0, 0.13, MISS);
     shotTicks(attack(odd), 1);
-    expect(me(odd)).toMatchObject({
+    expect(flatPlayerOf(me(odd))).toMatchObject({
       rangedXp: 7,
       defenseXp: 6,
       hitpointsXp: 4063,
@@ -225,10 +226,10 @@ describe("changing mid-fight", () => {
     // The first shot misses the Ox, which never fights back; the second lands for 200.
     const s = archer({ rows: OX }, MISS, 0, 0, MISS);
     shotTicks(attack(s), 1);
-    expect(me(s)).toMatchObject({ rangedXp: 0, defenseXp: 0 });
+    expect(flatPlayerOf(me(s))).toMatchObject({ rangedXp: 0, defenseXp: 0 });
     s.setStance("a", "longrange");
     expect(shotTicks(s, 8)).toEqual([9]);
-    expect(me(s)).toMatchObject({ rangedXp: 6, defenseXp: 6 });
+    expect(flatPlayerOf(me(s))).toMatchObject({ rangedXp: 6, defenseXp: 6 });
   });
 
   test("Rapid never shortens the wait already running: the next shot comes when it ends, and the shorter interval from the one after", () => {
@@ -242,7 +243,7 @@ describe("changing mid-fight", () => {
     const s = archer({ rows: KNIFE_REACH, held: ["copperThrowingKnife"] });
     expect(shotTicks(attack(s), 2)).toEqual([1]);
     s.equip("a", 0);
-    expect(me(s).weapon).toBe("copperThrowingKnife");
+    expect(me(s).equipment.weapon).toBe("copperThrowingKnife");
     expect(shotTicks(s, 13)).toEqual([9, 15]);
   });
 
@@ -250,7 +251,7 @@ describe("changing mid-fight", () => {
     const s = thrower({ held: ["birchBow"] });
     expect(shotTicks(attack(s), 2)).toEqual([1]);
     s.equip("a", 0);
-    expect(me(s).weapon).toBe("birchBow");
+    expect(me(s).equipment.weapon).toBe("birchBow");
     expect(shotTicks(s, 13)).toEqual([7, 15]);
   });
 

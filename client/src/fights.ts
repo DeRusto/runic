@@ -103,7 +103,7 @@ export function showFights(room: WorldConnection) {
         const from = room.state.players.get(event.player);
         // The patch came just before this message, so state.tick is this swing's tick for every viewer.
         const { clip, contactMs } = swingFor(
-          event.weapon ?? from?.weapon ?? "",
+          event.weapon ?? from?.equipment.weapon ?? "",
           event.player,
           room.state.tick,
         );
@@ -219,7 +219,7 @@ export function showFights(room: WorldConnection) {
         const player = room.state.players.get(event.player);
         if (!figure || !player) continue;
         if (event.success && event.player === room.sessionId) holdResult();
-        const interval = pickIntervalTicks(levelFor(player[xpField]));
+        const interval = pickIntervalTicks(levelFor(player.skills[xpField]));
         const clipMs = figure.onceWithin(clip, interval * TICK_MS);
         setTimeout(() => {
           // The line names every find, including any that went to the ground.

@@ -65,11 +65,13 @@ export function showPlayers(
       const target = player?.target;
       figure.fightTile = target ? room.state.enemies.get(target) : undefined;
       // The worn look is the common form's, improved or not (spec §2).
-      figure.weapon = itemParts(player?.weapon ?? "").base;
-      figure.shield = itemParts(player?.shield ?? "").base;
-      figure.clothes = [player?.body, player?.legs, player?.feet].map(
-        (item) => itemParts(item ?? "").base,
-      );
+      figure.weapon = itemParts(player?.equipment.weapon ?? "").base;
+      figure.shield = itemParts(player?.equipment.shield ?? "").base;
+      figure.clothes = [
+        player?.equipment.body,
+        player?.equipment.legs,
+        player?.equipment.feet,
+      ].map((item) => itemParts(item ?? "").base);
       const action = player?.action;
       if (player) figure.setLook?.(player.knightColor, player.skinTone);
       figure.action = action ?? "";
@@ -78,7 +80,7 @@ export function showPlayers(
       figure.update(
         now,
         action === "crossing" && tile
-          ? crossingShown(tile, player, player.agilityXp)
+          ? crossingShown(tile, player, player.skills.agilityXp)
           : undefined,
       );
       hitBoxes

@@ -73,7 +73,7 @@ test("a success gives one ore and its experience, uses the vein and ends the act
       event: { type: "mine", player: "a", success: true, count: 1, finds: [] },
     },
   ]);
-  expect(player().miningXp).toBe(6);
+  expect(player().skills.miningXp).toBe(6);
   expect(player().inventory[0]).toBe("copperOre");
   expect(player().inventoryCounts[0]).toBe(1);
   expect(minesLeft(COPPER)).toBe(2);
@@ -95,7 +95,7 @@ test("a double gives two ore for one success's experience, and uses one hold", (
       },
     },
   ]);
-  expect(player().miningXp).toBe(6);
+  expect(player().skills.miningXp).toBe(6);
   expect(player().inventory[0]).toBe("copperOre");
   expect(player().inventoryCounts[0]).toBe(2);
   expect(player().inventory[1]).toBe("tin");
@@ -310,7 +310,7 @@ test("an essence rock gives essence as its own item: strange material until the 
     "strangeMaterial",
     1,
   ]);
-  expect(miner.miningXp).toBe(xpForLevel(25) + 20);
+  expect(miner.skills.miningXp).toBe(xpForLevel(25) + 20);
   miner.identifiesEssence = true;
   mineRock();
   expect([miner.inventory[0], miner.inventoryCounts[0]]).toEqual([
@@ -394,7 +394,7 @@ test("a failure gives nothing, keeps the vein, and tries again every 8 ticks", (
     ARRIVAL_TICK + 8,
     ARRIVAL_TICK + 16,
   ]);
-  expect(player().miningXp).toBe(0);
+  expect(player().skills.miningXp).toBe(0);
   expect(player().inventory[0]).toBe("");
   expect(minesLeft(COPPER)).toBe(3);
 });
@@ -416,7 +416,7 @@ test("the chance follows the Mining level above the tier's gate", () => {
   sim.queueGather("c", "mining", IRON);
   attempts(1);
   expect(player("c").inventory[0]).toBe("ironOre"); // 52% one level up.
-  expect(player("c").miningXp).toBe(xpForLevel(11) + 18);
+  expect(player("c").skills.miningXp).toBe(xpForLevel(11) + 18);
 });
 
 test("clicking again can't beat the attempt interval", () => {

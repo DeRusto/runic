@@ -34,7 +34,10 @@ const room = {
   send,
   state: {
     players: new Map([
-      ["ada", { username: "Ada", hitpointsXp: STARTING_HITPOINTS_XP }],
+      [
+        "ada",
+        { username: "Ada", skills: { hitpointsXp: STARTING_HITPOINTS_XP } },
+      ],
     ]),
   },
 } as unknown as WorldConnection;

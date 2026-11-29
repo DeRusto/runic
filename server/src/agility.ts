@@ -1,4 +1,5 @@
 import {
+  flatPlayerOf,
   COURSE_LAP_XP,
   COURSE_ORDER,
   crossingFrom,
@@ -63,7 +64,7 @@ export class Agility {
   /** A click on an obstacle, straight off the network, unless the client should already have refused it. */
   crossIntent(id: string, obstacle: unknown): QueuedAction | undefined {
     if (!isObstacleKind(obstacle) || !this.ends.has(obstacle)) return;
-    if (crossRefusal(obstacle, this.world.player(id))) return;
+    if (crossRefusal(obstacle, flatPlayerOf(this.world.player(id)))) return;
     return { kind: "approachingObstacle", obstacle };
   }
 
@@ -126,7 +127,7 @@ export class Agility {
       return;
     }
     // A rope dropped on the way, say: the client's check came too early.
-    const refusal = crossRefusal(obstacle, player);
+    const refusal = crossRefusal(obstacle, flatPlayerOf(player));
     if (refusal) {
       this.world.clearAction(id);
       this.world.tell(id, refusal);
@@ -159,7 +160,7 @@ export class Agility {
     if (
       shortcut &&
       this.world.random() * 100 <
-        shortcutFailPercent(obstacle, player.agilityXp)
+        shortcutFailPercent(obstacle, player.skills.agilityXp)
     ) {
       // Never fatal (#234): the hit stops at 1 health.
       const damage = Math.max(0, Math.min(shortcut.failHit, player.health - 1));

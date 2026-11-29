@@ -225,7 +225,7 @@ describe("the playerSwing event", () => {
       onMessage,
       state: {
         tick,
-        players: new Map([["a", { weapon, x: 1, y: 1 }]]),
+        players: new Map([["a", { equipment: { weapon }, x: 1, y: 1 }]]),
         enemies: new Map([["0", { kind: "spider", x: 7, y: 1 }]]),
       },
     } as unknown as WorldConnection);
@@ -276,7 +276,7 @@ describe("the playerSwing event", () => {
       onMessage,
       state: {
         tick: 408,
-        players: new Map([["a", { weapon: "birchStaff" }]]),
+        players: new Map([["a", { equipment: { weapon: "birchStaff" } }]]),
         enemies: new Map([["0", { kind: "spider" }]]),
       },
     } as unknown as WorldConnection);
@@ -367,7 +367,7 @@ describe("an enemy's swing", () => {
       onMessage,
       state: {
         tick,
-        players: new Map([["a", { weapon: "", x: 1, y: 1 }]]),
+        players: new Map([["a", { equipment: { weapon: "" }, x: 1, y: 1 }]]),
         enemies: new Map([["0", { kind }]]),
       },
     } as unknown as WorldConnection);
@@ -600,7 +600,7 @@ describe("a block during the player's own swing", () => {
       onMessage,
       state: {
         tick: 408,
-        players: new Map([["a", { weapon: "", x: 1, y: 1 }]]),
+        players: new Map([["a", { equipment: { weapon: "" }, x: 1, y: 1 }]]),
         enemies: new Map([["0", { kind: "spider" }]]),
       },
     } as unknown as WorldConnection);
@@ -670,7 +670,9 @@ describe("the mine event", () => {
       onReconnect: vi.fn(),
       onMessage,
       sessionId,
-      state: { players: new Map([["a", { miningXp, herblawXp: 0 }]]) },
+      state: {
+        players: new Map([["a", { skills: { miningXp, herblawXp: 0 } }]]),
+      },
     } as unknown as WorldConnection);
     onMessage.mock.calls[0]![1]([event]);
   };

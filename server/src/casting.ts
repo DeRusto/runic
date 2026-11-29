@@ -16,7 +16,7 @@ export function pickSpell(world: World, id: string, spell: unknown) {
   if (world.isCrossing(id)) return;
   const player = world.state.players.get(id);
   if (!player || !isCombatSpell(spell)) return;
-  if (spellPickRefusal(player, spell)) return;
+  if (spellPickRefusal(player.skills, spell)) return;
   player.combatSpell = spell;
 }
 

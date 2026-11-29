@@ -1,4 +1,5 @@
 import {
+  flatPlayerOf,
   GATHERING_SKILLS,
   type Deal,
   type GatheringSkill,
@@ -125,7 +126,7 @@ export class Simulation {
   addPlayer(id: string, saved?: PlayerSave, username = "") {
     const login = loginSave(this.world.tiles, this.sites, saved);
     const player = playerFromSave(login, username);
-    Object.assign(player, this.agility.strandedExit(player));
+    Object.assign(player, this.agility.strandedExit(flatPlayerOf(player)));
     this.state.players.set(id, player);
     this.world.unsyncedPlayers.set(id, {
       path: [],

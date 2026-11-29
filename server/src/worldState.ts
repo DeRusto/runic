@@ -1,6 +1,9 @@
 import { schema, t } from "@colyseus/schema";
 import {
+  GEAR_SLOTS,
+  gearCountField,
   SKILLS,
+  STACKING_GEAR_SLOTS,
   STARTING_KNIGHT_COLOR,
   STARTING_SKIN_TONE,
   STARTING_RANGED_STANCE,
@@ -16,17 +19,40 @@ import { Enemy } from "./enemies.ts";
 import { GroundItem } from "./groundItems.ts";
 
 const xpField = () => t.uint32().default(0);
-/** One synced experience field per skill, so a new row in `SKILLS` needs no edit here. */
-const XP_FIELDS = Object.fromEntries(
-  SKILLS.map(([, field]) => [field, xpField()]),
-) as Record<(typeof SKILLS)[number][1], ReturnType<typeof xpField>>;
+const gearField = () => t.string().default("");
+const countField = () => t.uint8().default(0);
+
+/** A player's experience in every skill, one synced field per row in `SKILLS`, so a new skill needs no edit here. Its own schema because Colyseus caps a schema at 64 synced fields (#349). */
+export const Skills = schema(
+  Object.fromEntries(SKILLS.map(([, field]) => [field, xpField()])) as Record<
+    (typeof SKILLS)[number][1],
+    ReturnType<typeof xpField>
+  >,
+  "Skills",
+);
+
+/** A player's worn gear: the item id in each gear slot, or "", and how many each stacking slot holds, 0 when empty: 1 for a sword or bow, a stack for throwing knives or arrows (Ranged spec §2). One synced field per slot in `GEAR_SLOTS`, in a schema of its own for the same cap as `Skills` (#349). */
+export const Equipment = schema(
+  {
+    ...(Object.fromEntries(
+      GEAR_SLOTS.map((slot) => [slot, gearField()]),
+    ) as Record<(typeof GEAR_SLOTS)[number], ReturnType<typeof gearField>>),
+    ...(Object.fromEntries(
+      STACKING_GEAR_SLOTS.map((slot) => [gearCountField(slot), countField()]),
+    ) as Record<
+      ReturnType<typeof gearCountField>,
+      ReturnType<typeof countField>
+    >),
+  },
+  "Equipment",
+);
 
 export const Player = schema(
   {
     username: t.string(),
     x: t.uint8(),
     y: t.uint8(),
-    ...XP_FIELDS,
+    skills: t.ref(Skills),
     /** The fraction of a point of Mastery not yet earned, so small gains add up. */
     masteryHundredths: t.uint8().default(0),
     /** Each started quest's id, in the order they were started (#231). */
@@ -64,23 +90,7 @@ export const Player = schema(
     bank: t.array("string").view(),
     /** Parallel to `bank`, and uncapped. */
     bankCounts: t.array("uint32").view(),
-    /** The item id worn in each gear slot, or "". */
-    weapon: t.string().default(""),
-    shield: t.string().default(""),
-    head: t.string().default(""),
-    body: t.string().default(""),
-    legs: t.string().default(""),
-    hands: t.string().default(""),
-    feet: t.string().default(""),
-    cape: t.string().default(""),
-    neck: t.string().default(""),
-    ring: t.string().default(""),
-    /** The arrows worn in the ammo slot, or "" (Ranged spec §2). */
-    ammo: t.string().default(""),
-    /** How many the weapon slot holds, 0 when empty: 1 for a sword or bow, a stack for throwing knives (Ranged spec §2). */
-    weaponCount: t.uint8().default(0),
-    /** How many arrows the ammo slot holds, 0 when empty (Ranged spec §2). */
-    ammoCount: t.uint8().default(0),
+    equipment: t.ref(Equipment),
     /** The id of the enemy this player is after, or "". */
     target: t.string().default(""),
     action: t.string<PlayerAction>().default(""),

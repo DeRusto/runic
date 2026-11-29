@@ -1,9 +1,12 @@
 import {
+  gearCountField,
+  STACKING_GEAR_SLOTS,
   GEAR_SLOTS,
   APPEARANCE_INTENT,
   CAST_INTENT,
   PIN_INTENT,
   PRAYER_INTENT,
+  SKILLS,
   SPELL_INTENT,
   STANCE_INTENT,
   TAKE_OFF_INTENT,
@@ -64,33 +67,60 @@ vi.stubGlobal("document", fakeDocument);
 const press = (key: string, more: object = {}) =>
   fakeDocument.onkeydown!({ key, target: {}, ...more });
 
-const me = (pinnedSkills: string[], xp: Partial<SyncedPlayer> = {}) =>
-  ({
-    attackXp: 0,
-    strengthXp: 0,
-    defenseXp: 0,
-    rangedXp: 0,
-    magicXp: 0,
-    herblawXp: 0,
-    hitpointsXp: 4050,
-    miningXp: 0,
-    smithingXp: 0,
-    woodcuttingXp: 0,
-    fishingXp: 0,
-    cookingXp: 0,
-    firemakingXp: 0,
-    craftingXp: 0,
-    fletchingXp: 0,
-    runecraftingXp: 0,
-    leatherworkingXp: 0,
-    jewelsmithingXp: 0,
-    thievingXp: 0,
-    agilityXp: 0,
-    blockingXp: 0,
-    masteryXp: 0,
-    pinnedSkills,
-    ...xp,
-  }) as unknown as SyncedPlayer;
+/** A fresh player's fields, flat as a save holds them. */
+const fieldsOf = (pinnedSkills: string[], xp: object = {}) => ({
+  attackXp: 0,
+  strengthXp: 0,
+  defenseXp: 0,
+  rangedXp: 0,
+  magicXp: 0,
+  herblawXp: 0,
+  hitpointsXp: 4050,
+  miningXp: 0,
+  smithingXp: 0,
+  woodcuttingXp: 0,
+  fishingXp: 0,
+  cookingXp: 0,
+  firemakingXp: 0,
+  craftingXp: 0,
+  fletchingXp: 0,
+  runecraftingXp: 0,
+  leatherworkingXp: 0,
+  jewelsmithingXp: 0,
+  thievingXp: 0,
+  agilityXp: 0,
+  blockingXp: 0,
+  masteryXp: 0,
+  pinnedSkills,
+  ...xp,
+});
+
+const SKILL_FIELDS = new Set<string>(SKILLS.map(([, field]) => field));
+const EQUIPMENT_FIELDS = new Set<string>([
+  ...GEAR_SLOTS,
+  ...STACKING_GEAR_SLOTS.map(gearCountField),
+]);
+
+/** A fake synced player from flat fields, nested as the real one is: experience in its skills, worn gear in its equipment. */
+const synced = (fields: object) => {
+  const entries = Object.entries(fields);
+  const heldBy = (child: Set<string> | undefined) =>
+    Object.fromEntries(
+      entries.filter(([field]) =>
+        child
+          ? child.has(field)
+          : !SKILL_FIELDS.has(field) && !EQUIPMENT_FIELDS.has(field),
+      ),
+    );
+  return {
+    ...heldBy(undefined),
+    skills: heldBy(SKILL_FIELDS),
+    equipment: heldBy(EQUIPMENT_FIELDS),
+  } as unknown as SyncedPlayer;
+};
+
+const me = (pinnedSkills: string[], xp: object = {}) =>
+  synced(fieldsOf(pinnedSkills, xp));
 
 const TODAY = [
   "Attack",
@@ -136,7 +166,7 @@ beforeEach(() => {
 
 describe("the Gear tab", () => {
   const wearing = (weapon: string, shield = "", more = {}) =>
-    sheet.drawGear({ weapon, shield, ...more } as unknown as SyncedPlayer);
+    sheet.drawGear(synced({ weapon, shield, ...more }));
   const box = (gearSlot = "weapon") =>
     el("gear-slots").children.find(
       (child: any) => child.style.gridArea === gearSlot,
@@ -303,12 +333,9 @@ describe("the Gear tab", () => {
 
 describe("the Gear tab's stats", () => {
   const stats = (fields: object) => {
-    sheet.drawStats({
-      ...me([]),
-      health: 1000,
-      maxHealth: 1000,
-      ...fields,
-    } as unknown as SyncedPlayer);
+    sheet.drawStats(
+      synced({ ...fieldsOf([]), health: 1000, maxHealth: 1000, ...fields }),
+    );
     return el("gear-stats").children.map((row: any) => row.textContent);
   };
 
@@ -491,8 +518,7 @@ describe("the Appearance tab", () => {
 
 describe("the stance", () => {
   const buttons = () => el("stance").children;
-  const drawn = (stance: string) =>
-    sheet.drawStance({ stance } as unknown as SyncedPlayer);
+  const drawn = (stance: string) => sheet.drawStance(synced({ stance }));
 
   test("offers Balanced, Precise and Forceful, each saying what it trains", () => {
     drawn("balanced");
@@ -536,12 +562,7 @@ describe("the stance", () => {
     weapon: string,
     stance = "balanced",
     rangedStance = "steady",
-  ) =>
-    sheet.drawStance({
-      weapon,
-      stance,
-      rangedStance,
-    } as unknown as SyncedPlayer);
+  ) => sheet.drawStance(synced({ weapon, stance, rangedStance }));
   const names = () => buttons().map((button: any) => button.textContent);
   const pressed = () =>
     buttons().map((button: any) => button.attributes["aria-pressed"]);
@@ -786,11 +807,9 @@ describe("the Skills tab", () => {
 describe("the Spellbook tab", () => {
   const spells = () => el("spellbook").children;
   const drawn = (fields: object = {}) =>
-    sheet.drawSpellbook({
-      ...me([]),
-      combatSpell: "",
-      ...fields,
-    } as unknown as SyncedPlayer);
+    sheet.drawSpellbook(
+      synced({ ...fieldsOf([]), combatSpell: "", ...fields }),
+    );
   const labels = () =>
     spells().map((spell: any) => spell.attributes["aria-label"]);
 
@@ -869,16 +888,18 @@ describe("the Spellbook tab's utility spells", () => {
   const RUNES = ["airRune", "furyRune", "fireRune", "focusRune", "earthRune"];
   /** A player at Magic `level` with ten of every rune, then three of `more` in slot 5 and an empty slot. */
   const drawn = (level: number, more = "oakLog", fields: object = {}) =>
-    sheet.drawSpellbook({
-      ...me([]),
-      combatSpell: "",
-      magicXp: xpForLevel(level),
-      inventory: [...RUNES, more, ""],
-      inventoryCounts: [10, 10, 10, 10, 10, 3, 0],
-      quests: [],
-      questStages: [],
-      ...fields,
-    } as unknown as SyncedPlayer);
+    sheet.drawSpellbook(
+      synced({
+        ...fieldsOf([]),
+        combatSpell: "",
+        magicXp: xpForLevel(level),
+        inventory: [...RUNES, more, ""],
+        inventoryCounts: [10, 10, 10, 10, 10, 3, 0],
+        quests: [],
+        questStages: [],
+        ...fields,
+      }),
+    );
   const labels = () =>
     spells().map((spell: any) => spell.attributes["aria-label"]);
 
@@ -965,13 +986,15 @@ describe("the Spellbook tab's utility spells", () => {
 describe("the Prayer tab", () => {
   const prayers = () => el("prayers").children;
   const drawn = (fields: object = {}) =>
-    sheet.drawPrayers({
-      ...me([]),
-      prayerXp: 0,
-      prayerPoints: 10,
-      prayers: [],
-      ...fields,
-    } as unknown as SyncedPlayer);
+    sheet.drawPrayers(
+      synced({
+        ...fieldsOf([]),
+        prayerXp: 0,
+        prayerPoints: 10,
+        prayers: [],
+        ...fields,
+      }),
+    );
   const labels = () =>
     prayers().map((prayer: any) => prayer.attributes["aria-label"]);
 

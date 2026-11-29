@@ -1,4 +1,5 @@
 import {
+  flatPlayerOf,
   AUGMENTATIONS,
   levelRefusal,
   MAKE_INTENT,
@@ -155,7 +156,8 @@ export function showSmithingPanel(room: WorldConnection) {
     .getElementById("smithing-rows")!
     .replaceChildren(...sections.map(({ element }) => element));
 
-  const draw = (me: SyncedPlayer) => {
+  const draw = (player: SyncedPlayer) => {
+    const me = flatPlayerOf(player);
     for (const entry of rows) {
       const { item, row, cost, short, buttons } = entry;
       const refusal = makeRefusal(item, me);
@@ -182,7 +184,7 @@ export function showSmithingPanel(room: WorldConnection) {
     // Folding starts over at each opening: the tiers the player has reached open, the rest fold.
     for (const s of sections) {
       s.element.hidden = !s.places.includes(station);
-      s.element.open = !levelRefusal(s.first, me);
+      s.element.open = !levelRefusal(s.first, me.skills);
     }
     draw(me);
     panel.hidden = false;

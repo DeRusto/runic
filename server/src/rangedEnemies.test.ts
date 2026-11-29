@@ -1,4 +1,4 @@
-import { parseRegion, type WorldEvent } from "@runic/shared";
+import { flatPlayerOf, parseRegion, type WorldEvent } from "@runic/shared";
 import { expect, test } from "vitest";
 import { newSave } from "./playerSave.ts";
 import type { PlayerSave } from "./saves.ts";
@@ -76,7 +76,7 @@ test("a provoked Mage can shoot across water even with no walking route", () => 
   sim.queueTarget("a", "0");
   expect(run(sim, 5).map(({ tick }) => tick)).toEqual([5]);
   expect(enemy.x).toBe(3);
-  expect(player.defenseXp).toBe(6);
+  expect(player.skills.defenseXp).toBe(6);
 });
 
 test("a Mage stops chasing when its target walks past its leash", () => {
@@ -121,7 +121,7 @@ test.each([
       () => 0,
     );
     expect(run(sim, 5)).toMatchObject([{ damage, blocked }]);
-    expect(player).toMatchObject({
+    expect(flatPlayerOf(player)).toMatchObject({
       health: health - damage,
       defenseXp,
       blockingXp,

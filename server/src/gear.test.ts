@@ -1,4 +1,5 @@
 import {
+  flatPlayerOf,
   EMPTY_SLOT,
   INVENTORY_SLOTS,
   MAX_XP,
@@ -59,7 +60,7 @@ describe("equipping", () => {
   test("moves gear from the inventory to its gear slot, freeing the slot", () => {
     start({ held: ["berry", "copperSword"], inventoryCounts: [3, 1] });
     sim.equip("a", 1);
-    expect(me().weapon).toBe("copperSword");
+    expect(me().equipment.weapon).toBe("copperSword");
     expect(me().inventory[1]).toBe(EMPTY_SLOT);
     expect(me().inventoryCounts[1]).toBe(0);
   });
@@ -71,7 +72,7 @@ describe("equipping", () => {
       weapon: "copperSword",
     });
     sim.equip("a", 4);
-    expect(me().weapon).toBe("ironSword");
+    expect(me().equipment.weapon).toBe("ironSword");
     expect(me().inventory[4]).toBe("copperSword");
     expect(me().inventoryCounts[4]).toBe(1);
     expect(told()).toEqual([]);
@@ -80,7 +81,7 @@ describe("equipping", () => {
   test("gear above the player's level is refused with a line", () => {
     start({ held: ["ironSword"], attackXp: LEVEL_10_XP - 1 });
     sim.equip("a", 0);
-    expect(me().weapon).toBe("");
+    expect(me().equipment.weapon).toBe("");
     expect(me().inventory[0]).toBe("ironSword");
     expect(sim.events).toEqual([
       { type: "told", player: "a", line: "You need Attack 10 to equip this." },
@@ -90,7 +91,7 @@ describe("equipping", () => {
   test("gear at the player's level is allowed", () => {
     start({ held: ["emberiteSword"], attackXp: LEVEL_20_XP });
     sim.equip("a", 0);
-    expect(me().weapon).toBe("emberiteSword");
+    expect(me().equipment.weapon).toBe("emberiteSword");
   });
 
   test("a drop waiting on that slot doesn't drop the sword traded into it", () => {
@@ -114,7 +115,7 @@ describe("taking off", () => {
       weapon: "copperSword",
     });
     sim.takeOff("a", "weapon");
-    expect(me().weapon).toBe("");
+    expect(me().equipment.weapon).toBe("");
     expect(me().inventory[1]).toBe("copperSword");
     expect(me().inventoryCounts[1]).toBe(1);
   });
@@ -125,7 +126,7 @@ describe("taking off", () => {
       weapon: "copperSword",
     });
     sim.takeOff("a", "weapon");
-    expect(me().weapon).toBe("copperSword");
+    expect(me().equipment.weapon).toBe("copperSword");
     expect(told()).toEqual(["You have no empty slot to take that off into."]);
   });
 
@@ -167,8 +168,8 @@ describe("mid-fight", () => {
 describe("what lasts", () => {
   test("gear is saved and loaded", () => {
     start({ weapon: "copperSword", shield: "copperShield" });
-    expect(me().weapon).toBe("copperSword");
-    expect(me().shield).toBe("copperShield");
+    expect(me().equipment.weapon).toBe("copperSword");
+    expect(me().equipment.shield).toBe("copperShield");
     expect(sim.saveOf("a")).toMatchObject({
       weapon: "copperSword",
       shield: "copperShield",
@@ -177,12 +178,12 @@ describe("what lasts", () => {
 
   test("a new player and a save from before gear wear nothing", () => {
     sim.addPlayer("b");
-    expect(sim.state.players.get("b")).toMatchObject({
+    expect(flatPlayerOf(sim.state.players.get("b")!)).toMatchObject({
       weapon: "",
       shield: "",
     });
     expect(sim.saveOf("b")).toMatchObject({ weapon: "", shield: "" });
-    expect(me().weapon).toBe("");
+    expect(me().equipment.weapon).toBe("");
   });
 
   test("worn gear can't be dropped, as no slot holds it", () => {
@@ -191,7 +192,7 @@ describe("what lasts", () => {
       sim.queueDrop("a", slot, 20);
       sim.tick();
     }
-    expect(me().weapon).toBe("copperSword");
+    expect(me().equipment.weapon).toBe("copperSword");
   });
 });
 
@@ -229,7 +230,7 @@ describe("damage on a hit is (100 + bonus)..(200 + 100 per 20 Strength levels + 
         const damage = swing((i + 0.5) / 1000, { weapon, strengthXp });
         return {
           damage,
-          xp: me().attackXp + me().strengthXp - strengthXp,
+          xp: me().skills.attackXp + me().skills.strengthXp - strengthXp,
         };
       });
       const mean = (of: (one: (typeof swung)[number]) => number) =>
@@ -265,7 +266,7 @@ describe("damage on a hit is (100 + bonus)..(200 + 100 per 20 Strength levels + 
     sim.queueTarget("a", "0");
     sim.tick();
     expect(swings()).toEqual([100]);
-    expect(me()).toMatchObject({ attackXp: 3, strengthXp: 3 });
+    expect(flatPlayerOf(me())).toMatchObject({ attackXp: 3, strengthXp: 3 });
   });
 });
 
@@ -273,13 +274,13 @@ describe("shields", () => {
   test("equip, swap and take off as swords do, freeing and filling slots", () => {
     start({ held: ["copperShield", "ironShield"], defenseXp: LEVEL_10_XP });
     sim.equip("a", 0);
-    expect(me().shield).toBe("copperShield");
+    expect(me().equipment.shield).toBe("copperShield");
     expect(me().inventory[0]).toBe(EMPTY_SLOT);
     sim.equip("a", 1);
-    expect(me().shield).toBe("ironShield");
+    expect(me().equipment.shield).toBe("ironShield");
     expect(me().inventory[1]).toBe("copperShield");
     sim.takeOff("a", "shield");
-    expect(me().shield).toBe("");
+    expect(me().equipment.shield).toBe("");
     expect(me().inventory[0]).toBe("ironShield");
     expect(told()).toEqual([]);
   });
@@ -291,14 +292,14 @@ describe("shields", () => {
       blockingXp: LEVEL_20_XP,
     });
     sim.equip("a", 0);
-    expect(me().shield).toBe("");
+    expect(me().equipment.shield).toBe("");
     expect(told()).toEqual(["You need Defense 10 to equip this."]);
   });
 
   test("a level 1 Blocking player can wear the top tier", () => {
     start({ held: ["emberiteShield"], defenseXp: LEVEL_20_XP });
     sim.equip("a", 0);
-    expect(me().shield).toBe("emberiteShield");
+    expect(me().equipment.shield).toBe("emberiteShield");
   });
 });
 
@@ -320,24 +321,24 @@ describe("blocking", () => {
     const swing = blockRolled(0, { shield: "copperShield" });
     expect(swing).toMatchObject({ damage: 0, blocked: true });
     expect(me().health).toBe(1000);
-    expect(me().blockingXp).toBe(40);
-    expect(me().defenseXp).toBe(6);
+    expect(me().skills.blockingXp).toBe(40);
+    expect(me().skills.defenseXp).toBe(6);
   });
 
   test("a hit that isn't blocked lands as usual and trains no Blocking", () => {
     const swing = blockRolled(0.1, { shield: "copperShield" });
     expect(swing).toMatchObject({ damage: 100, blocked: false });
     expect(me().health).toBe(900);
-    expect(me().blockingXp).toBe(0);
-    expect(me().defenseXp).toBe(10);
+    expect(me().skills.blockingXp).toBe(0);
+    expect(me().skills.defenseXp).toBe(10);
   });
 
   test("a miss stays a miss, with no block roll or Blocking experience", () => {
     const swing = spiderSwing({ shield: "copperShield" }, MISS, 0);
     expect(swing).toMatchObject({ damage: 0, blocked: false });
     expect(rolls).toEqual([0]);
-    expect(me().blockingXp).toBe(0);
-    expect(me().defenseXp).toBe(6);
+    expect(me().skills.blockingXp).toBe(0);
+    expect(me().skills.defenseXp).toBe(6);
   });
 
   test("with no shield there is no block roll", () => {
@@ -369,7 +370,7 @@ describe("blocking", () => {
     blockRolled(0, { shield: "copperShield" });
     expect(sim.saveOf("a")).toMatchObject({ blockingXp: 40 });
     start({ blockingXp: 40 });
-    expect(me().blockingXp).toBe(40);
+    expect(me().skills.blockingXp).toBe(40);
   });
 });
 
@@ -414,13 +415,13 @@ describe("armour", () => {
       held: ["copperHelmet", "copperChestplate", "copperLeggings"],
     });
     for (const slot of [0, 1, 2]) sim.equip("a", slot);
-    expect([me().head, me().body, me().legs]).toEqual([
-      "copperHelmet",
-      "copperChestplate",
-      "copperLeggings",
-    ]);
+    expect([
+      me().equipment.head,
+      me().equipment.body,
+      me().equipment.legs,
+    ]).toEqual(["copperHelmet", "copperChestplate", "copperLeggings"]);
     sim.takeOff("a", "body");
-    expect(me().body).toBe("");
+    expect(me().equipment.body).toBe("");
     expect(me().inventory[0]).toBe("copperChestplate");
   });
 
@@ -483,9 +484,9 @@ describe("armour", () => {
 
   test("armour on or off gives the same Defense experience for the same hit", () => {
     skeletonSwing({}, HIT, HIT_300);
-    const bare = me().defenseXp;
+    const bare = me().skills.defenseXp;
     skeletonSwing(FULL_EMBERITE, HIT, HIT_300);
-    expect(me().defenseXp).toBe(bare);
+    expect(me().skills.defenseXp).toBe(bare);
     // 6 for the swing, and 4 per 100 of the 300 hit.
     expect(bare).toBe(18);
   });
@@ -494,7 +495,7 @@ describe("armour", () => {
     start(FULL_EMBERITE);
     expect(sim.saveOf("a")).toMatchObject(FULL_EMBERITE);
     start(FULL_EMBERITE);
-    expect(me()).toMatchObject(FULL_EMBERITE);
+    expect(flatPlayerOf(me())).toMatchObject(FULL_EMBERITE);
   });
 });
 
@@ -504,7 +505,7 @@ describe("anything invalid off the network is ignored", () => {
     (slot) => {
       start({ held: ["copperSword"] });
       sim.equip("a", slot as number);
-      expect(me().weapon).toBe("");
+      expect(me().equipment.weapon).toBe("");
       expect(sim.events).toEqual([]);
     },
   );
@@ -512,7 +513,7 @@ describe("anything invalid off the network is ignored", () => {
   test("equipping an empty slot, food or a material", () => {
     start({ held: ["berry", "copperOre"] });
     for (const slot of [0, 1, 2]) sim.equip("a", slot);
-    expect(me().weapon).toBe("");
+    expect(me().equipment.weapon).toBe("");
     expect(me().inventory[0]).toBe("berry");
     expect(me().inventory[1]).toBe("copperOre");
     expect(sim.events).toEqual([]);
@@ -523,7 +524,7 @@ describe("anything invalid off the network is ignored", () => {
     (slot) => {
       start({ weapon: "copperSword" });
       sim.takeOff("a", slot as GearSlot);
-      expect(me().weapon).toBe("copperSword");
+      expect(me().equipment.weapon).toBe("copperSword");
       expect(sim.events).toEqual([]);
     },
   );
@@ -540,7 +541,7 @@ describe("anything invalid off the network is ignored", () => {
     sim.equip("a", 0);
     sim.takeOff("a", "weapon");
     expect(me().inventory[0]).toBe("copperSword");
-    expect(me().weapon).toBe("copperSword");
+    expect(me().equipment.weapon).toBe("copperSword");
   });
 });
 
@@ -548,11 +549,11 @@ describe("improved gear", () => {
   test("is equipped at its common form's gate", () => {
     start({ held: ["ironSword:uncommon:might"], attackXp: LEVEL_10_XP - 1 });
     sim.equip("a", 0);
-    expect(me().weapon).toBe("");
+    expect(me().equipment.weapon).toBe("");
     expect(told()).toEqual(["You need Attack 10 to equip this."]);
     start({ held: ["ironSword:uncommon:might"], attackXp: LEVEL_10_XP });
     sim.equip("a", 0);
-    expect(me().weapon).toBe("ironSword:uncommon:might");
+    expect(me().equipment.weapon).toBe("ironSword:uncommon:might");
     expect(me().inventory[0]).toBe(EMPTY_SLOT);
   });
 
@@ -572,7 +573,7 @@ describe("improved gear", () => {
   test("takes off back into the inventory whole", () => {
     start({ body: "copperChestplate:rare:avoidance" });
     sim.takeOff("a", "body");
-    expect(me().body).toBe("");
+    expect(me().equipment.body).toBe("");
     expect(me().inventory[0]).toBe("copperChestplate:rare:avoidance");
   });
 });
@@ -697,10 +698,13 @@ describe("the ammo slot (Ranged spec §2)", () => {
   test("arrows equip into it with their whole stack, freeing the slot", () => {
     start({ held: ["copperArrow"], inventoryCounts: [17] });
     sim.equip("a", 0);
-    expect(me()).toMatchObject({ ammo: "copperArrow", ammoCount: 17 });
+    expect(flatPlayerOf(me())).toMatchObject({
+      ammo: "copperArrow",
+      ammoCount: 17,
+    });
     expect(me().inventory[0]).toBe(EMPTY_SLOT);
     expect(me().inventoryCounts[0]).toBe(0);
-    expect(me().weapon).toBe("");
+    expect(me().equipment.weapon).toBe("");
   });
 
   test("arrows below their Ranged gate are refused with a line, and stay put", () => {
@@ -711,7 +715,7 @@ describe("the ammo slot (Ranged spec §2)", () => {
       attackXp: MAX_XP,
     });
     sim.equip("a", 0);
-    expect(me()).toMatchObject({ ammo: "", ammoCount: 0 });
+    expect(flatPlayerOf(me())).toMatchObject({ ammo: "", ammoCount: 0 });
     expect(me().inventoryCounts[0]).toBe(20);
     expect(told()).toEqual(["You need Ranged 5 to equip this."]);
     start({
@@ -720,7 +724,10 @@ describe("the ammo slot (Ranged spec §2)", () => {
       rangedXp: LEVEL_5_XP,
     });
     sim.equip("a", 0);
-    expect(me()).toMatchObject({ ammo: "bronzeArrow", ammoCount: 20 });
+    expect(flatPlayerOf(me())).toMatchObject({
+      ammo: "bronzeArrow",
+      ammoCount: 20,
+    });
   });
 
   test("more of the same arrow tops the slot up to 200, and the rest stays in the inventory", () => {
@@ -731,7 +738,10 @@ describe("the ammo slot (Ranged spec §2)", () => {
       ammoCount: 192,
     });
     sim.equip("a", 0);
-    expect(me()).toMatchObject({ ammo: "copperArrow", ammoCount: 200 });
+    expect(flatPlayerOf(me())).toMatchObject({
+      ammo: "copperArrow",
+      ammoCount: 200,
+    });
     expect(me().inventory[0]).toBe("copperArrow");
     expect(me().inventoryCounts[0]).toBe(7);
   });
@@ -759,7 +769,7 @@ describe("the ammo slot (Ranged spec §2)", () => {
       ammoCount: 10,
     });
     sim.equip("a", 0);
-    expect(me().ammoCount).toBe(15);
+    expect(me().equipment.ammoCount).toBe(15);
     expect(me().inventory[0]).toBe(EMPTY_SLOT);
     expect(me().inventoryCounts[0]).toBe(0);
   });
@@ -772,7 +782,7 @@ describe("the ammo slot (Ranged spec §2)", () => {
       ammoCount: 200,
     });
     sim.equip("a", 0);
-    expect(me().ammoCount).toBe(200);
+    expect(me().equipment.ammoCount).toBe(200);
     expect(me().inventoryCounts[0]).toBe(5);
     expect(told()).toEqual(["Your ammo slot is full."]);
   });
@@ -786,7 +796,10 @@ describe("the ammo slot (Ranged spec §2)", () => {
       ammoCount: 14,
     });
     sim.equip("a", 3);
-    expect(me()).toMatchObject({ ammo: "ironArrow", ammoCount: 9 });
+    expect(flatPlayerOf(me())).toMatchObject({
+      ammo: "ironArrow",
+      ammoCount: 9,
+    });
     expect(me().inventory[3]).toBe("copperArrow");
     expect(me().inventoryCounts[3]).toBe(14);
     expect(told()).toEqual([]);
@@ -795,7 +808,7 @@ describe("the ammo slot (Ranged spec §2)", () => {
   test("taking arrows off returns the whole stack to the first empty slot", () => {
     start({ held: ["berry"], ammo: "steelArrow", ammoCount: 18 });
     sim.takeOff("a", "ammo");
-    expect(me()).toMatchObject({ ammo: "", ammoCount: 0 });
+    expect(flatPlayerOf(me())).toMatchObject({ ammo: "", ammoCount: 0 });
     expect(me().inventory[1]).toBe("steelArrow");
     expect(me().inventoryCounts[1]).toBe(18);
   });
@@ -807,14 +820,17 @@ describe("the ammo slot (Ranged spec §2)", () => {
       ammoCount: 18,
     });
     sim.takeOff("a", "ammo");
-    expect(me()).toMatchObject({ ammo: "copperArrow", ammoCount: 18 });
+    expect(flatPlayerOf(me())).toMatchObject({
+      ammo: "copperArrow",
+      ammoCount: 18,
+    });
     expect(told()).toEqual(["You have no empty slot to take that off into."]);
   });
 
   test("arrows stay in the ammo slot while a sword goes into the hand, and a sword never goes in the ammo slot", () => {
     start({ held: ["copperSword"], ammo: "copperArrow", ammoCount: 20 });
     sim.equip("a", 0);
-    expect(me()).toMatchObject({
+    expect(flatPlayerOf(me())).toMatchObject({
       weapon: "copperSword",
       weaponCount: 1,
       ammo: "copperArrow",
@@ -828,7 +844,7 @@ describe("the ammo slot (Ranged spec §2)", () => {
     sim.queueTarget("a", "0");
     sim.tick();
     expect(swings()).toEqual([200]);
-    expect(me().ammoCount).toBe(20);
+    expect(me().equipment.ammoCount).toBe(20);
   });
 
   test("the ammo slot and its count are saved and loaded", () => {
@@ -838,9 +854,13 @@ describe("the ammo slot (Ranged spec §2)", () => {
 
   test("a save from before the ammo slot loads with it empty, and a worn weapon counts as one", () => {
     start({ weapon: "copperSword" });
-    expect(me()).toMatchObject({ ammo: "", ammoCount: 0, weaponCount: 1 });
+    expect(flatPlayerOf(me())).toMatchObject({
+      ammo: "",
+      ammoCount: 0,
+      weaponCount: 1,
+    });
     sim.addPlayer("b");
-    expect(sim.state.players.get("b")).toMatchObject({
+    expect(flatPlayerOf(sim.state.players.get("b")!)).toMatchObject({
       ammo: "",
       ammoCount: 0,
       weapon: "",
@@ -867,7 +887,7 @@ describe("the ammo slot (Ranged spec §2)", () => {
       { item: "copperSword", count: 1 },
       { item: "bronzeArrow", count: 19 },
     ]);
-    expect(me()).toMatchObject({
+    expect(flatPlayerOf(me())).toMatchObject({
       weapon: "",
       weaponCount: 0,
       ammo: "",
@@ -883,7 +903,7 @@ describe("a stack in the weapon slot (Ranged spec §2)", () => {
   test("comes off whole into the first empty slot", () => {
     start(KNIVES);
     sim.takeOff("a", "weapon");
-    expect(me()).toMatchObject({ weapon: "", weaponCount: 0 });
+    expect(flatPlayerOf(me())).toMatchObject({ weapon: "", weaponCount: 0 });
     expect(me().inventory[0]).toBe("copperThrowingKnife");
     expect(me().inventoryCounts[0]).toBe(7);
   });
@@ -891,7 +911,10 @@ describe("a stack in the weapon slot (Ranged spec §2)", () => {
   test("swaps out whole for a sword, landing where the sword came from", () => {
     start({ ...KNIVES, held: ["berry", "copperSword"] });
     sim.equip("a", 1);
-    expect(me()).toMatchObject({ weapon: "copperSword", weaponCount: 1 });
+    expect(flatPlayerOf(me())).toMatchObject({
+      weapon: "copperSword",
+      weaponCount: 1,
+    });
     expect(me().inventory[1]).toBe("copperThrowingKnife");
     expect(me().inventoryCounts[1]).toBe(7);
   });
@@ -911,7 +934,7 @@ describe("a stack in the weapon slot (Ranged spec §2)", () => {
       { item: "copperThrowingKnife", count: 1 },
       { item: "copperThrowingKnife", count: 6 }, // 7 less the one thrown.
     ]);
-    expect(me()).toMatchObject({ weapon: "", weaponCount: 0 });
+    expect(flatPlayerOf(me())).toMatchObject({ weapon: "", weaponCount: 0 });
   });
 });
 
@@ -919,11 +942,14 @@ describe("bows (Ranged spec §2)", () => {
   test("equip at their Ranged gate, and are refused below it whatever the Attack level", () => {
     start({ held: ["oakBow"], attackXp: MAX_XP, rangedXp: LEVEL_10_XP - 1 });
     sim.equip("a", 0);
-    expect(me().weapon).toBe("");
+    expect(me().equipment.weapon).toBe("");
     expect(told()).toEqual(["You need Ranged 10 to equip this."]);
     start({ held: ["oakBow"], rangedXp: LEVEL_10_XP });
     sim.equip("a", 0);
-    expect(me()).toMatchObject({ weapon: "oakBow", weaponCount: 1 });
+    expect(flatPlayerOf(me())).toMatchObject({
+      weapon: "oakBow",
+      weaponCount: 1,
+    });
   });
 
   test("add their Accuracy to the chance to hit, and no hit bonus", () => {
@@ -955,7 +981,7 @@ describe("bows (Ranged spec §2)", () => {
       attackXp: LEVEL_20_XP,
       rangedXp: 0,
     });
-    expect(me().weapon).toBe("charwoodBow");
+    expect(me().equipment.weapon).toBe("charwoodBow");
     // 55% with the bow at Ranged 1, less the triangle's 10 against a melee Spider (#271).
     rolls = [0.4, 0];
     sim.queueTarget("a", "0");
@@ -964,13 +990,13 @@ describe("bows (Ranged spec §2)", () => {
     sim.takeOff("a", "weapon");
     const slot = me().inventory.indexOf("charwoodBow");
     sim.equip("a", slot);
-    expect(me().weapon).toBe("");
+    expect(me().equipment.weapon).toBe("");
     expect(told()).toEqual(["You need Ranged 20 to equip this."]);
   });
 
   test("Ranged experience is saved and loaded", () => {
     start({ rangedXp: 1234 });
-    expect(me().rangedXp).toBe(1234);
+    expect(me().skills.rangedXp).toBe(1234);
     expect(sim.saveOf("a")).toMatchObject({ rangedXp: 1234 });
   });
 });
@@ -984,18 +1010,21 @@ describe("staves (Magic spec §2)", () => {
       magicXp: LEVEL_10_XP - 1,
     });
     sim.equip("a", 0);
-    expect(me().weapon).toBe("");
+    expect(me().equipment.weapon).toBe("");
     expect(told()).toEqual(["You need Magic 10 to equip this."]);
     start({ held: ["oakStaff"], magicXp: LEVEL_10_XP });
     sim.equip("a", 0);
-    expect(me()).toMatchObject({ weapon: "oakStaff", weaponCount: 1 });
+    expect(flatPlayerOf(me())).toMatchObject({
+      weapon: "oakStaff",
+      weaponCount: 1,
+    });
   });
 
   test("a birch staff equips at Magic 1, beside a shield", () => {
     start({ held: ["birchStaff", "copperShield"] });
     sim.equip("a", 0);
     sim.equip("a", 1);
-    expect(me()).toMatchObject({
+    expect(flatPlayerOf(me())).toMatchObject({
       weapon: "birchStaff",
       shield: "copperShield",
     });
@@ -1019,8 +1048,8 @@ describe("staves (Magic spec §2)", () => {
       return swings();
     };
     expect(cast("charwoodStaff")).toEqual([200]);
-    expect(me()).toMatchObject({ attackXp: 0, strengthXp: 0 });
-    expect(me().magicXp).toBeGreaterThan(LEVEL_20_XP);
+    expect(flatPlayerOf(me())).toMatchObject({ attackXp: 0, strengthXp: 0 });
+    expect(me().skills.magicXp).toBeGreaterThan(LEVEL_20_XP);
     expect(cast("birchStaff")).toEqual([0]);
   });
 
@@ -1038,12 +1067,12 @@ describe("staves (Magic spec §2)", () => {
     expect([...sim.state.groundItems.values()].map(({ item }) => item)).toEqual(
       ["birchStaff"],
     );
-    expect(me().weapon).toBe("");
+    expect(me().equipment.weapon).toBe("");
   });
 
   test("Magic experience is saved and loaded", () => {
     start({ magicXp: 1234 });
-    expect(me().magicXp).toBe(1234);
+    expect(me().skills.magicXp).toBe(1234);
     expect(sim.saveOf("a")).toMatchObject({ magicXp: 1234 });
   });
 });

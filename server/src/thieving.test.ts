@@ -1,4 +1,5 @@
 import {
+  flatPlayerOf,
   INVENTORY_SLOTS,
   PICKPOCKET_INTERVAL_TICKS,
   PICKPOCKETS,
@@ -80,7 +81,7 @@ describe("pickpocketing the drunk", () => {
 
     expect(player(sim)).toMatchObject({ x: 2, y: 1 });
     expect(coins(sim)).toBe(PICKPOCKETS.drunk.coins.most);
-    expect(player(sim).thievingXp).toBe(PICKPOCKETS.drunk.xp);
+    expect(player(sim).skills.thievingXp).toBe(PICKPOCKETS.drunk.xp);
     // 7% of 8 is 56 hundredths of a point.
     expect(player(sim).masteryHundredths).toBe(56);
     expect(lines(events)).toEqual(["You pick Pell's pocket."]);
@@ -118,7 +119,7 @@ describe("pickpocketing the drunk", () => {
     const events = runTicks(sim, 1);
 
     expect(player(sim).health).toBe(1000 - PICKPOCKETS.drunk.failHit);
-    expect(player(sim).thievingXp).toBe(0);
+    expect(player(sim).skills.thievingXp).toBe(0);
     expect(coins(sim)).toBe(0);
     expect(lines(events)).toEqual([
       "Pell catches you and shoves you. You're stunned.",
@@ -164,7 +165,9 @@ describe("pickpocketing the drunk", () => {
     sim.queuePickpocket("a", "drunk");
     runTicks(sim, 1);
 
-    expect(player(sim).thievingXp).toBe(xpForLevel(21) + PICKPOCKETS.drunk.xp);
+    expect(player(sim).skills.thievingXp).toBe(
+      xpForLevel(21) + PICKPOCKETS.drunk.xp,
+    );
     expect(sim.isBusy("a")).toBe(false);
   });
 
@@ -174,10 +177,10 @@ describe("pickpocketing the drunk", () => {
     runTicks(sim, 1);
     sim.queuePickpocket("a", "drunk");
     runTicks(sim, PICKPOCKET_INTERVAL_TICKS - 1);
-    expect(player(sim).thievingXp).toBe(PICKPOCKETS.drunk.xp);
+    expect(player(sim).skills.thievingXp).toBe(PICKPOCKETS.drunk.xp);
 
     runTicks(sim, 1);
-    expect(player(sim).thievingXp).toBe(2 * PICKPOCKETS.drunk.xp);
+    expect(player(sim).skills.thievingXp).toBe(2 * PICKPOCKETS.drunk.xp);
   });
 
   test.each([["aldous"], ["constructor"], [7], [undefined]])(
@@ -186,7 +189,11 @@ describe("pickpocketing the drunk", () => {
       const sim = thief(() => SUCCEED);
       sim.queuePickpocket("a", target);
       runTicks(sim, 2);
-      expect(player(sim)).toMatchObject({ x: 1, y: 1, thievingXp: 0 });
+      expect(flatPlayerOf(player(sim))).toMatchObject({
+        x: 1,
+        y: 1,
+        thievingXp: 0,
+      });
     },
   );
 });
@@ -200,7 +207,7 @@ describe("the busy state", () => {
     sim.makeBusy("a", 5, { hittable: true });
     const before = {
       inventory: [...player(sim).inventory],
-      weapon: player(sim).weapon,
+      weapon: player(sim).equipment.weapon,
     };
 
     sim.takeOff("a", "weapon");
@@ -209,7 +216,7 @@ describe("the busy state", () => {
     sim.equip("a", 0);
 
     expect([...player(sim).inventory]).toEqual(before.inventory);
-    expect(player(sim).weapon).toBe(before.weapon);
+    expect(player(sim).equipment.weapon).toBe(before.weapon);
   });
 
   test("a stunned player can still be hit, and doesn't fight back while stunned", () => {
@@ -263,7 +270,7 @@ describe.each([
     sim.queuePickpocket("a", target);
     runTicks(sim, 2);
     expect(player(sim)).toMatchObject({ x: 1, y: 1 });
-    expect(player(sim).thievingXp).toBe(xpForLevel(level - 1));
+    expect(player(sim).skills.thievingXp).toBe(xpForLevel(level - 1));
   });
 
   test("at the requirement, walks over and pays coins, the rare item and experience", () => {
@@ -278,7 +285,7 @@ describe.each([
     expect(player(sim)).toMatchObject({ x: 2, y: 1 });
     expect(coins(sim)).toBe(pays.most);
     expect(player(sim).inventory).toContain(rare.item);
-    expect(player(sim).thievingXp).toBe(xpForLevel(level) + xp);
+    expect(player(sim).skills.thievingXp).toBe(xpForLevel(level) + xp);
     expect(lines(events)).toEqual([`You pick ${called}'s pocket.`]);
   });
 
@@ -333,7 +340,7 @@ describe("the villagers who aren't marks", () => {
     });
     sim.queuePickpocket("a", "aldous");
     runTicks(sim, 2);
-    expect(player(sim)).toMatchObject({
+    expect(flatPlayerOf(player(sim))).toMatchObject({
       x: 1,
       y: 1,
       thievingXp: xpForLevel(99),

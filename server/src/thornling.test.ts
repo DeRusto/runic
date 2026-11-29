@@ -122,7 +122,7 @@ test("killing a Thornling pays damage experience, drops nothing, and returns it 
     ...BOW,
     defenseXp: 40500,
   });
-  const startingXp = player.hitpointsXp;
+  const startingXp = player.skills.hitpointsXp;
   setRoll(0.2);
   sim.queueTarget("a", "0");
   const events: WorldEvent[] = [];
@@ -133,7 +133,7 @@ test("killing a Thornling pays damage experience, drops nothing, and returns it 
     event.type === "playerSwing" ? [event.damage] : [],
   );
   expect(damage.reduce((total, hit) => total + hit, 0)).toBe(1000);
-  expect(player.hitpointsXp - startingXp).toBe(
+  expect(player.skills.hitpointsXp - startingXp).toBe(
     damage.reduce((total, hit) => total + Math.round(hit * 0.06), 0),
   );
   expect(sim.state.groundItems.size).toBe(0);

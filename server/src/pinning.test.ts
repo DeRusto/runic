@@ -1,4 +1,4 @@
-import { parseRegion } from "@runic/shared";
+import { flatPlayerOf, parseRegion } from "@runic/shared";
 import { beforeEach, expect, test } from "vitest";
 import { players } from "./schema.ts";
 import { Simulation } from "./simulation.ts";
@@ -31,13 +31,13 @@ test("a save from before pins gets the same starting pins from its column", () =
 });
 
 test("the new skills start at 0 experience, level 1", () => {
-  expect(me().miningXp).toBe(0);
-  expect(me().smithingXp).toBe(0);
-  expect(me().blockingXp).toBe(0);
+  expect(me().skills.miningXp).toBe(0);
+  expect(me().skills.smithingXp).toBe(0);
+  expect(me().skills.blockingXp).toBe(0);
 });
 
 test("the new skills and pins are saved", () => {
-  Object.assign(me(), { miningXp: 10, smithingXp: 20, blockingXp: 40 });
+  Object.assign(me().skills, { miningXp: 10, smithingXp: 20, blockingXp: 40 });
   sim.pinSkill("a", { skill: "Mining", pinned: false });
   expect(sim.saveOf("a")).toMatchObject({
     miningXp: 10,
@@ -63,9 +63,9 @@ test("a save's experience and pins come back at login", () => {
   });
   const back = sim.state.players.get("b")!;
   expect([...back.pinnedSkills]).toEqual(["Blocking"]);
-  expect(back.miningXp).toBe(10);
-  expect(back.smithingXp).toBe(20);
-  expect(back.blockingXp).toBe(40);
+  expect(back.skills.miningXp).toBe(10);
+  expect(back.skills.smithingXp).toBe(20);
+  expect(back.skills.blockingXp).toBe(40);
 });
 
 test("unpinning frees a pin, and pinning takes it", () => {

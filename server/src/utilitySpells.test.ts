@@ -1,4 +1,5 @@
 import {
+  flatPlayerOf,
   EMPTY_SLOT,
   INVENTORY_SLOTS,
   parseRegion,
@@ -90,7 +91,10 @@ function cast(s: Simulation, spell: unknown, slot?: number) {
 
 /** That a refused cast moved nothing, spent nothing and paid nothing. */
 function expectNothingChanged(s: Simulation, before: ReturnType<typeof bagOf>) {
-  expect(me(s)).toMatchObject({ ...START, magicXp: xpForLevel(30) });
+  expect(flatPlayerOf(me(s))).toMatchObject({
+    ...START,
+    magicXp: xpForLevel(30),
+  });
   expect(bagOf(s)).toEqual(before);
 }
 
@@ -98,7 +102,10 @@ describe("Village teleport", () => {
   test("moves the caster to the village square, spends 3 air and 1 fury, and pays 15 Magic experience", () => {
     const s = caster();
     const events = cast(s, "villageTeleport");
-    expect(me(s)).toMatchObject({ ...VILLAGE, magicXp: xpForLevel(30) + 15 });
+    expect(flatPlayerOf(me(s))).toMatchObject({
+      ...VILLAGE,
+      magicXp: xpForLevel(30) + 15,
+    });
     expect(bagOf(s).slice(0, 5)).toEqual([
       ["airRune", 7],
       ["earthRune", 10],
@@ -115,7 +122,10 @@ describe("Village teleport", () => {
     expect(toldA(cast(s, "villageTeleport"))).toEqual([
       "You need Magic level 12 to cast Village teleport.",
     ]);
-    expect(me(s)).toMatchObject({ ...START, magicXp: xpForLevel(11) });
+    expect(flatPlayerOf(me(s))).toMatchObject({
+      ...START,
+      magicXp: xpForLevel(11),
+    });
     expect(bagOf(s)).toEqual(before);
   });
 
@@ -142,7 +152,10 @@ describe("Hollow teleport", () => {
   test("moves the caster beside Hollis once the quest is done, spending its runes and paying 25 Magic experience", () => {
     const s = caster();
     cast(s, "hollowTeleport");
-    expect(me(s)).toMatchObject({ ...HOLLOW, magicXp: xpForLevel(30) + 25 });
+    expect(flatPlayerOf(me(s))).toMatchObject({
+      ...HOLLOW,
+      magicXp: xpForLevel(30) + 25,
+    });
     expect(bagOf(s).slice(0, 5)).toEqual([
       ["airRune", 9],
       ["earthRune", 7],
@@ -207,7 +220,10 @@ describe("Coin-turn", () => {
       // An oak log is worth 6, and the store pays 40%, rounded down.
       ["coins", 2],
     ]);
-    expect(me(s)).toMatchObject({ ...START, magicXp: xpForLevel(30) + 10 });
+    expect(flatPlayerOf(me(s))).toMatchObject({
+      ...START,
+      magicXp: xpForLevel(30) + 10,
+    });
   });
 
   test.each([

@@ -95,7 +95,9 @@ test("a pooled site that runs out goes at once, and a full one comes back on a f
   addAt("miner", { x: 5, y: 3 });
   const ranOut = mineOut("miner", A);
   expect(veinIds()).toEqual([]);
-  expect(player("miner").miningXp).toBe(VEINS.copper.xp * VEINS.copper.holds);
+  expect(player("miner").skills.miningXp).toBe(
+    VEINS.copper.xp * VEINS.copper.holds,
+  );
   // The spot that ran out stops blocking, so a player can walk onto it.
   sim.queueWalk("miner", A);
   runTicks(2);
@@ -235,7 +237,8 @@ test("a gatherer whose destination grows a site mid-walk goes round to another t
   let gatheredFrom: Tile | undefined;
   for (let i = 0; i < 20 && !gatheredFrom; i++) {
     sim.tick();
-    const { x, y, miningXp } = player("gatherer");
+    const { x, y } = player("gatherer");
+    const { miningXp } = player("gatherer").skills;
     if (miningXp > 0) gatheredFrom = { x, y };
   }
   expect(veinIds()).toContain(id(D));

@@ -117,7 +117,7 @@ test("a clean shutdown saves everyone, and a restart brings them back", async ()
   const to = await stepEast(room);
   const world = matchMaker.getLocalRoomById(room.roomId) as WorldRoom;
   const player = world.sim.state.players.get(room.sessionId)!;
-  player.herblawXp = 300;
+  player.skills.herblawXp = 300;
   player.inventory[0] = "berry";
   player.inventoryCounts[0] = 13;
 
@@ -127,7 +127,7 @@ test("a clean shutdown saves everyone, and a restart brings them back", async ()
   const back = await joined(client);
   expect(tileOf(back)).toEqual(to);
   const saved = (back.state as any).players.get(back.sessionId);
-  expect(saved.herblawXp).toBe(300);
+  expect(saved.skills.herblawXp).toBe(300);
   expect(saved.inventory[0]).toBe("berry");
   expect(saved.inventoryCounts[0]).toBe(13);
   expect(saved.inventoryCounts[1]).toBe(0);
@@ -137,10 +137,10 @@ test("pins survive logging out, follow the player to another device, and new ski
   const client = await clientFor("Pinner");
   const room = await joined(client);
   const synced = (r: Room) => (r.state as any).players.get(r.sessionId);
-  expect(synced(room).miningXp).toBe(0);
-  expect(synced(room).smithingXp).toBe(0);
-  expect(synced(room).blockingXp).toBe(0);
-  expect(synced(room).masteryXp).toBe(0);
+  expect(synced(room).skills.miningXp).toBe(0);
+  expect(synced(room).skills.smithingXp).toBe(0);
+  expect(synced(room).skills.blockingXp).toBe(0);
+  expect(synced(room).skills.masteryXp).toBe(0);
   room.send(PIN_INTENT, { skill: "Attack", pinned: false });
   room.send(PIN_INTENT, { skill: "Blocking", pinned: true });
   const pinned = ["Strength", "Defense", "Herblaw", "Hitpoints", "Mining"];
@@ -246,10 +246,13 @@ test("a sword equipped over the network is synced, and worn again after logging 
   const synced = (r: Room) => (r.state as any).players.get(r.sessionId);
 
   room.send(EQUIP_INTENT, 0);
-  await vi.waitFor(() => expect(synced(room).weapon).toBe("copperSword"), {
-    timeout: TICK_MS * 3,
-    interval: 20,
-  });
+  await vi.waitFor(
+    () => expect(synced(room).equipment.weapon).toBe("copperSword"),
+    {
+      timeout: TICK_MS * 3,
+      interval: 20,
+    },
+  );
   expect(synced(room).inventory[0]).toBe("");
 
   const closed = new Promise((resolve) => room.onLeave(resolve));
@@ -257,7 +260,7 @@ test("a sword equipped over the network is synced, and worn again after logging 
   await closed;
 
   const back = await joined(client);
-  expect(synced(back).weapon).toBe("copperSword");
+  expect(synced(back).equipment.weapon).toBe("copperSword");
 
   back.send(TAKE_OFF_INTENT, "weapon");
   await vi.waitFor(
@@ -267,7 +270,7 @@ test("a sword equipped over the network is synced, and worn again after logging 
       interval: 20,
     },
   );
-  expect(synced(back).weapon).toBe("");
+  expect(synced(back).equipment.weapon).toBe("");
 });
 
 test("the Blacksmith's tools, asked for in conversation, reach the client with a told line, and survive logging out", async () => {

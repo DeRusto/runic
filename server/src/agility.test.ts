@@ -1,4 +1,5 @@
 import {
+  flatPlayerOf,
   INVENTORY_SLOTS,
   parseRegion,
   respawnTile,
@@ -26,7 +27,11 @@ test("two players share a crossing and clicks are discarded until both land", ()
     sim.queueLogout("a");
     sim.setStance("a", "precise");
     sim.pinSkill("a", { skill: "Attack", pinned: false });
-    expect(player("a")).toMatchObject({ x: 1, y: 1, agilityXp: 0 });
+    expect(flatPlayerOf(player("a"))).toMatchObject({
+      x: 1,
+      y: 1,
+      agilityXp: 0,
+    });
     sim.tick();
   }
   expect(player("a").stance).toBe("balanced");
@@ -36,7 +41,7 @@ test("two players share a crossing and clicks are discarded until both land", ()
   expect(sim.loggedOut).toEqual([]);
   for (const id of ["a", "b"]) {
     expect(sim.isBusy(id)).toBe(false);
-    expect(player(id)).toMatchObject({
+    expect(flatPlayerOf(player(id))).toMatchObject({
       x: 3,
       y: 1,
       agilityXp: 30,
@@ -45,7 +50,11 @@ test("two players share a crossing and clicks are discarded until both land", ()
     });
   }
   sim.tick();
-  expect(player("a")).toMatchObject({ x: 3, y: 1, agilityXp: 30 });
+  expect(flatPlayerOf(player("a"))).toMatchObject({
+    x: 3,
+    y: 1,
+    agilityXp: 30,
+  });
 });
 
 test("enemies can hit a player only after the obstacle landing", () => {
@@ -91,12 +100,12 @@ test("an out-of-order crossing still earns experience and resets the lap", () =>
   cross("hurdle");
   cross("steppingStones");
   cross("crawlRail");
-  expect(player.agilityXp).toBe(155);
+  expect(player.skills.agilityXp).toBe(155);
   cross("balanceBeam");
   cross("hurdle");
   cross("steppingStones");
   cross("crawlRail");
-  expect(player).toMatchObject({
+  expect(flatPlayerOf(player)).toMatchObject({
     agilityXp: 355,
     masteryXp: 24,
     masteryHundredths: 85,
