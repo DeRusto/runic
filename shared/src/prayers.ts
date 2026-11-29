@@ -1,4 +1,5 @@
 import { levelFor } from "./skills.ts";
+import type { Style } from "./triangle.ts";
 
 /** Prayer points of drain are counted per this many ticks, one minute (Prayer spec §5). */
 export const PRAYER_DRAIN_TICKS = 200;
@@ -21,6 +22,8 @@ type Boost = {
 type Ward = {
   name: string;
   ladder: "ward";
+  /** The enemy style whose landed hits it halves. */
+  style: Style;
   level: number;
   drain: number;
   effect: string;
@@ -47,15 +50,16 @@ const boost = (
         : `+${amount} Avoidance`,
 });
 
-const ward = (name: string, level: number, style: string): Ward => ({
+const ward = (name: string, level: number, style: Style): Ward => ({
   name,
   ladder: "ward",
+  style,
   level,
   drain: 40,
   effect: `Halves ${style} enemies' landed hits`,
 });
 
-/** The twelve prayers; names, levels, amounts and drains from Spec: Prayer (#326). The wards are listed but not built yet. */
+/** The twelve prayers; names, levels, amounts and drains from Spec: Prayer (#326). */
 export const PRAYERS = {
   sureHand: boost("Sure Hand", "accuracy", 1, 1, 3),
   firmGrip: boost("Firm Grip", "might", 1, 4, 50),
@@ -73,16 +77,9 @@ export const PRAYERS = {
 
 export type PrayerId = keyof typeof PRAYERS;
 
-/** A prayer that can be turned on today: one of the nine boosts. */
-export type BoostPrayer = {
-  [P in PrayerId]: (typeof PRAYERS)[P] extends Boost ? P : never;
-}[PrayerId];
-
-/** Whether `prayer`, straight off the network, names a boost prayer. */
-export const isBoostPrayer = (prayer: unknown): prayer is BoostPrayer =>
-  typeof prayer === "string" &&
-  Object.hasOwn(PRAYERS, prayer) &&
-  PRAYERS[prayer as PrayerId].ladder !== "ward";
+/** Whether `prayer`, straight off the network, names one of the twelve prayers. */
+export const isPrayer = (prayer: unknown): prayer is PrayerId =>
+  typeof prayer === "string" && Object.hasOwn(PRAYERS, prayer);
 
 /** Every prayer, lowest level first, as the Prayer tab lists them. */
 export const prayersInLevelOrder = () =>
@@ -105,10 +102,13 @@ export const prayerRefusal = (
 export const OUT_OF_PRAYER_LINE =
   "You have run out of prayer points. Your prayers fade.";
 
-/** The active prayers after a click on `prayer`: off if it was on, else on, turning off the other step of its ladder. */
+/**
+ * The active prayers after a click on `prayer`: off if it was on, else on, turning off the other
+ * step of its ladder. The wards share one ladder, so a new ward turns the old one off.
+ */
 export function prayersAfterToggle(
   active: readonly string[],
-  prayer: BoostPrayer,
+  prayer: PrayerId,
 ): string[] {
   if (active.includes(prayer)) return active.filter((on) => on !== prayer);
   const { ladder } = PRAYERS[prayer];
@@ -124,8 +124,10 @@ export const prayerBoostOf = (
   ladder: PrayerLadder,
 ) =>
   active.reduce((total, on) => {
-    const prayer = isBoostPrayer(on) ? PRAYERS[on] : undefined;
-    return prayer?.ladder === ladder ? total + prayer.amount : total;
+    const prayer: Boost | Ward | undefined = PRAYERS[on as PrayerId];
+    return prayer?.ladder === ladder && "amount" in prayer
+      ? total + prayer.amount
+      : total;
   }, 0);
 
 /**
@@ -144,3 +146,13 @@ export function drainPrayerPoints(
     carried: total % PRAYER_DRAIN_TICKS,
   };
 }
+
+/** Whether an active ward guards against enemies of `style` (Prayer spec §5). */
+export const wardsAgainst = (active: readonly string[], style: Style) =>
+  active.some((on) => {
+    const prayer: Boost | Ward | undefined = PRAYERS[on as PrayerId];
+    return prayer?.ladder === "ward" && prayer.style === style;
+  });
+
+/** A landed hit after a ward: half, rounding up, so a landed hit never falls to 0 (Prayer spec §5). */
+export const wardedDamage = (damage: number) => Math.ceil(damage / 2);

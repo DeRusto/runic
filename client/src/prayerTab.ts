@@ -1,6 +1,5 @@
 import {
   flatPlayerOf,
-  isBoostPrayer,
   levelFor,
   maxPrayerPoints,
   PRAYER_INTENT,
@@ -13,10 +12,9 @@ import type { WorldConnection } from "./players.ts";
 
 /**
  * The Prayer tab: the points as a bar and a number, then the twelve prayers in level order, each
- * with its level, drain and effect. Boost prayers are toggle buttons, greyed above the player's
- * level and lit while active; a click turns one on or off, or says in the chat why it can't be
- * turned on. The wards are listed greyed until they are built (Prayer spec §6). Returns what
- * draws the player's own points, level and active prayers.
+ * with its level, drain and effect. Each is a toggle button, greyed above the player's level and
+ * lit while active; a click turns one on or off, or says in the chat why it can't be turned on
+ * (Prayer spec §6). Returns what draws the player's own points, level and active prayers.
  */
 export function showPrayerTab(
   room: WorldConnection,
@@ -25,10 +23,9 @@ export function showPrayerTab(
   let me: SyncedPlayer | undefined;
   const rows = prayersInLevelOrder().map((prayer) => {
     const { name, level, drain, effect } = PRAYERS[prayer];
-    const boost = isBoostPrayer(prayer);
-    const row = document.createElement(boost ? "button" : "div");
-    row.className = boost ? "prayer" : "prayer ward";
-    if (boost) (row as HTMLButtonElement).type = "button";
+    const row = document.createElement("button");
+    row.className = "prayer";
+    row.type = "button";
     const parts = [
       name,
       `Prayer ${level} · Drains ${drain} a minute`,
@@ -41,20 +38,17 @@ export function showPrayerTab(
     row.append(...parts);
     row.setAttribute(
       "aria-label",
-      `${name}: Prayer ${level}, ${effect}, drains ${drain} points a minute${boost ? "" : ", coming soon"}`,
+      `${name}: Prayer ${level}, ${effect}, drains ${drain} points a minute`,
     );
-    if (!boost) row.setAttribute("aria-disabled", "true");
     // Off by aria-disabled, not disabled, so a click still says why.
-    else
-      row.onclick = () => {
-        if (!me) return;
-        const refusal =
-          !me.prayers.includes(prayer) &&
-          prayerRefusal(flatPlayerOf(me), prayer);
-        if (refusal) say(refusal);
-        else room.send(PRAYER_INTENT, prayer);
-      };
-    return { prayer, level, boost, row };
+    row.onclick = () => {
+      if (!me) return;
+      const refusal =
+        !me.prayers.includes(prayer) && prayerRefusal(flatPlayerOf(me), prayer);
+      if (refusal) say(refusal);
+      else room.send(PRAYER_INTENT, prayer);
+    };
+    return { prayer, level, row };
   });
   document
     .getElementById("prayers")!
@@ -69,8 +63,7 @@ export function showPrayerTab(
     bar.max = max;
     bar.value = player.prayerPoints;
     const level = levelFor(player.skills.prayerXp);
-    for (const { prayer, level: needs, boost, row } of rows) {
-      if (!boost) continue;
+    for (const { prayer, level: needs, row } of rows) {
       row.setAttribute("aria-disabled", String(level < needs));
       row.setAttribute("aria-pressed", String(player.prayers.includes(prayer)));
     }

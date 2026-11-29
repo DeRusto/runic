@@ -620,7 +620,7 @@ A material needed to make Emberite gear. Each player who damages a Skeleton has 
 _Avoid_: Trophy, token
 
 **Prayer**:
-A combat skill trained by burying bones, or by offering them at a shrine. Its level adds to Combat level at half weight, sets the maximum number of prayer points and gates the prayers. A **prayer** is one of twelve boosts a player turns on from the Prayer tab, which drains prayer points while it runs: three steps each of the Accuracy, Might and Avoidance prayers, and three wards still to come (Prayer spec §5). Active prayers switch off at 0 points, on death and on logout.
+A combat skill trained by burying bones, or by offering them at a shrine. Its level adds to Combat level at half weight, sets the maximum number of prayer points and gates the prayers. A **prayer** is one of twelve boosts a player turns on from the Prayer tab, which drains prayer points while it runs: three steps each of the Accuracy, Might and Avoidance prayers, and three wards (Prayer spec §5). Active prayers switch off at 0 points, on death and on logout.
 
 **Prayer points**:
 A pool of ten points per Prayer level. New players start full. The current amount is saved, and one point returns every twenty ticks while no prayer is active. Praying at a shrine refills twenty a tick. Each active prayer drains its own rate per 200 ticks, and the rates add up.
@@ -644,6 +644,10 @@ _Avoid_: Strength prayer, damage prayer
 **Avoidance prayer**:
 A prayer ladder that adds to the player's Avoidance against every enemy, which still keeps its 5% chance: Light Step adds 3 at Prayer 7, Quick Shadow 6 at Prayer 16 and Mist Walker 10 at Prayer 25. Only one step runs at a time.
 _Avoid_: Defense prayer, dodge prayer
+
+**Ward**:
+A prayer that halves the landed hits of one enemy style, after armour and rounding up, so a landed hit never falls to 0. Ward of Arrows guards against ranged enemies at Prayer 28, Ward of Steel against melee at 31 and Ward of Runes against magic at 34, each draining 40 points per 200 ticks. A ward leaves the enemy's chance to hit, blocking and crits alone, and Ward of Runes does not stop a Skeleton Mage's hold. One ward runs at a time, beside any boost prayers.
+_Avoid_: Protection prayer, shield prayer
 
 **Bury**:
 An inventory action that takes two ticks and consumes one bone on completion. Bones give 5 Prayer experience and heavy bones give 13. A new action can interrupt the burial.

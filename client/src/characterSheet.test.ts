@@ -1010,9 +1010,9 @@ describe("the Prayer tab", () => {
       "Far Sight: Prayer 20, +10 points to land, drains 30 points a minute",
       "Giant's Wrath: Prayer 22, +150 hit, drains 30 points a minute",
       "Mist Walker: Prayer 25, +10 Avoidance, drains 30 points a minute",
-      "Ward of Arrows: Prayer 28, Halves ranged enemies' landed hits, drains 40 points a minute, coming soon",
-      "Ward of Steel: Prayer 31, Halves melee enemies' landed hits, drains 40 points a minute, coming soon",
-      "Ward of Runes: Prayer 34, Halves magic enemies' landed hits, drains 40 points a minute, coming soon",
+      "Ward of Arrows: Prayer 28, Halves ranged enemies' landed hits, drains 40 points a minute",
+      "Ward of Steel: Prayer 31, Halves melee enemies' landed hits, drains 40 points a minute",
+      "Ward of Runes: Prayer 34, Halves magic enemies' landed hits, drains 40 points a minute",
     ]);
     expect(prayers()[1].children.map((part: any) => part.textContent)).toEqual([
       "Firm Grip",
@@ -1028,11 +1028,15 @@ describe("the Prayer tab", () => {
     expect(el("prayer-tab-bar").max).toBe(40);
   });
 
-  test("greys the prayers above the player's level, and the wards until they arrive", () => {
+  test("greys the prayers above the player's level, wards included", () => {
     drawn({ prayerXp: xpForLevel(99) });
     expect(
       prayers().map((prayer: any) => prayer.attributes["aria-disabled"]),
-    ).toEqual([...Array(9).fill("false"), ...Array(3).fill("true")]);
+    ).toEqual(Array(12).fill("false"));
+    drawn({ prayerXp: xpForLevel(31) });
+    expect(
+      prayers().map((prayer: any) => prayer.attributes["aria-disabled"]),
+    ).toEqual([...Array(11).fill("false"), "true"]);
     drawn({ prayerXp: xpForLevel(7) });
     expect(
       prayers().map((prayer: any) => prayer.attributes["aria-disabled"]),
@@ -1070,11 +1074,20 @@ describe("the Prayer tab", () => {
     expect(room.send).not.toHaveBeenCalled();
   });
 
-  test("a ward does nothing on a click yet", () => {
-    drawn({ prayerXp: xpForLevel(99) });
-    prayers()[11].onclick?.();
+  test("a click turns a ward on, and a lit ward shows it", () => {
+    drawn({ prayerXp: xpForLevel(34) });
+    prayers()[11].onclick();
+    expect(room.send).toHaveBeenLastCalledWith(PRAYER_INTENT, "wardOfRunes");
+    drawn({ prayerXp: xpForLevel(34), prayers: ["sureHand", "wardOfRunes"] });
+    expect(prayers()[11].attributes["aria-pressed"]).toBe("true");
+    expect(prayers()[10].attributes["aria-pressed"]).toBe("false");
+  });
+
+  test("a click on a ward above the level is refused with its level", () => {
+    drawn({ prayerXp: xpForLevel(33) });
+    prayers()[11].onclick();
+    expect(say).toHaveBeenLastCalledWith("You need Prayer 34 for that.");
     expect(room.send).not.toHaveBeenCalled();
-    expect(say).not.toHaveBeenCalled();
   });
 
   test("is a tab after Spellbook", () => {

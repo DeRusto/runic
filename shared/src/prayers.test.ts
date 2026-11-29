@@ -3,12 +3,14 @@ import { enemyHit, playerHit } from "./combat.ts";
 import { magicHit, magicHitOf } from "./magic.ts";
 import {
   drainPrayerPoints,
-  isBoostPrayer,
+  isPrayer,
   PRAYERS,
   prayerBoostOf,
   prayerRefusal,
   prayersAfterToggle,
   prayersInLevelOrder,
+  wardedDamage,
+  wardsAgainst,
 } from "./prayers.ts";
 import { rangedHit, rangedHitOf } from "./ranged.ts";
 import { hitOf } from "./stats.ts";
@@ -51,12 +53,12 @@ test("the twelve prayers list in level order, the wards last", () => {
   });
 });
 
-test("only the nine boost prayers can be turned on; the wards wait for their ticket", () => {
-  expect(isBoostPrayer("sureHand")).toBe(true);
-  expect(isBoostPrayer("mistWalker")).toBe(true);
-  expect(isBoostPrayer("wardOfSteel")).toBe(false);
-  expect(isBoostPrayer("toString")).toBe(false);
-  expect(isBoostPrayer(3)).toBe(false);
+test("every one of the twelve prayers can be turned on, wards included", () => {
+  expect(isPrayer("sureHand")).toBe(true);
+  expect(isPrayer("mistWalker")).toBe(true);
+  expect(isPrayer("wardOfSteel")).toBe(true);
+  expect(isPrayer("toString")).toBe(false);
+  expect(isPrayer(3)).toBe(false);
 });
 
 describe("prayerRefusal", () => {
@@ -70,6 +72,17 @@ describe("prayerRefusal", () => {
       "You need Prayer 4 for that.",
     );
     expect(prayerRefusal(at(4), "firmGrip")).toBeUndefined();
+  });
+
+  test.each([
+    ["wardOfArrows", 28],
+    ["wardOfSteel", 31],
+    ["wardOfRunes", 34],
+  ] as const)("%s is refused below Prayer %i", (ward, level) => {
+    expect(prayerRefusal(at(level - 1), ward)).toBe(
+      `You need Prayer ${level} for that.`,
+    );
+    expect(prayerRefusal(at(level), ward)).toBeUndefined();
   });
 
   test("turning a prayer on with no points is refused", () => {
@@ -95,6 +108,21 @@ describe("prayersAfterToggle", () => {
     ).toHaveLength(3);
   });
 
+  test("a new ward turns the old one off", () => {
+    expect(prayersAfterToggle(["wardOfArrows"], "wardOfRunes")).toEqual([
+      "wardOfRunes",
+    ]);
+  });
+
+  test("a ward runs beside a step of every ladder", () => {
+    expect(
+      prayersAfterToggle(
+        ["farSight", "giantsWrath", "mistWalker"],
+        "wardOfSteel",
+      ),
+    ).toEqual(["farSight", "giantsWrath", "mistWalker", "wardOfSteel"]);
+  });
+
   test("toggling an active prayer turns it off", () => {
     expect(prayersAfterToggle(["sureHand", "firmGrip"], "sureHand")).toEqual([
       "firmGrip",
@@ -116,6 +144,13 @@ describe("drainPrayerPoints", () => {
     for (let tick = 0; tick < 200; tick++)
       state = drainPrayerPoints(state, ["sureHand", "stoneFist"]);
     expect(state).toEqual({ points: 70, carried: 0 });
+  });
+
+  test("a ward drains 40 points per 200 ticks, on top of the boosts", () => {
+    let state = { points: 100, carried: 0 };
+    for (let tick = 0; tick < 200; tick++)
+      state = drainPrayerPoints(state, ["sureHand", "wardOfSteel"]);
+    expect(state).toEqual({ points: 50, carried: 0 });
   });
 
   test("the fraction carries between ticks, so drain is exact over time", () => {
@@ -179,5 +214,73 @@ describe("the boosts in a fight", () => {
     expect(enemyHit("spider", fighter, 0, always(0.3)).hit).toBe(true);
     expect(enemyHit("spider", fighter, 10, always(0.3)).hit).toBe(false);
     expect(enemyHit("spider", fighter, 1000, always(0.04)).hit).toBe(true);
+  });
+});
+
+describe("the wards", () => {
+  test("a ward guards against its own style of enemy only", () => {
+    expect(wardsAgainst(["wardOfArrows"], "ranged")).toBe(true);
+    expect(wardsAgainst(["wardOfArrows"], "melee")).toBe(false);
+    expect(wardsAgainst(["wardOfSteel", "sureHand"], "melee")).toBe(true);
+    expect(wardsAgainst(["wardOfRunes"], "magic")).toBe(true);
+    expect(wardsAgainst(["mistWalker"], "magic")).toBe(false);
+    expect(wardsAgainst([], "ranged")).toBe(false);
+  });
+
+  test.each([
+    [0, 0],
+    [1, 1],
+    [2, 1],
+    [249, 125],
+    [250, 125],
+  ])("halves %i to %i, rounding up and never to 0", (damage, halved) => {
+    expect(wardedDamage(damage)).toBe(halved);
+  });
+
+  test("a warded enemy hit is halved after armour, rounding up", () => {
+    // A Thornling lands 249 (the top of its 100..250 roll); 12% armour makes it 219, the ward 110.
+    const armoured = { ...fighter, body: "emberiteChestplate" };
+    expect(enemyHit("thornling", armoured, 0, always(0), false, 0).damage).toBe(
+      100 - 12,
+    );
+    const top = [0, 0.99];
+    const roll = () => top.shift() ?? 0;
+    expect(
+      enemyHit("thornling", armoured, 0, roll, false, 0, true).damage,
+    ).toBe(110);
+  });
+
+  test("a ward leaves the hit chance, the block and the crit alone", () => {
+    // Same rolls with and without the ward: a miss stays a miss and a block stays a block.
+    expect(
+      enemyHit("thornling", fighter, 0, always(0.99), false, 0, true),
+    ).toMatchObject({
+      hit: false,
+      damage: 0,
+    });
+    const shielded = { ...fighter, shield: "copperShield" };
+    expect(
+      enemyHit("skeleton", shielded, 0, always(0), false, 0, true),
+    ).toMatchObject({
+      hit: true,
+      blocked: true,
+      damage: 0,
+    });
+    // An elite's crit still multiplies before the ward halves it: 100 × 1.5 = 150, halved 75.
+    expect(
+      enemyHit("skeleton", fighter, 0, always(0), true, 0, true),
+    ).toMatchObject({
+      critical: true,
+      damage: 75,
+    });
+  });
+
+  test("the warded hit still stops at the player's remaining health", () => {
+    const low = { ...fighter, health: 60 };
+    const top = [0, 0.99];
+    expect(
+      enemyHit("thornling", low, 0, () => top.shift() ?? 0, false, 0, true)
+        .damage,
+    ).toBe(60);
   });
 });
