@@ -18,7 +18,7 @@ Follow `docs/coding-standards.md` when writing or reviewing code.
 
 ### Colyseus schema limit
 
-Colyseus allows at most 64 synced fields per schema. The `Player` schema in `server/src/worldState.ts` is at 63 (one experience field per skill, the gear slots and the rest). A new synced per-player value must go into a child schema, stay unsynced on the server, or travel as an event; never add a field to `Player` directly.
+Colyseus allows at most 64 synced fields per schema. Keep the `Player` schema in `server/src/worldState.ts` well under that: put related groups of per-player values in child schemas, keep server-only state unsynced, and send one-off changes as events; never add a field to `Player` directly.
 
 ### Writing style
 
