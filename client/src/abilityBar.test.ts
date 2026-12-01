@@ -15,7 +15,7 @@ class ElementStub {
   }
   children: ElementStub[] = [];
   dataset: Record<string, string> = {};
-  style = { setProperty() {} };
+  style = { setProperty: vi.fn() };
   setAttribute() {}
   contains() {
     return false;
@@ -132,6 +132,59 @@ test("the bar follows the bag and Magic level while keeping its slots and the pi
   expect(slot(2).dataset.count).toBe("0");
   expect(slot(2).ariaDisabled).toBe("true");
   expect(slot(2).draggable).toBe(true);
+});
+
+test("replacing a shortcut redraws its icon, count and name in the same slot", () => {
+  const button = group.children[0]!;
+  const redraw = (entry: string) =>
+    bar.draw({
+      shortcuts: { abilitySlots: [entry] },
+      inventory: ["cookedPerch", "airRune", "focusRune", "fireRune"],
+      inventoryCounts: [3, 5, 5, 5],
+      skills: { prayerXp: 0, magicXp: xpForLevel(20) },
+      equipment: {},
+      prayers: ["sureHand"],
+      prayerPoints: 10,
+      combatSpell: "airDart",
+    } as unknown as SyncedPlayer);
+
+  const food = () => {
+    redraw("cookedPerch");
+    expect(button.style.setProperty).toHaveBeenLastCalledWith(
+      "--icon",
+      'url("/icons/cookedPerch.png")',
+    );
+    expect(button.dataset.count).toBe("3");
+    expect(button.lastElementChild!.textContent).toBe("");
+    expect(slot(0).ariaLabel).toBe("1. Cooked perch. 3 in inventory");
+  };
+  food();
+
+  for (const [entry, name] of [
+    ["sureHand", "Sure Hand"],
+    ["airDart", "Air dart"],
+    ["coinTurn", "Coin-turn"],
+  ] as const) {
+    redraw(entry);
+    expect(button.style.setProperty).toHaveBeenLastCalledWith(
+      "--icon",
+      `url("/ability-icons/${entry}.png")`,
+    );
+    expect(button.dataset.count).toBe("");
+    expect(button.lastElementChild!.textContent).toBe(name);
+    expect(slot(0).title).toBe(name);
+    expect(slot(0).ariaLabel).toBe(`1. ${name}`);
+  }
+
+  redraw("");
+  expect(button.style.setProperty).toHaveBeenLastCalledWith("--icon", "");
+  expect(button.dataset.count).toBe("");
+  expect(button.lastElementChild!.textContent).toBe("");
+  expect(slot(0).ariaLabel).toBe("1. Empty slot");
+  expect(slot(0).draggable).toBe(false);
+  food();
+  expect(group.children[0]).toBe(button);
+  expect(button.children[0]!.textContent).toBe("1");
 });
 
 test("dropping sources places entries, slot drags swap, and a drop outside clears", () => {

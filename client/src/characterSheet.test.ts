@@ -4,12 +4,15 @@ import {
   GEAR_SLOTS,
   APPEARANCE_INTENT,
   CAST_INTENT,
+  combatSpellsInGateOrder,
   PIN_INTENT,
   PRAYER_INTENT,
+  prayersInLevelOrder,
   SKILLS,
   SPELL_INTENT,
   STANCE_INTENT,
   TAKE_OFF_INTENT,
+  utilitySpellsInGateOrder,
   xpForLevel,
 } from "@runic/shared";
 import { beforeEach, describe, expect, test, vi, type Mock } from "vitest";
@@ -26,7 +29,8 @@ vi.stubGlobal("HTMLInputElement", FakeInput);
 vi.stubGlobal("innerHeight", 700);
 vi.stubGlobal("innerWidth", 1000);
 
-const element = () => ({
+const element = (tagName = "div") => ({
+  tagName,
   append(...children: any[]) {
     this.children.push(...children);
   },
@@ -825,7 +829,11 @@ describe("the Spellbook tab", () => {
       "Earth surge: Magic 30, 2 earth, 1 air, 1 fury, +400 hit, Held for 12 ticks",
       "Fire surge: Magic 35, 3 fire, 2 air, 1 fury, +450 hit, Burns for 3 hits of 20% over 6 ticks",
     ]);
-    expect(spells()[0].children.map((part: any) => part.textContent)).toEqual([
+    expect(
+      spells()[0]
+        .children.slice(1)
+        .map((part: { textContent: string }) => part.textContent),
+    ).toEqual([
       "Air dart",
       "Magic 1 · 1 air, 1 focus · +100 hit",
       "5 points off Accuracy for 20 ticks",
@@ -912,7 +920,11 @@ describe("the Spellbook tab's utility spells", () => {
       "Coin-turn: Magic 20, 3 fire, 1 focus, Turns one item into the store's price in coins",
       "Hollow teleport: Magic 28, 3 earth, 1 air, 1 fury, Moves you beside Hollis in Runestone Hollow",
     ]);
-    expect(spells()[0].children.map((part: any) => part.textContent)).toEqual([
+    expect(
+      spells()[0]
+        .children.slice(1)
+        .map((part: { textContent: string }) => part.textContent),
+    ).toEqual([
       "Village teleport",
       "Magic 12 · 3 air, 1 fury",
       "Moves you to the village square",
@@ -1014,11 +1026,11 @@ describe("the Prayer tab", () => {
       "Ward of Steel: Prayer 31, Halves melee enemies' landed hits, drains 40 points a minute",
       "Ward of Runes: Prayer 34, Halves magic enemies' landed hits, drains 40 points a minute",
     ]);
-    expect(prayers()[1].children.map((part: any) => part.textContent)).toEqual([
-      "Firm Grip",
-      "Prayer 4 · Drains 10 a minute",
-      "+50 hit",
-    ]);
+    expect(
+      prayers()[1]
+        .children.slice(1)
+        .map((part: { textContent: string }) => part.textContent),
+    ).toEqual(["Firm Grip", "Prayer 4 · Drains 10 a minute", "+50 hit"]);
   });
 
   test("shows the points as a bar and a number", () => {
@@ -1096,4 +1108,26 @@ describe("the Prayer tab", () => {
     expect(el("sheet-prayer").hidden).toBe(false);
     expect(el("sheet-spellbook").hidden).toBe(true);
   });
+});
+
+test("every prayer and spell row shows its own decorative icon", () => {
+  const groups = [
+    ["prayers", prayersInLevelOrder()],
+    ["spellbook", combatSpellsInGateOrder()],
+    ["utility-spells", utilitySpellsInGateOrder()],
+  ] as const;
+  for (const [group, ids] of groups) {
+    expect(
+      el(group).children.map((row: { children: unknown[] }) => row.children[0]),
+    ).toEqual(
+      ids.map((id) =>
+        expect.objectContaining({
+          tagName: "img",
+          src: `/ability-icons/${id}.png`,
+          alt: "",
+          draggable: false,
+        }),
+      ),
+    );
+  }
 });

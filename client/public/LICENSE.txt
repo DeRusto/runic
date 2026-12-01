@@ -6,6 +6,10 @@ its terms first, and don't assume that anything here is yours to redistribute.
 
 Where the terms are recorded:
 
+ability-icons/
+    ability-icons/LICENSE.txt lists the paid Craftpix packs and original
+    files behind the prayer and spell icons. Craftpix's terms apply.
+
 icons/
     icons/LICENSE.txt. Most of the icons are Craftpix files and are NOT CC0:
     that file names each one, and the few rendered from CC0 models.
