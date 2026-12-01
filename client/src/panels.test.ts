@@ -1,5 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { addPanel, watchPanels } from "./panels.ts";
+import { addTip, hideTip } from "./tooltip.ts";
 
 class FakeInput {}
 vi.stubGlobal("HTMLInputElement", FakeInput);
@@ -7,9 +8,15 @@ vi.stubGlobal("innerWidth", 1000);
 vi.stubGlobal("innerHeight", 700);
 let keydown: (event: object) => void;
 let resize: () => void;
+const tooltip = {
+  hidden: true,
+  replaceChildren: vi.fn(),
+  offsetWidth: 100,
+  offsetHeight: 20,
+  style: {},
+};
 vi.stubGlobal("document", {
-  // The one tooltip, which closing a panel hides.
-  getElementById: () => ({}),
+  getElementById: () => tooltip,
   addEventListener: (_: string, listener: typeof keydown) =>
     (keydown = listener),
 });
@@ -48,6 +55,7 @@ type FakePanel = ReturnType<typeof fakePanel>;
 
 let shown: { closed: () => void }[] = [];
 beforeEach(() => {
+  hideTip();
   for (const handle of shown) handle.closed();
   shown = [];
 });
@@ -70,6 +78,22 @@ const drag = (element: FakePanel, from: number[], to: number[]) => {
   // The browser releases capture on pointerup and on pointercancel alike.
   element.titleBar.onlostpointercapture!({});
 };
+
+test("closing a panel with Escape keeps the tooltip for the shortcut that has focus", () => {
+  const panel = open();
+  const shortcut = {
+    isConnected: true,
+    matches: () => true,
+    getBoundingClientRect: () => ({ left: 100, top: 500, width: 36 }),
+  } as unknown as HTMLElement;
+  addTip(shortcut, () => ["Air dart"], { keyboardFocus: true });
+  shortcut.onfocus!({} as FocusEvent);
+  expect(tooltip.replaceChildren).toHaveBeenLastCalledWith("Air dart");
+
+  keydown({ key: "Escape", target: shortcut });
+  expect(panel.close).toHaveBeenCalledOnce();
+  expect(tooltip.hidden).toBe(false);
+});
 
 test("the panel opened last is in front, above the others", () => {
   const a = open();
