@@ -5,8 +5,9 @@ export type TipContent = string | (string | HTMLElement)[];
 
 type Point = { x: number; y: number };
 type Size = { width: number; height: number };
-type TipTarget = { element: HTMLElement; content: () => TipContent };
 type Cursor = { clientX: number; clientY: number };
+type TipParts = (string | HTMLElement)[];
+type TipTarget = { element: HTMLElement; parts: () => TipParts };
 
 /** Spec §5. */
 const CURSOR_GAP_PX = 12;
@@ -27,9 +28,11 @@ export function tipPosition(cursor: Point, tip: Size, window: Size) {
   };
 }
 
-/** Canvas tips are drawn by the world, so only HTML targets supply content for refreshTip. */
-let hovered: { cursor: Cursor; target?: TipTarget } | undefined;
+/** A canvas tip has no HTML target, but can still return after the shortcut loses focus. */
+let hovered:
+  { cursor: Cursor; parts: () => TipParts; element?: HTMLElement } | undefined;
 let focused: TipTarget | undefined;
+let focusTakesPrecedence = false;
 
 const tooltip = () => document.getElementById("tooltip")!;
 
@@ -41,7 +44,7 @@ export function tipLine(text: string, className: string) {
   return line;
 }
 
-function renderTip(content: (string | HTMLElement)[], cursor: Cursor) {
+function renderTip(content: TipParts, cursor: Cursor) {
   const tip = tooltip();
   tip.hidden = content.every((part) => part === "");
   if (tip.hidden) return;
@@ -59,19 +62,19 @@ function renderTip(content: (string | HTMLElement)[], cursor: Cursor) {
 
 /** Shows a canvas tooltip. A state refresh preserves keyboard focus until the pointer moves. */
 export function showTip(
-  content: (string | HTMLElement)[],
+  content: TipParts,
   cursor: Cursor,
   { refresh = false } = {},
 ) {
-  if (refresh && focused && (!hovered || hovered.target)) return;
-  hovered = { cursor };
-  renderTip(content, cursor);
+  if (!refresh) focusTakesPrecedence = false;
+  hovered = { cursor, parts: () => content };
+  refreshTip();
 }
 
 /** Ends the pointer tooltip, optionally only for targets within a closing panel or row. */
 export function hidePointerTip(within?: HTMLElement) {
   if (within) {
-    const target = hovered?.target?.element;
+    const target = hovered?.element;
     if (!target || (target !== within && !within.contains(target))) return;
   }
   hovered = undefined;
@@ -83,17 +86,8 @@ export function hidePointerTip(within?: HTMLElement) {
 export function hideTip() {
   hovered = undefined;
   focused = undefined;
+  focusTakesPrecedence = false;
   tooltip().hidden = true;
-}
-
-function drawTip({ element, content }: TipTarget, cursor: Cursor) {
-  const shown = content();
-  renderTip(
-    typeof shown === "string"
-      ? colouredNames(shown, [element.dataset.item ?? ""])
-      : shown,
-    cursor,
-  );
 }
 
 /**
@@ -105,9 +99,19 @@ export function addTip(
   content: () => TipContent,
   { keyboardFocus = false } = {},
 ) {
+  const target = {
+    element,
+    parts: () => {
+      const shown = content();
+      return typeof shown === "string"
+        ? colouredNames(shown, [element.dataset.item ?? ""])
+        : shown;
+    },
+  };
   element.onpointermove = element.onpointerdown = (event) => {
+    focusTakesPrecedence = false;
     hovered = {
-      target: { element, content },
+      ...target,
       cursor: { clientX: event.clientX, clientY: event.clientY },
     };
     refreshTip();
@@ -117,27 +121,28 @@ export function addTip(
 
   element.onfocus = () => {
     if (!element.matches(":focus-visible")) return;
-    hovered = undefined;
-    focused = { element, content };
+    focusTakesPrecedence = true;
+    focused = target;
     refreshTip();
   };
   element.onblur = () => {
     if (focused?.element !== element) return;
     focused = undefined;
-    if (!hovered) hideTip();
+    if (hovered) refreshTip();
+    else hideTip();
   };
 }
 
 /** Redraws an attached tip when its content can change without pointer or focus movement. */
 export function refreshTip() {
   if (!hovered && !focused) return;
-  if (hovered?.target?.element.isConnected === false) hovered = undefined;
+  if (hovered?.element?.isConnected === false) hovered = undefined;
   if (focused?.element.isConnected === false) focused = undefined;
-  if (hovered) {
-    if (hovered.target) drawTip(hovered.target, hovered.cursor);
-  } else if (focused) {
+  if (focused && (focusTakesPrecedence || !hovered)) {
     const { left, top, width } = focused.element.getBoundingClientRect();
-    drawTip(focused, { clientX: left + width / 2, clientY: top });
+    renderTip(focused.parts(), { clientX: left + width / 2, clientY: top });
+  } else if (hovered) {
+    renderTip(hovered.parts(), hovered.cursor);
   } else {
     hideTip();
   }

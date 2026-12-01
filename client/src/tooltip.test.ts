@@ -114,14 +114,19 @@ describe("a tooltip under a still pointer", () => {
     expect(tip.hidden).toBe(true);
   });
 
-  test("a world hover survives refresh, then gives way to the shortcut that still has focus", () => {
-    const shortcut = {
+  const shortcut = () => {
+    const element = {
       isConnected: true,
       matches: () => true,
       getBoundingClientRect: () => ({ left: 100, top: 500, width: 36 }),
     } as unknown as HTMLElement;
-    addTip(shortcut, () => ["Sure Hand"], { keyboardFocus: true });
-    shortcut.onfocus!({} as FocusEvent);
+    addTip(element, () => ["Sure Hand"], { keyboardFocus: true });
+    return element;
+  };
+
+  test("a world hover survives refresh, then gives way to the shortcut that still has focus", () => {
+    const button = shortcut();
+    button.onfocus!({} as FocusEvent);
     const cursor = { clientX: 50, clientY: 400 };
     showTip(["Spider"], cursor, { refresh: true });
     expect(tip.shown).toEqual(["Sure Hand"]);
@@ -132,10 +137,35 @@ describe("a tooltip under a still pointer", () => {
     showTip(["Goblin"], cursor, { refresh: true });
     expect(tip.shown).toEqual(["Goblin"]);
 
+    button.onfocus!({} as FocusEvent);
+    expect(tip.shown).toEqual(["Sure Hand"]);
+    button.onblur!({} as FocusEvent);
+    expect(tip.shown).toEqual(["Goblin"]);
+
+    button.onfocus!({} as FocusEvent);
     hidePointerTip();
     expect(tip.hidden).toBe(false);
     expect(tip.shown).toEqual(["Sure Hand"]);
-    shortcut.onblur!({} as FocusEvent);
+    button.onblur!({} as FocusEvent);
+    expect(tip.hidden).toBe(true);
+  });
+
+  test("a stationary pointer's tooltip returns after tabbing off a shortcut", () => {
+    let count = 1;
+    const item = hovered(() => [`${count} copper bars`]);
+    const button = shortcut();
+    button.onfocus!({} as FocusEvent);
+    expect(tip.shown).toEqual(["Sure Hand"]);
+
+    count = 2;
+    button.onblur!({} as FocusEvent);
+    expect(tip.hidden).toBe(false);
+    expect(tip.shown).toEqual(["2 copper bars"]);
+
+    button.onfocus!({} as FocusEvent);
+    item.onpointerleave!({} as PointerEvent);
+    expect(tip.shown).toEqual(["Sure Hand"]);
+    button.onblur!({} as FocusEvent);
     expect(tip.hidden).toBe(true);
   });
 });
