@@ -18,6 +18,7 @@ import {
   type CombatSpell,
   type UtilitySpell,
 } from "@runic/shared";
+import { abilityIconUrl } from "./abilityIcons.ts";
 import type { SyncedPlayer } from "./characterSheet.ts";
 import { iconUrl } from "./itemIcons.ts";
 import type { WorldConnection } from "./players.ts";
@@ -199,6 +200,7 @@ export function showAbilityBar(
             ? UTILITY_SPELLS[entry]
             : undefined;
         const prayer = isPrayer(entry) ? entry : undefined;
+        const abilityId = prayer ?? (combat || utility ? entry : undefined);
         const ability = prayer ? PRAYERS[prayer] : spell;
         const name = ability?.name ?? (entry ? itemName(entry) : "Empty slot");
         const supply =
@@ -221,10 +223,12 @@ export function showAbilityBar(
         button.draggable = !!entry;
         button.dataset.entry = entry;
         button.dataset.count = supply ? String(supply.count) : "";
-        button.style.setProperty(
-          "--icon",
-          supply ? `url("${iconUrl(entry)}")` : "",
-        );
+        const icon = abilityId
+          ? abilityIconUrl(abilityId)
+          : supply
+            ? iconUrl(entry)
+            : "";
+        button.style.setProperty("--icon", icon ? `url("${icon}")` : "");
         button.lastElementChild!.textContent = ability ? name : "";
         const description = [
           name,

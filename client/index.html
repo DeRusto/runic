@@ -299,11 +299,28 @@
       #ability-bar > button > * {
         pointer-events: none;
       }
+      #ability-bar > button {
+        overflow: visible;
+      }
       #ability-bar > button > span {
+        display: none;
+      }
+      #ability-bar > button:focus-visible {
+        z-index: 1;
+      }
+      #ability-bar > button:focus-visible > span:not(:empty) {
+        position: absolute;
+        bottom: calc(100% + 4px);
+        left: 50%;
         display: block;
-        padding: 6px 2px 0;
-        font: 700 8px/1.1 system-ui;
+        transform: translateX(-50%);
+        padding: 3px 6px;
+        border: 1px solid #8a6a44;
+        border-radius: 3px;
+        background: #1d1610;
         color: #efdcbc;
+        font: 600 12px system-ui;
+        white-space: nowrap;
       }
       #slots > button[data-locked="true"] {
         filter: grayscale(1);
@@ -431,6 +448,14 @@
         left: 3px;
         color: #8a6a44;
         font: 600 9px system-ui;
+      }
+      #ability-bar > button:has(> span:not(:empty)) > kbd {
+        color: #fff1d6;
+        text-shadow:
+          -1px 0 #000,
+          1px 0 #000,
+          0 -1px #000,
+          0 1px #000;
       }
       #bar-buttons button:hover {
         box-shadow:
@@ -768,9 +793,10 @@
       #utility-spells-heading {
         margin: 12px 0 0;
       }
-      :is(#spellbook, #utility-spells) .spell {
+      :is(#spellbook .spell, #utility-spells .spell, #prayers .prayer) {
         display: grid;
-        gap: 1px;
+        grid-template-columns: 36px minmax(0, 1fr);
+        gap: 1px 8px;
         padding: 5px 8px;
         border: 0;
         border-radius: 2px;
@@ -781,11 +807,24 @@
         font-size: 12px;
         text-align: left;
       }
-      :is(#spellbook, #utility-spells) .spell span:first-child {
+      .ability-entry-icon {
+        grid-row: 1 / span 3;
+        align-self: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 2px;
+        pointer-events: none;
+      }
+      :is(#spellbook .spell, #utility-spells .spell, #prayers .prayer) > span {
+        grid-column: 2;
+      }
+      :is(#spellbook .spell, #utility-spells .spell, #prayers .prayer)
+        > span:first-of-type {
         font-size: 13px;
         font-weight: bold;
       }
-      :is(#spellbook, #utility-spells) .spell span:not(:first-child) {
+      :is(#spellbook .spell, #utility-spells .spell, #prayers .prayer)
+        > span:not(:first-of-type) {
         opacity: 0.85;
       }
       :is(#spellbook, #utility-spells) .spell[aria-pressed="true"] {
@@ -811,26 +850,6 @@
       #prayers {
         display: grid;
         gap: 4px;
-      }
-      #prayers .prayer {
-        display: grid;
-        gap: 1px;
-        padding: 5px 8px;
-        border: 0;
-        border-radius: 2px;
-        background: #2a1f14;
-        outline: 1px solid #8a6a44;
-        color: inherit;
-        font: inherit;
-        font-size: 12px;
-        text-align: left;
-      }
-      #prayers .prayer span:first-child {
-        font-size: 13px;
-        font-weight: bold;
-      }
-      #prayers .prayer span:not(:first-child) {
-        opacity: 0.85;
       }
       #prayers .prayer[aria-pressed="true"] {
         background: #1f3550;

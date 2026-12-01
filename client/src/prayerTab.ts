@@ -7,6 +7,7 @@ import {
 import type { SyncedPlayer } from "./characterSheet.ts";
 import type { WorldConnection } from "./players.ts";
 import type { AbilitySource } from "./abilityBar.ts";
+import { abilityEntryIcon } from "./abilityIcons.ts";
 import { usePrayer } from "./prayerToggle.ts";
 
 /**
@@ -35,7 +36,7 @@ export function showPrayerTab(
       part.textContent = text;
       return part;
     });
-    row.append(...parts);
+    row.append(abilityEntryIcon(prayer), ...parts);
     row.setAttribute(
       "aria-label",
       `${name}: Prayer ${level}, ${effect}, drains ${drain} points a minute`,

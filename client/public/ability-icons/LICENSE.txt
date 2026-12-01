@@ -1,0 +1,52 @@
+Runic prayer and spell icons by Craftpix
+
+The owner obtained these paid packs through the publisher's itch.io shop.
+The packs link to https://craftpix.net/file-licenses/ (section 1, Premium and
+Paid Products). Runic includes only the icons it uses, resized to 72 × 72
+pixels for the game under the same treatment as its Craftpix item icons.
+See ../icons/LICENSE.txt for the repository's ruling and licence summary.
+The Craftpix terms govern these files. The MIT License does not cover them.
+
+Pack sources and original file names follow. Air dart and Air surge were
+recoloured to distinguish their wind effects from the other elements.
+
+https://free-game-assets.itch.io/50-rpg-cryomancer-skill-icon-pack
+    waterDart.png from PNG/7.png
+    waterSurge.png from PNG/44.png
+
+https://free-game-assets.itch.io/50-rpg-paladin-skill-icons
+    lightStep.png from PNG/30.png
+    wardOfSteel.png from PNG/34.png
+    wardOfRunes.png from PNG/39.png
+
+https://free-game-assets.itch.io/druid-skill-game-icons
+    farSight.png from PNG/38.png
+    hollowTeleport.png from PNG/32.png
+
+https://free-game-assets.itch.io/rpg-buff-skill-icons
+    quickShadow.png from PNG/27.png
+    wardOfArrows.png from PNG/33.png
+    coinTurn.png from PNG/25.png
+
+https://free-game-assets.itch.io/rpg-dwarf-skill-icons
+    firmGrip.png from PNG/3.png
+    trueAim.png from PNG/12.png
+
+https://free-game-assets.itch.io/rpg-earth-magician-skill-icons
+    stoneFist.png from PNG/7.png
+    giantsWrath.png from PNG/31.png
+    earthDart.png from PNG/22.png
+    earthSurge.png from PNG/36.png
+
+https://free-game-assets.itch.io/rpg-illusionist-skill-icons
+    mistWalker.png from PNG/43.png
+    villageTeleport.png from PNG/19.png
+
+https://free-game-assets.itch.io/rpg-priest-skill-icons
+    sureHand.png from PNG/6.png
+    airDart.png from PNG/15.png
+    airSurge.png from PNG/1.png
+
+https://free-game-assets.itch.io/rpg-pyromancer-skill-icons
+    fireDart.png from PNG/21.png
+    fireSurge.png from PNG/8.png

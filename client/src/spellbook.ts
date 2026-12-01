@@ -18,6 +18,7 @@ import {
   type UtilitySpell,
 } from "@runic/shared";
 import type { AbilitySource } from "./abilityBar.ts";
+import { abilityEntryIcon } from "./abilityIcons.ts";
 import type { SyncedPlayer } from "./characterSheet.ts";
 import type { WorldConnection } from "./players.ts";
 import {
@@ -27,7 +28,12 @@ import {
 } from "./slotTakeover.ts";
 
 /** A spell's button: its name, then its costs, then what it does, each a line; the label reads them all. */
-function spellButton(name: string, costs: string[], does: string) {
+function spellButton(
+  spell: CombatSpell | UtilitySpell,
+  name: string,
+  costs: string[],
+  does: string,
+) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "spell";
@@ -36,7 +42,7 @@ function spellButton(name: string, costs: string[], does: string) {
     part.textContent = text;
     return part;
   });
-  button.append(...parts);
+  button.append(abilityEntryIcon(spell), ...parts);
   button.setAttribute("aria-label", `${name}: ${[...costs, does].join(", ")}`);
   return button;
 }
@@ -79,6 +85,7 @@ export function showSpellbook(
   const spells = combatSpellsInGateOrder().map((spell) => {
     const { name, gate, hitBonus, effect } = COMBAT_SPELLS[spell];
     const button = spellButton(
+      spell,
       name,
       [`Magic ${gate}`, runesLine(spell), `+${hitBonus} hit`],
       effect,
@@ -94,6 +101,7 @@ export function showSpellbook(
   const utilities = utilitySpellsInGateOrder().map((spell) => {
     const { name, gate, does } = UTILITY_SPELLS[spell];
     const button = spellButton(
+      spell,
       name,
       [`Magic ${gate}`, utilityRunesLine(spell)],
       does,
