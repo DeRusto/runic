@@ -23,6 +23,7 @@ import {
 } from "./characterSheet.ts";
 import type { WorldConnection } from "./players.ts";
 import { slotTakeover, takeOverSlots } from "./slotTakeover.ts";
+import { hideTip } from "./tooltip.ts";
 
 class FakeInput {}
 vi.stubGlobal("HTMLInputElement", FakeInput);
@@ -160,6 +161,7 @@ const tipOf = (target: any) => {
 
 beforeEach(() => {
   byId = new Map();
+  hideTip();
   el("sheet").hidden = true;
   el("sheet-skills").hidden = true;
   room = { send: vi.fn() };
