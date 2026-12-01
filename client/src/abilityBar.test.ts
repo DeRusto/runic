@@ -7,6 +7,7 @@ import {
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { showAbilityBar } from "./abilityBar.ts";
 import type { SyncedPlayer } from "./characterSheet.ts";
+import { hideTip, refreshTip } from "./tooltip.ts";
 
 class ElementStub {
   tagName: string;
@@ -14,16 +15,23 @@ class ElementStub {
     this.tagName = tag.toUpperCase();
   }
   children: ElementStub[] = [];
+  hidden = true;
+  isConnected = true;
+  offsetWidth = 100;
+  offsetHeight = 20;
   dataset: Record<string, string> = {};
   style = { setProperty: vi.fn() };
+  matches() {
+    return true;
+  }
+  getBoundingClientRect() {
+    return { left: 400, top: 550, width: 36 };
+  }
   setAttribute() {}
   contains() {
     return false;
   }
   removeAttribute() {}
-  get lastElementChild() {
-    return this.children.at(-1);
-  }
   append(...children: ElementStub[]) {
     this.children.push(...children);
   }
@@ -43,8 +51,10 @@ const send = vi.fn();
 const say = vi.fn();
 const useSpell = vi.fn();
 const group = element();
+const tooltip = element();
 const doc = {
   createElement: element,
+  getElementById: () => tooltip,
   ondragover: undefined,
   ondrop: undefined as undefined | ((event: DragEvent) => void),
 };
@@ -52,18 +62,28 @@ let bar: ReturnType<typeof showAbilityBar>;
 
 beforeEach(() => {
   vi.stubGlobal("document", doc);
+  vi.stubGlobal("innerWidth", 1000);
+  vi.stubGlobal("innerHeight", 700);
   send.mockClear();
   say.mockClear();
   useSpell.mockClear();
   bar = showAbilityBar(group as unknown as HTMLElement, send, useSpell, say);
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  hideTip();
+  vi.unstubAllGlobals();
+});
 
-const draw = (inventory: string[], inventoryCounts: number[], magicXp = 0) =>
+const draw = (
+  inventory: string[],
+  inventoryCounts: number[],
+  magicXp = 0,
+  first = "airDart",
+) =>
   bar.draw({
     shortcuts: {
       abilitySlots: [
-        "airDart",
+        first,
         "waterDart",
         "cookedPerch",
         "mightPotion",
@@ -75,6 +95,8 @@ const draw = (inventory: string[], inventoryCounts: number[], magicXp = 0) =>
     inventoryCounts,
     skills: { magicXp },
     equipment: {},
+    prayers: [],
+    prayerPoints: 10,
     combatSpell: "airDart",
   } as unknown as SyncedPlayer);
 
@@ -155,7 +177,6 @@ test("replacing a shortcut redraws its icon, count and name in the same slot", (
       'url("/icons/cookedPerch.png")',
     );
     expect(button.dataset.count).toBe("3");
-    expect(button.lastElementChild!.textContent).toBe("");
     expect(slot(0).ariaLabel).toBe("1. Cooked perch. 3 in inventory");
   };
   food();
@@ -171,20 +192,61 @@ test("replacing a shortcut redraws its icon, count and name in the same slot", (
       `url("/ability-icons/${entry}.png")`,
     );
     expect(button.dataset.count).toBe("");
-    expect(button.lastElementChild!.textContent).toBe(name);
-    expect(slot(0).title).toBe(name);
+    expect(button.children).toHaveLength(1);
+    expect(slot(0).title).toBeUndefined();
     expect(slot(0).ariaLabel).toBe(`1. ${name}`);
   }
 
   redraw("");
   expect(button.style.setProperty).toHaveBeenLastCalledWith("--icon", "");
   expect(button.dataset.count).toBe("");
-  expect(button.lastElementChild!.textContent).toBe("");
   expect(slot(0).ariaLabel).toBe("1. Empty slot");
   expect(slot(0).draggable).toBe(false);
   food();
   expect(group.children[0]).toBe(button);
   expect(button.children[0]!.textContent).toBe("1");
+});
+
+const tipLines = () => tooltip.children.map((line) => line.textContent);
+
+test("hovering a shortcut shows its shared tooltip and refreshes it when the slot changes", () => {
+  draw([], []);
+  slot(0).onpointermove?.({ clientX: 400, clientY: 550 } as PointerEvent);
+  expect(tooltip.hidden).toBe(false);
+  expect(tipLines()).toEqual(["Air dart", "You have run out of runes."]);
+  expect(slot(0).ariaLabel).toBe("1. Air dart. You have run out of runes.");
+
+  draw(["cookedPerch"], [3], 0, "cookedPerch");
+  refreshTip();
+  expect(tipLines()).toEqual(["Cooked perch", "3 in inventory"]);
+  expect(slot(0).ariaLabel).toBe("1. Cooked perch. 3 in inventory");
+
+  slot(0).onpointerleave!({} as PointerEvent);
+  draw([], []);
+  refreshTip();
+  expect(tooltip.hidden).toBe(true);
+});
+
+test("keyboard focus shows the shared tooltip beside the shortcut until blur", () => {
+  draw([], [], 0, "sureHand");
+  slot(0).onfocus?.({} as FocusEvent);
+  expect(tooltip.hidden).toBe(false);
+  expect(tipLines()).toEqual(["Sure Hand"]);
+  expect(tooltip.style).toMatchObject({ left: "430px", top: "518px" });
+
+  draw(["airRune", "focusRune"], [5, 5]);
+  refreshTip();
+  expect(tipLines()).toEqual(["Air dart"]);
+
+  slot(0).onpointermove!({ clientX: 410, clientY: 570 } as PointerEvent);
+  expect(tooltip.style).toMatchObject({ left: "422px", top: "538px" });
+  slot(0).onpointerleave!({} as PointerEvent);
+  expect(tooltip.style).toMatchObject({ left: "430px", top: "518px" });
+
+  slot(0).onblur!({} as FocusEvent);
+  draw([], [], 0, "sureHand");
+  refreshTip();
+  expect(tooltip.hidden).toBe(true);
 });
 
 test("dropping sources places entries, slot drags swap, and a drop outside clears", () => {

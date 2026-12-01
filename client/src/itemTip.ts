@@ -28,6 +28,7 @@ import {
   type PotionId,
   itemName,
 } from "@runic/shared";
+import { tipLine } from "./tooltip.ts";
 
 /** What a Delicious item's tooltip says under its kind (#221). */
 const DELICIOUS_LINE = "Delicious: an extra healing tick for 60 seconds.";
@@ -141,21 +142,14 @@ export function recipeTip(
   };
 }
 
-const line = (text: string, className: string) => {
-  const element = document.createElement("div");
-  element.className = className;
-  element.textContent = text;
-  return element;
-};
-
 /** The tooltip's parts for `tip`, which the page styles by class. */
 export function itemTipParts(tip: ItemTip) {
-  const lines = tip.stats.map((stat) => line(stat, "tip-stat"));
-  if (tip.virtue) lines.push(line(tip.virtue, `tip-stat ${tip.quality}`));
+  const lines = tip.stats.map((stat) => tipLine(stat, "tip-stat"));
+  if (tip.virtue) lines.push(tipLine(tip.virtue, `tip-stat ${tip.quality}`));
   return [
-    line(tip.name, `tip-name ${tip.quality}`),
-    line(tip.kind, "tip-kind"),
+    tipLine(tip.name, `tip-name ${tip.quality}`),
+    tipLine(tip.kind, "tip-kind"),
     ...(lines.length ? [document.createElement("hr"), ...lines] : []),
-    ...(tip.refusal ? [line(tip.refusal, "tip-refusal")] : []),
+    ...(tip.refusal ? [tipLine(tip.refusal, "tip-refusal")] : []),
   ];
 }

@@ -23,6 +23,7 @@ import type { SyncedPlayer } from "./characterSheet.ts";
 import { iconUrl } from "./itemIcons.ts";
 import type { WorldConnection } from "./players.ts";
 import { prayerToggleRefusal, usePrayer } from "./prayerToggle.ts";
+import { addTip, tipLine } from "./tooltip.ts";
 
 const ENTRY_DRAG_TYPE = "application/x-runic-ability";
 
@@ -40,6 +41,7 @@ export function showAbilityBar(
 ) {
   let player: SyncedPlayer | undefined;
   let dragged: number | undefined;
+  const descriptions: { name: string; count?: string; refusal?: string }[] = [];
   let lifted:
     | { button: HTMLElement; entry: string }
     | { button: HTMLElement; from: number }
@@ -70,13 +72,25 @@ export function showAbilityBar(
   const buttons = Array.from(ABILITY_KEYS, (key, slot) => {
     const button = document.createElement("button");
     const corner = document.createElement("kbd");
-    const label = document.createElement("span");
     corner.textContent = key;
     corner.setAttribute("aria-hidden", "true");
-    label.setAttribute("aria-hidden", "true");
-    button.append(corner, label);
+    button.append(corner);
     button.type = "button";
     button.ariaKeyShortcuts = `${key} M Delete`;
+    addTip(
+      button,
+      () => {
+        const details = descriptions[slot];
+        if (!details) return "";
+        const { name, count, refusal } = details;
+        return [
+          tipLine(name, "tip-name"),
+          ...(count ? [tipLine(count, "tip-kind")] : []),
+          ...(refusal ? [tipLine(refusal, "tip-refusal")] : []),
+        ];
+      },
+      { keyboardFocus: true },
+    );
     button.onclick = () => useSlot(slot);
     button.ondragstart = (event) => {
       if (!button.draggable) return;
@@ -229,15 +243,9 @@ export function showAbilityBar(
             ? iconUrl(entry)
             : "";
         button.style.setProperty("--icon", icon ? `url("${icon}")` : "");
-        button.lastElementChild!.textContent = ability ? name : "";
-        const description = [
-          name,
-          supply && `${supply.count} in inventory`,
-          refusal,
-        ]
-          .filter(Boolean)
-          .join(". ");
-        button.title = description;
+        const count = supply && `${supply.count} in inventory`;
+        descriptions[slot] = { name, count, refusal };
+        const description = [name, count, refusal].filter(Boolean).join(". ");
         button.ariaLabel = `${ABILITY_KEYS[slot]}. ${description}`;
       });
     },

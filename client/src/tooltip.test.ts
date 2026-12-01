@@ -83,6 +83,12 @@ describe("a tooltip under a still pointer", () => {
     expect(tip.hidden).toBe(false);
   });
 
+  test("only opt-in tips attach focus handlers", () => {
+    const element = hovered(() => ["Copper bar"]);
+    expect(element.onfocus).toBeUndefined();
+    expect(element.onblur).toBeUndefined();
+  });
+
   test("stays hidden after a panel hides it, though its row is still under the pointer", () => {
     hovered(() => ["Copper bar"]);
     hideTip();

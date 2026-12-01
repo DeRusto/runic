@@ -296,31 +296,8 @@
         filter: grayscale(1);
         opacity: 0.6;
       }
-      #ability-bar > button > * {
+      #ability-bar > button > kbd {
         pointer-events: none;
-      }
-      #ability-bar > button {
-        overflow: visible;
-      }
-      #ability-bar > button > span {
-        display: none;
-      }
-      #ability-bar > button:focus-visible {
-        z-index: 1;
-      }
-      #ability-bar > button:focus-visible > span:not(:empty) {
-        position: absolute;
-        bottom: calc(100% + 4px);
-        left: 50%;
-        display: block;
-        transform: translateX(-50%);
-        padding: 3px 6px;
-        border: 1px solid #8a6a44;
-        border-radius: 3px;
-        background: #1d1610;
-        color: #efdcbc;
-        font: 600 12px system-ui;
-        white-space: nowrap;
       }
       #slots > button[data-locked="true"] {
         filter: grayscale(1);
@@ -449,7 +426,7 @@
         color: #8a6a44;
         font: 600 9px system-ui;
       }
-      #ability-bar > button:has(> span:not(:empty)) > kbd {
+      #ability-bar > button[draggable="true"] > kbd {
         color: #fff1d6;
         text-shadow:
           -1px 0 #000,
