@@ -24,12 +24,12 @@ import {
   type TileKind,
 } from "@runic/shared";
 import type { AbilitySource } from "./abilityBar.ts";
-import type { OpenMenu, SyncedPlayer } from "./characterSheet.ts";
+import type { SyncedPlayer } from "./characterSheet.ts";
 import { iconUrl } from "./itemIcons.ts";
 import { itemTip, itemTipParts } from "./itemTip.ts";
 import { amountChoices, dragToReorder } from "./movingItems.ts";
 import type { WorldConnection } from "./players.ts";
-import { slotTakeover } from "./slotTakeover.ts";
+import type { InventoryClicks } from "./slotTakeover.ts";
 import { addTip } from "./tooltip.ts";
 
 /** A slot's count of coins in short form: `999`, `12K`, `3.4M` (village spec §3). */
@@ -44,7 +44,7 @@ export const shortCount = (count: number) =>
 export function showInventory(
   room: WorldConnection,
   tiles: TileKind[][],
-  openMenu: OpenMenu,
+  inventoryClicks: InventoryClicks,
   say: (line: string) => void,
   bindSource: AbilitySource,
 ) {
@@ -78,20 +78,17 @@ export function showInventory(
     // Not the slot's text, which shows coins in short form.
     const count = () => shown?.inventoryCounts[i] ?? 1;
     slot.onclick = () => {
-      const item = slot.dataset.item!;
-      const takeover = slotTakeover();
-      if (takeover) return item && takeover.click(i, item);
-      if (FOOD_HEALS.has(itemParts(item).base) || potionOf(item)) eat();
-      if (gearOf(item)) equip();
-      if (burialXp(item) !== undefined) bury();
+      const item = slot.dataset.item ?? "";
+      inventoryClicks.click(i, item, () => {
+        if (FOOD_HEALS.has(itemParts(item).base) || potionOf(item)) eat();
+        if (gearOf(item)) equip();
+        if (burialXp(item) !== undefined) bury();
+      });
     };
     slot.oncontextmenu = (event) => {
       event.preventDefault();
-      const item = slot.dataset.item;
-      if (!item) return;
-      const takeover = slotTakeover();
-      if (takeover) return openMenu(event, takeover.menu(i, item));
-      openMenu(event, [
+      const item = slot.dataset.item ?? "";
+      inventoryClicks.menu(event, i, item, () => [
         ...(FOOD_HEALS.has(itemParts(item).base)
           ? ([["Eat", eat]] as const)
           : []),

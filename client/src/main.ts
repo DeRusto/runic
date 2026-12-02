@@ -9,7 +9,6 @@ import {
 import { DefaultLoadingManager } from "three";
 import regionMap from "../../maps/region.tmj?raw";
 import regionTileset from "../../maps/region.tsj?raw";
-import { showBankWindow } from "./bankWindow.ts";
 import { addBarButtons } from "./barButtons.ts";
 import { addObstacles } from "./obstacles.ts";
 import { addMarks } from "./marks.ts";
@@ -39,7 +38,6 @@ import { addRegionMeshes } from "./regionMeshes.ts";
 import { focusOn, scene } from "./scene.ts";
 import { showSmithingPanel } from "./smithingPanel.ts";
 import { showSocialPanel } from "./socialPanel.ts";
-import { showStoreWindow } from "./storeWindow.ts";
 import { addStations } from "./stations.ts";
 
 const loading = document.getElementById("loading")!;
@@ -129,8 +127,6 @@ function enterWorld(room: WorldConnection) {
     strongbox: strongboxes.closedLooks,
   });
   showDialogueBox(room);
-  showStoreWindow(room, openMenu);
-  showBankWindow(room, openMenu);
   // On the frame after every panel's own handler, as the bottom bar draws its slots on the next frame.
   room.onStateChange(() => requestAnimationFrame(refreshTip));
 

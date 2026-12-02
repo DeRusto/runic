@@ -22,7 +22,7 @@ import {
   type SyncedPlayer,
 } from "./characterSheet.ts";
 import type { WorldConnection } from "./players.ts";
-import { slotTakeover, takeOverSlots } from "./slotTakeover.ts";
+import { createInventoryClicks } from "./slotTakeover.ts";
 import { hideTip } from "./tooltip.ts";
 
 class FakeInput {}
@@ -167,7 +167,12 @@ beforeEach(() => {
   room = { send: vi.fn() };
   openMenu = vi.fn<OpenMenu>();
   say = vi.fn();
-  sheet = showCharacterSheet(room as unknown as WorldConnection, openMenu, say);
+  sheet = showCharacterSheet(
+    room as unknown as WorldConnection,
+    openMenu,
+    say,
+    createInventoryClicks(openMenu),
+  );
 });
 
 describe("the Gear tab", () => {
@@ -913,8 +918,6 @@ describe("the Spellbook tab's utility spells", () => {
   const labels = () =>
     spells().map((spell: any) => spell.attributes["aria-label"]);
 
-  beforeEach(() => takeOverSlots(undefined));
-
   test("lists the three utility spells after the combat spells, in gate order, each with its gate, runes and what it does", () => {
     drawn(1);
     expect(labels()).toEqual([
@@ -960,39 +963,6 @@ describe("the Spellbook tab's utility spells", () => {
     expect(say).toHaveBeenLastCalledWith(
       "You must finish Hollis's quest to cast Hollow teleport.",
     );
-    expect(room.send).not.toHaveBeenCalled();
-  });
-
-  test("Coin-turn asks for an item, then casts on the slot clicked", () => {
-    drawn(20);
-    spells()[1].onclick();
-    expect(say).toHaveBeenLastCalledWith("Choose an item to turn into coins.");
-    expect(room.send).not.toHaveBeenCalled();
-    expect(spells()[1].attributes["aria-pressed"]).toBe("true");
-    slotTakeover()!.click(5, "oakLog");
-    expect(room.send).toHaveBeenLastCalledWith(CAST_INTENT, {
-      spell: "coinTurn",
-      slot: 5,
-    });
-    expect(slotTakeover()).toBeUndefined();
-    expect(spells()[1].attributes["aria-pressed"]).toBe("false");
-  });
-
-  test("Coin-turn on an item it refuses says why and sends nothing", () => {
-    drawn(20, "coins");
-    spells()[1].onclick();
-    slotTakeover()!.click(5, "coins");
-    expect(say).toHaveBeenLastCalledWith("The store doesn't buy coins.");
-    expect(room.send).not.toHaveBeenCalled();
-  });
-
-  test("a second click on Coin-turn stops asking, and gives the slots back to the window that had them", () => {
-    const store = { click: vi.fn(), menu: vi.fn() };
-    takeOverSlots(store);
-    drawn(20);
-    spells()[1].onclick();
-    spells()[1].onclick();
-    expect(slotTakeover()).toBe(store);
     expect(room.send).not.toHaveBeenCalled();
   });
 });

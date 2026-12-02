@@ -6,13 +6,11 @@ import {
   DEPOSIT_INTENT,
   DEPOSIT_INVENTORY_INTENT,
   EMPTY_SLOT,
-  EVENTS,
   WITHDRAW_INTENT,
-  type WorldEvent,
   itemName,
 } from "@runic/shared";
 import { shortCount } from "./inventorySlots.ts";
-import { takeOverSlots } from "./slotTakeover.ts";
+import type { InventoryClicks, SlotTakeover } from "./slotTakeover.ts";
 import type { OpenMenu, SyncedPlayer } from "./characterSheet.ts";
 import { iconUrl } from "./itemIcons.ts";
 import { itemTip, itemTipParts } from "./itemTip.ts";
@@ -25,7 +23,11 @@ import { addTip } from "./tooltip.ts";
  * The bank window (village spec §6): a 12×8 grid the server opens beside Aldous. A click withdraws a whole
  * slot and the inventory's slots deposit while it is open; right-click asks how many.
  */
-export function showBankWindow(room: WorldConnection, openMenu: OpenMenu) {
+export function showBankWindow(
+  room: WorldConnection,
+  openMenu: OpenMenu,
+  inventoryClicks: InventoryClicks,
+) {
   const panel = document.getElementById("bank")!;
   const used = document.getElementById("bank-used")!;
   let me: SyncedPlayer | undefined;
@@ -33,10 +35,15 @@ export function showBankWindow(room: WorldConnection, openMenu: OpenMenu) {
   const deposit = (slot: number, amount: number) =>
     room.send(DEPOSIT_INTENT, { slot, amount });
 
+  const bank: SlotTakeover = {
+    click: (slot) => deposit(slot, heldAt(slot)),
+    menu: (slot) =>
+      amountChoices("Deposit", heldAt(slot), (n) => deposit(slot, n)),
+  };
   const hide = () => {
     panel.hidden = true;
     placed.closed();
-    takeOverSlots(undefined);
+    inventoryClicks.closeWindow(bank);
   };
   /** The player shut it, so the server stops expecting them beside Aldous. */
   const close = () => {
@@ -99,21 +106,14 @@ export function showBankWindow(room: WorldConnection, openMenu: OpenMenu) {
     me = state.players.get(room.sessionId);
     if (!panel.hidden) draw();
   });
-  room.onMessage(EVENTS, (events: WorldEvent[]) => {
-    for (const event of events) {
-      if (!("player" in event) || event.player !== room.sessionId) continue;
-      if (event.type === "bankOpened") {
-        panel.hidden = false;
-        draw();
-        placed.opened();
-        takeOverSlots({
-          click: (slot) => deposit(slot, heldAt(slot)),
-          menu: (slot) =>
-            amountChoices("Deposit", heldAt(slot), (n) => deposit(slot, n)),
-        });
-      } else if (event.type === "bankClosed") hide();
-    }
-  });
   hide();
-  room.onLeave(hide);
+  return {
+    open() {
+      panel.hidden = false;
+      draw();
+      placed.opened();
+      inventoryClicks.openWindow(bank);
+    },
+    shut: hide,
+  };
 }

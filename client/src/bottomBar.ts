@@ -1,5 +1,6 @@
 import {
   CHAT,
+  EVENTS,
   levelFor,
   levelProgress,
   maxPrayerPoints,
@@ -11,11 +12,15 @@ import {
   xpForLevel,
   type ChatLine,
   type TileKind,
+  type WorldEvent,
 } from "@runic/shared";
 import { showCharacterSheet, type OpenMenu, xpTip } from "./characterSheet.ts";
 import { showAbilityBar } from "./abilityBar.ts";
+import { showBankWindow } from "./bankWindow.ts";
 import { showInventory } from "./inventorySlots.ts";
 import type { WorldConnection } from "./players.ts";
+import { createInventoryClicks } from "./slotTakeover.ts";
+import { showStoreWindow } from "./storeWindow.ts";
 import { addTip } from "./tooltip.ts";
 
 const MAX_CHAT_LINES = 200;
@@ -77,19 +82,26 @@ export function showBottomBar(
 
   const menu = document.getElementById("slot-menu")!;
   const openMenu: OpenMenu = (event, choices) => {
-    menu.replaceChildren(
-      ...choices.map(([label, choose]) => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.setAttribute("role", "menuitem");
-        button.textContent = label;
-        button.onclick = () => {
-          menu.hidden = true;
-          choose();
-        };
-        return button;
-      }),
-    );
+    const source = event.currentTarget;
+    const dismiss = () => {
+      if (menu.hidden || menu.firstElementChild !== buttons[0]) return;
+      const restoreFocus = menu.contains(document.activeElement);
+      menu.hidden = true;
+      if (restoreFocus && source instanceof HTMLButtonElement) source.focus();
+    };
+    const buttons = choices.map(([label, choose]) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.setAttribute("role", "menuitem");
+      button.textContent = label;
+      button.onclick = () => {
+        if (menu.hidden || menu.firstElementChild !== buttons[0]) return;
+        dismiss();
+        choose();
+      };
+      return button;
+    });
+    menu.replaceChildren(...buttons);
     menu.style.left = `${event.clientX}px`;
     // The bar is at the bottom of the window, so the menu opens upwards.
     menu.style.top = "";
@@ -100,8 +112,30 @@ export function showBottomBar(
       menu.style.top = `${event.clientY}px`;
       menu.style.bottom = "";
     }
-    (menu.firstElementChild as HTMLElement).focus();
+    buttons[0]?.focus();
+    return dismiss;
   };
+  const inventoryClicks = createInventoryClicks(openMenu);
+  const store = showStoreWindow(room, openMenu, inventoryClicks);
+  const bank = showBankWindow(room, openMenu, inventoryClicks);
+  const resetInventoryWindows = () => {
+    inventoryClicks.reset();
+    store.shut();
+    bank.shut();
+  };
+  room.onLeave(resetInventoryWindows);
+  // The server forgets these windows on a drop without sending close events.
+  room.onDrop(resetInventoryWindows);
+  room.onMessage(EVENTS, (events: WorldEvent[]) => {
+    for (const event of events) {
+      if (!("player" in event) || event.player !== room.sessionId) continue;
+      if (event.type === "storeOpened") store.open();
+      if (event.type === "storeClosed") store.shut();
+      if (event.type === "bankOpened") bank.open();
+      if (event.type === "bankClosed") bank.shut();
+      if (event.type === "dealAnswered") store.answer(event.done);
+    }
+  });
   menu.hidden = true;
   menu.oncontextmenu = (event) => event.preventDefault();
   menu.onkeydown = (event) => {
@@ -133,17 +167,24 @@ export function showBottomBar(
   const abilityBar = showAbilityBar(
     document.getElementById("ability-bar")!,
     room.send.bind(room),
-    (spell, button) => sheet.useSpell(spell, button),
+    (spell) => sheet.useSpell(spell),
     printChatLine,
+    inventoryClicks,
   );
   const drawInventory = showInventory(
     room,
     tiles,
-    openMenu,
+    inventoryClicks,
     printChatLine,
     abilityBar.bindSource,
   );
-  const sheet = showCharacterSheet(room, openMenu, printChatLine, abilityBar);
+  const sheet = showCharacterSheet(
+    room,
+    openMenu,
+    printChatLine,
+    inventoryClicks,
+    abilityBar,
+  );
 
   const prayer = document.getElementById("prayer-points")!;
   const health = document.getElementById("health")!;
