@@ -4,7 +4,6 @@ import {
   DELICIOUS_BUFF_PERCENT,
   DELICIOUS_BUFF_TICKS,
   EAT_INTERVAL_TICKS,
-  EAT_SWING_DELAY_TICKS,
   EMPTY_SLOT,
   FOOD_HEALS,
   FORTITUDE_POTION_PERCENT,
@@ -16,11 +15,15 @@ import {
   REGEN_INTERVAL_TICKS,
   REGEN_PERCENT_OF_MAX_HEALTH,
 } from "@runic/shared";
+import type { PlayerAttackAction } from "./playerAttackAction.ts";
 import { maxHealthTotal, type World } from "./worldContext.ts";
 
 /** Eating food and drinking potions, and the healing and Virtues that follow (spec §6, #221, #222). */
 export class Eating {
-  constructor(private readonly world: World) {}
+  constructor(
+    private readonly world: World,
+    private readonly attacks: PlayerAttackAction,
+  ) {}
 
   eat(id: string, slot: number) {
     const player = this.world.state.players.get(id)!;
@@ -34,10 +37,7 @@ export class Eating {
     )
       return;
     unsynced.nextEatTick = this.world.state.tick + EAT_INTERVAL_TICKS;
-    // From now if no swing is waiting, or a past timer would swallow the delay.
-    unsynced.nextSwingTick =
-      Math.max(unsynced.nextSwingTick, this.world.state.tick) +
-      EAT_SWING_DELAY_TICKS;
+    this.attacks.delayAfterEating(id);
     if (--player.inventoryCounts[slot]! === 0)
       player.inventory[slot] = EMPTY_SLOT;
     // Not at full health, or a swing later this tick could save it from being lost.

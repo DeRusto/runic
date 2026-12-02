@@ -19,6 +19,7 @@ import {
 } from "@runic/shared";
 import { die } from "./death.ts";
 import type { QueuedAction, UnsyncedAction } from "./playerActions.ts";
+import type { PlayerAttackAction } from "./playerAttackAction.ts";
 import { PlayerTimers } from "./playerTimers.ts";
 import { openStrongbox, pickpocket, stealFromStall } from "./thieving.ts";
 import type { World } from "./worldContext.ts";
@@ -36,7 +37,10 @@ export class ThievingTargets {
   /** The strongboxes each player has emptied, by username (#253). Not saved: a restart refills them. */
   private strongboxesEmptied = new PlayerTimers();
 
-  constructor(private readonly world: World) {
+  constructor(
+    private readonly world: World,
+    private readonly attacks: PlayerAttackAction,
+  ) {
     world.tiles.forEach((row, y) =>
       row.forEach(({ mark, stall, strongbox }, x) => {
         if (mark) this.marks.set(mark, { x, y });
@@ -188,7 +192,7 @@ export class ThievingTargets {
             const damage = Math.min(hit, player.health);
             player.health -= damage;
             this.world.events.push({ type: "trapSprung", player: id, damage });
-            if (player.health === 0) die(this.world, id, player);
+            if (player.health === 0) die(this.world, this.attacks, id, player);
             else this.world.makeBusy(id, ticks, { hittable: true });
           },
         });

@@ -1,0 +1,304 @@
+import {
+  AMMO_RECOVERY_CHANCE,
+  atRangeOf,
+  attackRefusal,
+  canShootAt,
+  EAT_SWING_DELAY_TICKS,
+  ENEMIES,
+  FIGHT_BACK_DELAY_TICKS,
+  flatPlayerOf,
+  isRangedStance,
+  isStance,
+  magicHit,
+  NO_CLEAR_SHOT_LINE,
+  OUT_OF_KNIVES_LINE,
+  pickedSpellOf,
+  playerHit,
+  playerStyleOf,
+  rangedHit,
+  rangedWeaponOf,
+  SWING_INTERVAL_TICKS,
+  type LootWon,
+  type Style,
+  type Tile,
+} from "@runic/shared";
+import { attackBoostsOf } from "./boosts.ts";
+import { spendRunes } from "./casting.ts";
+import type { Enemies } from "./enemies.ts";
+import { finishEnemyDeath } from "./enemyDeath.ts";
+import type { SyncedEnemy } from "./enemyState.ts";
+import { advanceBurns } from "./fireBurn.ts";
+import { spendArrow, spendKnife } from "./gear.ts";
+import { nextTo } from "./pathfinding.ts";
+import type { UnsyncedPlayer } from "./playerActions.ts";
+import type { Quests } from "./quests.ts";
+import type { SyncedPlayer, World } from "./worldContext.ts";
+
+/** Occupies the player's action slot until the attack is interrupted or ends. */
+export type AttackAction = Readonly<{
+  kind: "fighting";
+  enemy: string;
+  startingStyle: Style;
+}>;
+
+type AttackMemory = {
+  /** Outlives the action, so new orders cannot shorten the wait. */
+  nextSwingTick: number;
+  /** The enemy the last throwing knife was thrown at, which the player will not punch back (#279). */
+  ranDryAgainst?: string;
+};
+
+type AttackApproach = {
+  enemy: Tile;
+  /** When present, approach a tile that has a clear shot. Melee walks next to the enemy. */
+  canShootFrom?: (tile: Tile) => boolean;
+};
+
+/** A player's attack, from the first order or retaliation through the last swing, shot or cast. */
+export class PlayerAttackAction {
+  private readonly memory = new WeakMap<UnsyncedPlayer, AttackMemory>();
+
+  constructor(
+    private readonly world: World,
+    private readonly enemies: Enemies,
+    private readonly quests: Quests,
+  ) {}
+
+  /** Applies a queued target order. Retargeting carries over the previous attack's wait. */
+  start(id: string, enemyId: string) {
+    const player = this.world.player(id);
+    if (this.stopForRefusal(id, player)) return;
+    this.begin(id, player, enemyId);
+  }
+
+  /** An enemy swing can start a reply if the player is idle and has what they need to attack. */
+  fightBack(id: string, enemyId: string) {
+    const player = this.world.player(id);
+    const unsynced = this.world.unsynced(id);
+    if (player.action !== "" || unsynced.dropped || this.world.isBusy(id))
+      return;
+    if (
+      attackRefusal(flatPlayerOf(player)) ||
+      this.memory.get(unsynced)?.ranDryAgainst === enemyId
+    )
+      return;
+    this.begin(id, player, enemyId);
+    const memory = this.memoryOf(unsynced);
+    memory.nextSwingTick = Math.max(
+      memory.nextSwingTick,
+      this.world.state.tick + FIGHT_BACK_DELAY_TICKS,
+    );
+    // Publish now so another enemy swinging this tick finds the player fighting.
+    Object.assign(player, { target: enemyId, action: "fighting" });
+  }
+
+  private begin(id: string, player: SyncedPlayer, enemyId: string) {
+    this.world.unsynced(id).action = {
+      kind: "fighting",
+      enemy: enemyId,
+      startingStyle: playerStyleOf(player.equipment),
+    };
+  }
+
+  /** The enemy this player is attacking, for syncing the current target. */
+  targetOf(id: string) {
+    const { action } = this.world.unsynced(id);
+    return action?.kind === "fighting" ? action.enemy : "";
+  }
+
+  /** Where Walking should look for its next step, using the weapon in hand on that tick. */
+  approach(id: string): AttackApproach | undefined {
+    const { action } = this.world.unsynced(id);
+    if (action?.kind !== "fighting") return;
+    const enemy = this.world.state.enemies.get(action.enemy)!;
+    const range = atRangeOf(flatPlayerOf(this.world.player(id)));
+    if (!range) return { enemy };
+    return {
+      enemy,
+      canShootFrom: (tile) =>
+        canShootAt(this.world.tiles, tile, enemy, range.reachTiles),
+    };
+  }
+
+  /** The pathfinder found no tile within reach and sight of the attack's target (#278). */
+  stopWithoutClearShot(id: string) {
+    this.stop(id, NO_CLEAR_SHOT_LINE);
+  }
+
+  /** Each meal or potion adds time to the wait, counted from now if there is no attack due later. */
+  delayAfterEating(id: string) {
+    const memory = this.memoryOf(this.world.unsynced(id));
+    memory.nextSwingTick =
+      Math.max(memory.nextSwingTick, this.world.state.tick) +
+      EAT_SWING_DELAY_TICKS;
+  }
+
+  /** A new order, new weapon or death lets the player fight back after their last knife. */
+  clearLastKnifeRetry(id: string) {
+    const memory = this.memory.get(this.world.unsynced(id));
+    if (memory) memory.ranDryAgainst = undefined;
+  }
+
+  private memoryOf(player: UnsyncedPlayer) {
+    let memory = this.memory.get(player);
+    if (!memory) {
+      memory = { nextSwingTick: 0 };
+      this.memory.set(player, memory);
+    }
+    return memory;
+  }
+
+  /**
+   * Comes straight off the network, so anything but a stance is ignored. A melee stance and a
+   * Ranged stance each set their own style's, so each style keeps its own (Ranged spec §6).
+   * Like pins, it skips the queue: the next swing or shot reads it.
+   */
+  setStance(id: string, stance: string) {
+    if (this.world.isCrossing(id)) return;
+    const player = this.world.state.players.get(id);
+    if (!player) return;
+    if (isStance(stance)) player.stance = stance;
+    else if (isRangedStance(stance)) player.rangedStance = stance;
+  }
+
+  /** After the moves, so the first swing or shot lands on the tick the player arrives. */
+  advance() {
+    advanceBurns(this.world, this.enemies, (id, enemy, loot) =>
+      this.finishEnemyDeath(id, enemy, loot),
+    );
+    for (const [id, unsynced] of this.world.unsyncedPlayers) {
+      const { action } = unsynced;
+      if (action?.kind !== "fighting") continue;
+      const player = this.world.state.players.get(id)!;
+      const enemy = this.world.state.enemies.get(action.enemy)!;
+      const memory = this.memoryOf(unsynced);
+      if (this.world.state.tick < memory.nextSwingTick) continue;
+      const style = playerStyleOf(player.equipment);
+      // A ranged or magic start keeps its original style. Check on the due tick, after
+      // Walking has used the weapon currently in hand to decide where to step (#277).
+      if (
+        enemy.state === "dead" ||
+        (action.startingStyle !== "melee" && action.startingStyle !== style)
+      ) {
+        this.world.clearAction(id);
+        continue;
+      }
+      // Before reach and sight, so arrows or runes taken off on the way stop the attack once an attack falls due.
+      if (this.stopForRefusal(id, player)) continue;
+      const atRange = atRangeOf(flatPlayerOf(player));
+      if (
+        atRange
+          ? !canShootAt(this.world.tiles, player, enemy, atRange.reachTiles)
+          : !nextTo(this.world.tiles, player, enemy)
+      )
+        continue;
+      memory.nextSwingTick =
+        this.world.state.tick +
+        (atRange?.intervalTicks ?? SWING_INTERVAL_TICKS);
+      this.swing(id, player, action.enemy, enemy, style);
+    }
+  }
+
+  /** Ends the attack and tells the player why, if the weapon in hand can't attack: a bow with no arrows, or a staff with no spell or runes (Ranged spec §4, Magic spec §5). */
+  private stopForRefusal(id: string, player: SyncedPlayer) {
+    const refusal = attackRefusal(flatPlayerOf(player));
+    if (!refusal) return false;
+    this.stop(id, refusal);
+    return true;
+  }
+
+  private stop(id: string, line: string) {
+    this.world.clearAction(id);
+    this.world.tell(id, line);
+  }
+
+  /** One swing, one ranged attack, which spends an arrow or a knife, or one cast, which spends its runes, each hit or miss (Ranged spec §4, §5, Magic spec §5). */
+  private swing(
+    id: string,
+    player: SyncedPlayer,
+    enemyId: string,
+    enemy: SyncedEnemy,
+    style: Style,
+  ) {
+    const flat = flatPlayerOf(player);
+    const ranged = rangedWeaponOf(flat);
+    this.world.lock(id);
+    const { might, accuracy } = attackBoostsOf(this.world, id);
+    // The enemy's fixed style is the target's side of the combat triangle; the weapon in hand,
+    // read now, picks the shot or the swing and so the player's side (#271).
+    const against = ENEMIES[enemy.kind].style;
+    const { random } = this.world;
+    const { damage, critical, xp } =
+      style === "magic"
+        ? magicHit(flat, against, might, enemy.health, random, accuracy)
+        : ranged
+          ? rangedHit(flat, against, might, enemy.health, random, accuracy)
+          : playerHit(
+              flat,
+              player.stance,
+              against,
+              might,
+              enemy.health,
+              random,
+              accuracy,
+            );
+    for (const [field, gained] of xp) this.world.earnXp(player, field, gained);
+    this.world.fitHealth(id);
+    this.world.events.push({
+      type: "playerSwing",
+      player: id,
+      enemy: enemyId,
+      damage,
+      critical,
+      ...(ranged?.thrown ? { weapon: player.equipment.weapon } : {}),
+    });
+    // A landed shot against a living enemy deals positive damage.
+    if (ranged && damage === 0 && this.world.random() < AMMO_RECOVERY_CHANCE) {
+      this.world.groundItems.recoverAmmo(
+        enemy,
+        ranged.thrown ? player.equipment.weapon : player.equipment.ammo,
+        player.username,
+        this.world.state.tick,
+      );
+    }
+    // With none left, it stops now and says so; the enemy fights on as usual. The last knife
+    // leaves the hand empty, and the attack ends rather than turning into a punch (#279).
+    if (ranged?.thrown) {
+      if (!spendKnife(this.world, id)) {
+        this.stop(id, OUT_OF_KNIVES_LINE);
+        this.memoryOf(this.world.unsynced(id)).ranDryAgainst = enemyId;
+      }
+    } else if (ranged && !spendArrow(this.world, id)) {
+      this.stopForRefusal(id, player);
+    } else if (style === "magic") {
+      spendRunes(this.world, id);
+      this.stopForRefusal(id, player);
+    }
+    const loot = this.enemies.takeHit(
+      this.world.state.tick,
+      enemyId,
+      id,
+      damage,
+      player,
+      style === "magic" ? pickedSpellOf(player) : undefined,
+    );
+    if (loot) this.finishEnemyDeath(enemyId, enemy, loot);
+  }
+
+  private finishEnemyDeath(
+    enemyId: string,
+    enemy: SyncedEnemy,
+    loot: LootWon[],
+  ) {
+    finishEnemyDeath(this.world, this.quests, enemyId, enemy, loot);
+    for (const unsynced of this.world.unsyncedPlayers.values()) {
+      const memory = this.memory.get(unsynced);
+      if (memory?.ranDryAgainst === enemyId) memory.ranDryAgainst = undefined;
+      const { action } = unsynced;
+      if (action?.kind !== "fighting" || action.enemy !== enemyId) continue;
+      // The tick's action sync publishes these changes after all player attacks.
+      unsynced.action = undefined;
+      unsynced.path = [];
+    }
+  }
+}

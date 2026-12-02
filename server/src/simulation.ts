@@ -29,6 +29,7 @@ import { Making } from "./making.ts";
 import { mixPotion } from "./mixing.ts";
 import { pinSkill } from "./pinning.ts";
 import type { QueuedAction } from "./playerActions.ts";
+import { PlayerAttackAction } from "./playerAttackAction.ts";
 import { advancePlayerTimers } from "./advancePlayerTimers.ts";
 import { loginSave, playerFromSave, saveOf } from "./playerSave.ts";
 import { buryIntent, shrineIntent } from "./prayer.ts";
@@ -68,6 +69,7 @@ export class Simulation {
   private readonly store: GeneralStore;
   private readonly gear: Gear;
   private readonly eating: Eating;
+  private readonly attacks: PlayerAttackAction;
   private readonly fighting: Fighting;
   private readonly thieving: ThievingTargets;
   private readonly walking: Walking;
@@ -93,8 +95,6 @@ export class Simulation {
     this.windows = new VillagerWindows(this.world, this.quests);
     this.bank = new Bank(this.world, this.windows);
     this.store = new GeneralStore(this.world, this.windows);
-    this.gear = new Gear(this.world);
-    this.eating = new Eating(this.world);
     this.inventory = new Inventory(this.world);
     this.taking = new Taking(this.world);
     this.sites = new GatheringSites(this.world);
@@ -106,13 +106,20 @@ export class Simulation {
       this.state.enemies,
       this.random,
     );
+    this.attacks = new PlayerAttackAction(
+      this.world,
+      this.enemies,
+      this.quests,
+    );
+    this.gear = new Gear(this.world, this.attacks);
+    this.eating = new Eating(this.world, this.attacks);
     this.fighting = new Fighting(
       this.world,
       this.enemies,
       this.windows,
-      this.quests,
+      this.attacks,
     );
-    this.thieving = new ThievingTargets(this.world);
+    this.thieving = new ThievingTargets(this.world, this.attacks);
     this.agility = new Agility(this.world);
     this.walking = new Walking(
       this.world,
@@ -120,6 +127,7 @@ export class Simulation {
       this.thieving,
       this.firemaking,
       this.agility,
+      this.attacks,
     );
     this.sites.placePools(pools);
   }
@@ -133,7 +141,6 @@ export class Simulation {
     this.world.unsyncedPlayers.set(id, {
       path: [],
       nextStepTick: 0,
-      nextSwingTick: 0,
       nextAttemptTick: 0,
       nextEatTick: 0,
       healingPool: [],
@@ -410,9 +417,9 @@ export class Simulation {
     togglePrayer(this.world, id, prayer);
   }
 
-  /** `stance` comes straight off the network; see `Fighting.setStance`. */
+  /** `stance` comes straight off the network; see `PlayerAttackAction.setStance`. */
   setStance(id: string, stance: string) {
-    this.fighting.setStance(id, stance);
+    this.attacks.setStance(id, stance);
   }
 
   /** `look` comes straight off the network; see `setAppearance`. */
@@ -453,7 +460,7 @@ export class Simulation {
     this.windows.advanceVisits();
     this.thieving.advance();
     this.taking.advance();
-    this.fighting.advancePlayerSwings();
+    this.attacks.advance();
     this.walking.syncActions();
     this.fighting.advanceEnemies();
     advancePlayerTimers(this.world, this.eating);
@@ -465,8 +472,11 @@ export class Simulation {
   }
 
   private applyIntents() {
-    for (const [id, intent] of this.queuedActions)
-      this.walking.start(id, intent);
+    for (const [id, intent] of this.queuedActions) {
+      this.attacks.clearLastKnifeRetry(id);
+      if (intent.kind === "fighting") this.attacks.start(id, intent.enemy);
+      else this.walking.start(id, intent);
+    }
     this.queuedActions.clear();
     applySlotIntents(this.world, this.eating);
     this.logouts.apply();

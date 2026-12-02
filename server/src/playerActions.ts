@@ -1,4 +1,3 @@
-import { playerStyleOf } from "@runic/shared";
 import type {
   DialogueAction,
   FireLog,
@@ -8,13 +7,13 @@ import type {
   PickpocketTarget,
   StallKind,
   StrongboxKind,
-  Style,
   Tile,
   UtilitySpell,
   VillagerId,
   Virtue,
 } from "@runic/shared";
 import type { Busy } from "./busy.ts";
+import type { AttackAction } from "./playerAttackAction.ts";
 
 /** A click on an obstacle, to walk to whichever end of it is nearer once it applies. */
 type CrossObstacle = { kind: "approachingObstacle"; obstacle: ObstacleKind };
@@ -42,8 +41,7 @@ export type UnsyncedAction =
   | OfferingAction
   | ApproachObstacle
   | { kind: "burying"; slot: number; item: string; doneTick: number }
-  /** `style` is the weapon in hand's when it began, so taking a bow or staff off ends it rather than turning it to melee (#277). */
-  | { kind: "fighting"; enemy: string; style: Style }
+  | AttackAction
   | { kind: GatheringSkill; site: string }
   | {
       kind: "visiting";
@@ -73,12 +71,6 @@ export type UnsyncedAction =
   /** The log is already burnt: a new click or a death during the lighting loses it (#224). */
   | { kind: "lighting"; log: FireLog; doneTick: number };
 
-/** Whether the bow or staff an attack began with has left the hand, which ends the attack rather than turning it to melee (#277). */
-export const lostWeaponFor = (
-  { style }: { style: Style },
-  player: Parameters<typeof playerStyleOf>[0],
-) => style !== "melee" && playerStyleOf(player) !== style;
-
 /** A click waiting for the next tick, named for the action it starts. */
 export type QueuedAction =
   | ShrineAction
@@ -106,7 +98,6 @@ export type QueuedAction =
 export type UnsyncedPlayer = {
   path: Tile[];
   nextStepTick: number;
-  nextSwingTick: number;
   action?: UnsyncedAction;
   /** Outlives the action, so clicking again can't beat the attempt interval. */
   nextAttemptTick: number;
@@ -134,8 +125,6 @@ export type UnsyncedPlayer = {
   /** Number of obstacles crossed in order in the current lap. Session only. */
   courseProgress?: number;
   respawnTick: number;
-  /** The enemy the player's last throwing knife was thrown at, which they don't punch back until their next order (#279). Session only. */
-  ranDryAgainst?: string;
   /** Each started quest's progress, by quest id, kept for the save (#231). */
   quests: Map<string, { stage: string; turns: number }>;
   dropped?: boolean;
