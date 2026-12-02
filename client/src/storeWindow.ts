@@ -228,7 +228,6 @@ export function showStoreWindow(
     drawShelf();
     drawDeal();
   });
-  room.onLeave(shut);
   return {
     open,
     shut,

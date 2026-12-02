@@ -107,7 +107,6 @@ export function showBankWindow(
     if (!panel.hidden) draw();
   });
   hide();
-  room.onLeave(hide);
   return {
     open() {
       panel.hidden = false;

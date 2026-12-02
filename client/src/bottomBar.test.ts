@@ -186,6 +186,7 @@ const fakeRoom = () => ({
   send: vi.fn(),
   onReconnect: signal<[]>(),
   onLeave: signal<[]>(),
+  onDrop: signal<[]>(),
   onStateChange: signal<[ReturnType<typeof stateWith>]>(),
   /** The world's fires and enemies, for a light's tile checks (#224). */
   state: {
@@ -1056,13 +1057,13 @@ test("old Coin-turn, Deposit and Sell menu actions expire on ownership changes",
   shortcut().onclick();
   expect(menu.hidden).toBe(true);
   shortcut().onclick(); // Restoring the store does not bring the old Sell action back.
+  rightClick();
   staleCast();
   staleDeposit();
   staleSell();
   expect(room.send).not.toHaveBeenCalled();
   expect(sellTray()[0].textContent).toBe("Nothing yet");
-
-  rightClick();
+  expect(menu.hidden).toBe(false);
   menuAction("Sell")();
   expect(sellTray()[0].children[0].textContent).toBe("1 × Oak log");
 });
@@ -1080,3 +1081,25 @@ test("leaving clears the pressed state, window and pending inventory menu", () =
   staleCast();
   expect(room.send).not.toHaveBeenCalled();
 });
+
+test.each([
+  ["bankOpened", "bank"],
+  ["storeOpened", "store"],
+] as const)(
+  "%s followed by a reconnect clears the window and Coin-turn",
+  (open, panel) => {
+    drawCoinTurn(["coinTurn"], "cookedPerch");
+    windowEvents(open);
+    shortcut().onclick();
+    rightClick();
+
+    room.onDrop.invoke();
+    expect(el(panel).hidden).toBe(true);
+    expect(shortcut().ariaPressed).toBe("false");
+    expect(menu.hidden).toBe(true);
+    room.onReconnect.invoke();
+    drawCoinTurn(["coinTurn"], "cookedPerch");
+    slot().onclick!();
+    expect(room.send).toHaveBeenLastCalledWith(EAT_INTENT, 0);
+  },
+);

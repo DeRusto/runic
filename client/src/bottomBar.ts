@@ -82,8 +82,12 @@ export function showBottomBar(
 
   const menu = document.getElementById("slot-menu")!;
   const openMenu: OpenMenu = (event, choices) => {
+    const source = event.currentTarget;
     const dismiss = () => {
-      if (menu.firstElementChild === buttons[0]) menu.hidden = true;
+      if (menu.hidden || menu.firstElementChild !== buttons[0]) return;
+      const restoreFocus = menu.contains(document.activeElement);
+      menu.hidden = true;
+      if (restoreFocus && source instanceof HTMLButtonElement) source.focus();
     };
     const buttons = choices.map(([label, choose]) => {
       const button = document.createElement("button");
@@ -112,9 +116,16 @@ export function showBottomBar(
     return dismiss;
   };
   const inventoryClicks = createInventoryClicks(openMenu);
-  room.onLeave(inventoryClicks.reset);
   const store = showStoreWindow(room, openMenu, inventoryClicks);
   const bank = showBankWindow(room, openMenu, inventoryClicks);
+  const resetInventoryWindows = () => {
+    inventoryClicks.reset();
+    store.shut();
+    bank.shut();
+  };
+  room.onLeave(resetInventoryWindows);
+  // The server forgets these windows on a drop without sending close events.
+  room.onDrop(resetInventoryWindows);
   room.onMessage(EVENTS, (events: WorldEvent[]) => {
     for (const event of events) {
       if (!("player" in event) || event.player !== room.sessionId) continue;
