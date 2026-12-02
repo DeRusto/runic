@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { addTip, hideTip, refreshTip, tipPosition } from "./tooltip.ts";
+import {
+  addTip,
+  hidePointerTip,
+  hideTip,
+  refreshTip,
+  showTip,
+  tipPosition,
+} from "./tooltip.ts";
 
 describe("the tooltip's placement (spec §5)", () => {
   const size = { width: 100, height: 20 };
@@ -83,6 +90,12 @@ describe("a tooltip under a still pointer", () => {
     expect(tip.hidden).toBe(false);
   });
 
+  test("only opt-in tips attach focus handlers", () => {
+    const element = hovered(() => ["Copper bar"]);
+    expect(element.onfocus).toBeUndefined();
+    expect(element.onblur).toBeUndefined();
+  });
+
   test("stays hidden after a panel hides it, though its row is still under the pointer", () => {
     hovered(() => ["Copper bar"]);
     hideTip();
@@ -98,6 +111,61 @@ describe("a tooltip under a still pointer", () => {
     const removed = hovered(() => ["Copper bar"]);
     (removed as { isConnected: boolean }).isConnected = false;
     refreshTip();
+    expect(tip.hidden).toBe(true);
+  });
+
+  const shortcut = () => {
+    const element = {
+      isConnected: true,
+      matches: () => true,
+      getBoundingClientRect: () => ({ left: 100, top: 500, width: 36 }),
+    } as unknown as HTMLElement;
+    addTip(element, () => ["Sure Hand"], { keyboardFocus: true });
+    return element;
+  };
+
+  test("a world hover survives refresh, then gives way to the shortcut that still has focus", () => {
+    const button = shortcut();
+    button.onfocus!({} as FocusEvent);
+    const cursor = { clientX: 50, clientY: 400 };
+    showTip(["Spider"], cursor, { refresh: true });
+    expect(tip.shown).toEqual(["Sure Hand"]);
+
+    showTip(["Spider"], cursor);
+    refreshTip();
+    expect(tip.shown).toEqual(["Spider"]);
+    showTip(["Goblin"], cursor, { refresh: true });
+    expect(tip.shown).toEqual(["Goblin"]);
+
+    button.onfocus!({} as FocusEvent);
+    expect(tip.shown).toEqual(["Sure Hand"]);
+    button.onblur!({} as FocusEvent);
+    expect(tip.shown).toEqual(["Goblin"]);
+
+    button.onfocus!({} as FocusEvent);
+    hidePointerTip();
+    expect(tip.hidden).toBe(false);
+    expect(tip.shown).toEqual(["Sure Hand"]);
+    button.onblur!({} as FocusEvent);
+    expect(tip.hidden).toBe(true);
+  });
+
+  test("a stationary pointer's tooltip returns after tabbing off a shortcut", () => {
+    let count = 1;
+    const item = hovered(() => [`${count} copper bars`]);
+    const button = shortcut();
+    button.onfocus!({} as FocusEvent);
+    expect(tip.shown).toEqual(["Sure Hand"]);
+
+    count = 2;
+    button.onblur!({} as FocusEvent);
+    expect(tip.hidden).toBe(false);
+    expect(tip.shown).toEqual(["2 copper bars"]);
+
+    button.onfocus!({} as FocusEvent);
+    item.onpointerleave!({} as PointerEvent);
+    expect(tip.shown).toEqual(["Sure Hand"]);
+    button.onblur!({} as FocusEvent);
     expect(tip.hidden).toBe(true);
   });
 });

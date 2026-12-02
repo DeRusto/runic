@@ -146,10 +146,13 @@ test("rows follow the patches in place: taken ones vanish, counts shrink, new on
 test("a row taken or a window closed under the pointer takes its tip with it", () => {
   const tip = () => document.getElementById("tooltip") as { hidden: boolean };
   open({ x: 3, y: 1 });
-  tip().hidden = false;
+  pile().children.push(byId.get("pile-rows")!);
+  rows()[0].onpointermove({ clientX: 100, clientY: 500 });
+  expect(tip().hidden).toBe(false);
   patch(3, { s: sword });
   expect(tip().hidden).toBe(true);
-  tip().hidden = false;
+  rows()[0].onpointermove({ clientX: 100, clientY: 500 });
+  expect(tip().hidden).toBe(false);
   byId.get("pile-close")!.onclick!();
   expect(tip().hidden).toBe(true);
 });

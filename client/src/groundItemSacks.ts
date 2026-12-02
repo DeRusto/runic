@@ -7,7 +7,7 @@ import { HIT_BOX_HEIGHT, newHitBox } from "./hitBoxes.ts";
 import { colouredNames, iconUrl } from "./itemIcons.ts";
 import type { WorldConnection } from "./players.ts";
 import { camera, renderer, scene } from "./scene.ts";
-import { hideTip, showTip } from "./tooltip.ts";
+import { hidePointerTip, hideTip, showTip } from "./tooltip.ts";
 
 const HOVER_SCALE = 1.15;
 const SACK_HIT_HEIGHT = 0.6;
@@ -114,7 +114,7 @@ export function showGroundItems(
   /** Redraws a tile, then the hover, which may have been on what just changed. */
   const update = (x: number, y: number) => {
     redraw(x, y);
-    if (lastPointer) onPointerMove(lastPointer);
+    if (lastPointer) onPointerMove(lastPointer, true);
   };
 
   callbacks.onAdd("groundItems", (groundItem, id) => {
@@ -137,7 +137,7 @@ export function showGroundItems(
 
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
-  const onPointerMove = (event: PointerEvent) => {
+  const onPointerMove = (event: PointerEvent, refresh = false) => {
     lastPointer = event;
     pointer.set(
       (event.clientX / innerWidth) * 2 - 1,
@@ -149,14 +149,15 @@ export function showGroundItems(
     hovered?.scale.setScalar(1);
     hovered = tile?.sack;
     hovered?.scale.setScalar(HOVER_SCALE);
-    if (enemyName) return showTip([enemyName], event);
-    if (!tile) return hideTip();
+    if (enemyName) return showTip([enemyName], event, { refresh });
+    if (!tile) return hidePointerTip();
     showTip(
       colouredNames(
         groundItemsLabel(tile.items, me()),
         tile.items.map(({ item }) => item),
       ),
       event,
+      { refresh },
     );
   };
   // Off the canvas the pointer is on the UI, whose own tips share the one tooltip.
@@ -164,16 +165,17 @@ export function showGroundItems(
     lastPointer = undefined;
     hovered?.scale.setScalar(1);
     hovered = undefined;
-    hideTip();
+    hidePointerTip();
   };
   renderer.domElement.addEventListener("pointermove", onPointerMove);
   renderer.domElement.addEventListener("pointerleave", onPointerLeave);
-  renderer.domElement.addEventListener("pointerdown", hideTip);
+  const onPointerDown = () => hidePointerTip();
+  renderer.domElement.addEventListener("pointerdown", onPointerDown);
 
   room.onLeave(() => {
     renderer.domElement.removeEventListener("pointermove", onPointerMove);
     renderer.domElement.removeEventListener("pointerleave", onPointerLeave);
-    renderer.domElement.removeEventListener("pointerdown", hideTip);
+    renderer.domElement.removeEventListener("pointerdown", onPointerDown);
     for (const { sack, hitBox } of tiles.values()) scene.remove(sack, hitBox);
     tiles.clear();
     hideTip();

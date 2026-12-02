@@ -1,4 +1,4 @@
-import { hideTip } from "./tooltip.ts";
+import { hidePointerTip } from "./tooltip.ts";
 
 /** The key a panel hotkey sees: none while typing in chat, held down, or with a modifier. */
 export function panelKey(event: KeyboardEvent) {
@@ -108,7 +108,7 @@ export function addPanel(
       without(element);
       restack();
       // A hidden element gets no pointerleave, so its tip would stay up.
-      hideTip();
+      hidePointerTip(element);
     },
   };
 }
