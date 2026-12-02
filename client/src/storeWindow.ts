@@ -3,7 +3,6 @@ import {
   DEAL_INTENT,
   dealRefusal,
   dealTotals,
-  EVENTS,
   heldCount,
   itemParts,
   SHELF_SLOTS,
@@ -11,10 +10,9 @@ import {
   storePaysFor,
   valueOf,
   type Deal,
-  type WorldEvent,
   itemName,
 } from "@runic/shared";
-import { takeOverSlots } from "./slotTakeover.ts";
+import type { InventoryClicks, SlotTakeover } from "./slotTakeover.ts";
 import type { OpenMenu } from "./characterSheet.ts";
 import { iconUrl } from "./itemIcons.ts";
 import { itemTip, itemTipParts } from "./itemTip.ts";
@@ -30,7 +28,11 @@ const coins = (count: number) => `${count} coin${count === 1 ? "" : "s"}`;
  * a tray of what the player buys and one of what they sell, which one Deal settles. Nothing
  * changes hands before Deal. The server opens it, and closes it on a walk away or a hit.
  */
-export function showStoreWindow(room: WorldConnection, openMenu: OpenMenu) {
+export function showStoreWindow(
+  room: WorldConnection,
+  openMenu: OpenMenu,
+  inventoryClicks: InventoryClicks,
+) {
   const panel = document.getElementById("store")!;
   const shelfSlots = document.getElementById("store-shelf")!;
   const buyTray = document.getElementById("store-buy")!;
@@ -74,6 +76,8 @@ export function showStoreWindow(room: WorldConnection, openMenu: OpenMenu) {
     drawTrays();
   };
 
+  let dismissShelfMenu: ReturnType<OpenMenu>;
+
   // Changed only in place, so a patch landing between a press and its release can't lose the click.
   const slots = Array.from({ length: SHELF_SLOTS }, (_, at) => {
     const slot = document.createElement("button");
@@ -87,7 +91,11 @@ export function showStoreWindow(room: WorldConnection, openMenu: OpenMenu) {
     slot.oncontextmenu = (event) => {
       event.preventDefault();
       const item = slot.dataset.item;
-      if (item) openMenu(event, amountChoices("Buy", stockOf(item), buy));
+      if (item)
+        dismissShelfMenu = openMenu(
+          event,
+          amountChoices("Buy", stockOf(item), buy),
+        );
     };
     addTip(slot, () => {
       const item = state().shelf[at];
@@ -182,13 +190,18 @@ export function showStoreWindow(room: WorldConnection, openMenu: OpenMenu) {
     drawDeal();
   };
 
+  const store: SlotTakeover = {
+    click: (_, item) => sell(item, 1),
+    menu: (_, item) =>
+      amountChoices("Sell", heldOf(item), (n) => sell(item, n)),
+  };
   const shut = () => {
     if (panel.hidden) return;
     panel.hidden = true;
     placed.closed();
-    takeOverSlots(undefined);
-    // Or an amount menu left open could put lines back on the cleared trays.
-    document.getElementById("slot-menu")!.hidden = true;
+    inventoryClicks.closeWindow(store);
+    dismissShelfMenu?.();
+    dismissShelfMenu = undefined;
     buying.clear();
     selling.clear();
     dealing = false;
@@ -203,40 +216,29 @@ export function showStoreWindow(room: WorldConnection, openMenu: OpenMenu) {
 
   const open = () => {
     note = "";
-    takeOverSlots({
-      click: (_, item) => sell(item, 1),
-      menu: (_, item) =>
-        amountChoices("Sell", heldOf(item), (n) => sell(item, n)),
-    });
+    inventoryClicks.openWindow(store);
     drawTrays();
     if (!panel.hidden) return;
     panel.hidden = false;
     placed.opened();
   };
 
-  room.onMessage(EVENTS, (events: WorldEvent[]) => {
-    for (const event of events) {
-      if (event.type === "storeOpened" && event.player === room.sessionId)
-        open();
-      else if (event.type === "storeClosed" && event.player === room.sessionId)
-        shut();
-      else if (
-        event.type === "dealAnswered" &&
-        event.player === room.sessionId
-      ) {
-        dealing = false;
-        if (event.done) {
-          buying.clear();
-          selling.clear();
-        }
-        drawTrays();
-      }
-    }
-  });
   room.onStateChange(() => {
     if (panel.hidden) return;
     drawShelf();
     drawDeal();
   });
   room.onLeave(shut);
+  return {
+    open,
+    shut,
+    answer(done: boolean) {
+      dealing = false;
+      if (done) {
+        buying.clear();
+        selling.clear();
+      }
+      drawTrays();
+    },
+  };
 }

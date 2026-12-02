@@ -116,7 +116,9 @@ Spells above the player's Magic level show greyed. Clicking one casts it, and th
 
 Village teleport lands on the respawn tile, which stands in the village square beside the pedlar, at (18,42) on today's region. Hollow teleport lands on the tile west of Hollis, between them and the gap at x 95, at (96,42). The build picked both, as #325 left them to it. The figure appears on the landing tile at once and rises from the ground, as it does on a respawn.
 
-Coin-turn asks for an item: the player clicks the spell, which shows pressed and says "Choose an item to turn into coins.", then clicks an inventory slot. One item leaves that slot (one from a stack), and the general store's buy price for it goes into the inventory's coins, 40% of its value as a sale would pay. Clicking the spell again, or Cancel on a slot's menu, stops asking. An open store or bank gets the slots back afterwards.
+Coin-turn says "Choose an item to turn into coins." The Spellbook button and every Coin-turn shortcut show pressed while the spell waits for a click on a nonempty inventory slot. One item leaves that slot (one from a stack), and the general store's buy price for it goes into the inventory's coins, 40% of its value as a sale would pay.
+
+Clicking any Coin-turn button again, or choosing Cancel on an inventory slot's menu, stops the selection. After a cast, refusal on the chosen item, or cancellation, the bank or store that held the slots gets them back if it is still open. Opening a bank or store, or closing the window underneath the selection, cancels Coin-turn and clears the pressed state immediately. The newly opened window or the normal inventory handles the next click.
 
 Every refusal says why in the chat and spends nothing:
 
@@ -147,6 +149,6 @@ Ten slots sit above the inventory, with keys 1 through 9 and 0 in the corners. C
 
 Drag a spell from the Spellbook or a food or potion from the inventory onto a slot. A shortcut stores the item kind and leaves the item in the bag. Drag between slots to swap them, or release a slot outside the bar to clear it. With a source focused, Shift+M picks up its shortcut. M on a bar slot places or swaps a shortcut, Delete clears it, and Escape cancels a move.
 
-A combat spell shortcut picks the spell, and the bar highlights slots holding the picked spell. A utility shortcut casts the spell, or asks for an item in the case of Coin-turn. Spell slots grey out when the player lacks the level or runes to cast. Food and potion slots show the total of that kind in the bag, including Delicious fish. They use the first matching stack through the usual eat or drink intent and grey out at zero.
+A combat spell shortcut picks the spell, and the bar highlights slots holding the picked spell. A utility shortcut casts the spell, or starts or cancels the shared Coin-turn selection (§9). Spell slots grey out when the player lacks the level or runes to cast. An armed Coin-turn shortcut stays available to cancel the selection. Food and potion slots show the total of that kind in the bag, including Delicious fish. They use the first matching stack through the usual eat or drink intent and grey out at zero.
 
 The server validates the slot indexes and the spell or item kind in each edit. The save stores ten entries, using an empty string for an empty slot. Existing and new saves start with ten empty slots.

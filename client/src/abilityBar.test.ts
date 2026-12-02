@@ -7,6 +7,7 @@ import {
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { showAbilityBar } from "./abilityBar.ts";
 import type { SyncedPlayer } from "./characterSheet.ts";
+import { createInventoryClicks } from "./slotTakeover.ts";
 import { hideTip, refreshTip } from "./tooltip.ts";
 
 class ElementStub {
@@ -67,7 +68,13 @@ beforeEach(() => {
   send.mockClear();
   say.mockClear();
   useSpell.mockClear();
-  bar = showAbilityBar(group as unknown as HTMLElement, send, useSpell, say);
+  bar = showAbilityBar(
+    group as unknown as HTMLElement,
+    send,
+    useSpell,
+    say,
+    createInventoryClicks(() => {}),
+  );
 });
 afterEach(() => {
   hideTip();
@@ -123,13 +130,13 @@ test("the ten keys use spells and the first matching food or potion, except whil
   bar.keyDown(key("1", { closest: () => ({}) }));
   expect(useSpell).not.toHaveBeenCalled();
   bar.keyDown(key("1"));
-  expect(useSpell).toHaveBeenCalledWith("airDart", slot(0));
+  expect(useSpell).toHaveBeenCalledWith("airDart");
   group.children[2]!.onclick!();
   expect(send).toHaveBeenLastCalledWith(EAT_INTENT, 2);
   bar.keyDown(key("4"));
   expect(send).toHaveBeenLastCalledWith(EAT_INTENT, 4);
   bar.keyDown(key("0"));
-  expect(useSpell).toHaveBeenLastCalledWith("villageTeleport", slot(9));
+  expect(useSpell).toHaveBeenLastCalledWith("villageTeleport");
 });
 
 test("the bar follows the bag and Magic level while keeping its slots and the picked spell", () => {

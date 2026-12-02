@@ -1,5 +1,12 @@
 import {
   CHAT,
+  CAST_INTENT,
+  CLOSE_BANK_INTENT,
+  CLOSE_STORE_INTENT,
+  DEPOSIT_INTENT,
+  EVENTS,
+  xpForLevel,
+  type WorldEvent,
   BURY_INTENT,
   DROP_INTENT,
   EAT_INTENT,
@@ -13,7 +20,7 @@ import {
   PRIVATE_LINE,
   type TileKind,
 } from "@runic/shared";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { WorldConnection } from "./players.ts";
 import { refreshTip } from "./tooltip.ts";
 
@@ -24,8 +31,13 @@ const element = () => ({
   replaceChildren(...children: any[]) {
     this.children = children;
   },
-  setAttribute() {},
-  removeAttribute() {},
+  setAttribute(name: string, value: string) {
+    if (name === "aria-pressed") this.ariaPressed = value;
+  },
+  removeAttribute(name: string) {
+    if (name === "aria-pressed") this.ariaPressed = null;
+  },
+  ariaPressed: null as string | null,
   get lastElementChild() {
     return this.children.at(-1);
   },
@@ -60,6 +72,11 @@ const skillsBox = element();
 const prayer = element();
 const chatLines = element();
 const tip = element();
+const extraElements = new Map<string, ReturnType<typeof element>>();
+const el = (id: string) => {
+  if (!extraElements.has(id)) extraElements.set(id, element());
+  return extraElements.get(id)!;
+};
 const fakeDocument = {
   getElementById: (id: string) =>
     id === "chat-lines"
@@ -74,11 +91,12 @@ const fakeDocument = {
               ? skillsBox
               : id === "prayer-points"
                 ? prayer
-                : element(),
+                : el(id),
   createElement: (tagName: string) => Object.assign(element(), { tagName }),
   onpointerdown: undefined as undefined | ((event: unknown) => void),
 };
 vi.stubGlobal("document", fakeDocument);
+vi.stubGlobal("HTMLInputElement", class {});
 vi.stubGlobal("innerHeight", 700);
 vi.stubGlobal("innerWidth", 1000);
 let frames: (() => void)[] = [];
@@ -125,6 +143,7 @@ const stateHolding = (...stacks: [string, number][]) => ({
         prayerPoints: 10,
         prayers: [],
         skills: {
+          magicXp: xpForLevel(20),
           prayerXp: 0,
           attackXp: 0,
           strengthXp: 0,
@@ -136,10 +155,12 @@ const stateHolding = (...stacks: [string, number][]) => ({
           blockingXp: 0,
           masteryXp: 0,
         },
-        shortcuts: { abilitySlots: [] },
+        shortcuts: { abilitySlots: [] as string[] },
         pinnedSkills: TODAY,
         tools: [],
         equipment: { weapon: "", shield: "" },
+        bank: [],
+        bankCounts: [],
         inventory: [
           ...stacks.map(([item]) => item),
           ...Array<string>(INVENTORY_SLOTS - stacks.length).fill(EMPTY_SLOT),
@@ -164,9 +185,13 @@ const fakeRoom = () => ({
   },
   send: vi.fn(),
   onReconnect: signal<[]>(),
+  onLeave: signal<[]>(),
   onStateChange: signal<[ReturnType<typeof stateWith>]>(),
   /** The world's fires and enemies, for a light's tile checks (#224). */
   state: {
+    players: stateWith().players,
+    shelf: [],
+    shelfCounts: [],
     fires: new Map<string, unknown>(),
     enemies: new Map<string, { state: string; x: number; y: number }>(),
   },
@@ -200,6 +225,7 @@ let tiles: TileKind[][];
 beforeEach(() => {
   frames = [];
   room = fakeRoom();
+  el("store").hidden = true;
   tiles = Array.from({ length: 2 }, () =>
     Array.from({ length: 4 }, () => ({ ground: "grass", blocks: false })),
   ) as unknown as TileKind[][];
@@ -207,6 +233,8 @@ beforeEach(() => {
   room.onStateChange.invoke(stateWith());
   nextFrame();
 });
+
+afterEach(() => room.onLeave.invoke());
 
 describe("holding a pick's result", () => {
   test("a pick's food stays hidden until its clip reveals it", () => {
@@ -808,4 +836,247 @@ test("clicking bones or choosing Bury sends only the selected slot", () => {
   expect(menuChoices()).toEqual(["Bury", "Drop"]);
   menu.children[0]!.onclick!();
   expect(room.send).toHaveBeenLastCalledWith(BURY_INTENT, 1);
+});
+
+function drawCoinTurn(
+  abilitySlots = ["coinTurn"],
+  item = "oakLog",
+  fireRunes = 10,
+) {
+  const state = stateHolding(
+    [item, 1],
+    ["fireRune", fireRunes],
+    ["focusRune", 10],
+  );
+  state.players.get("me")!.shortcuts.abilitySlots = abilitySlots;
+  room.state.players = state.players;
+  room.onStateChange.invoke(state);
+  nextFrame();
+}
+
+function windowEvents(
+  ...types: ("bankOpened" | "bankClosed" | "storeOpened" | "storeClosed")[]
+) {
+  const events: WorldEvent[] = types.map((type) => ({ type, player: "me" }));
+  room.messages.get(EVENTS)!(events);
+}
+
+test("opening the bank clears the armed shortcut before the next click deposits", () => {
+  drawCoinTurn();
+  const shortcut = el("ability-bar").children[0];
+  shortcut.onclick();
+  expect(shortcut.ariaPressed).toBe("true");
+
+  windowEvents("bankOpened");
+  slot().onclick!();
+  expect(room.send).toHaveBeenLastCalledWith(DEPOSIT_INTENT, {
+    slot: 0,
+    amount: 1,
+  });
+  expect(shortcut.ariaPressed).toBe("false");
+});
+
+const shortcut = (i = 0) => el("ability-bar").children[i];
+const coinTurn = () => el("utility-spells").children[1];
+const sellTray = () => el("store-sell").children;
+const menuAction = (label: string) =>
+  menu.children.find((choice) => choice.textContent === label).onclick;
+
+test("the Spellbook and every Coin-turn shortcut arm and cancel together across redraws", () => {
+  drawCoinTurn(["coinTurn", "coinTurn"]);
+  coinTurn().onclick();
+  expect(
+    [coinTurn(), shortcut(), shortcut(1)].map((button) => button.ariaPressed),
+  ).toEqual(["true", "true", "true"]);
+
+  drawCoinTurn(["", "airDart", "coinTurn"]);
+  expect(
+    [coinTurn(), shortcut(), shortcut(1), shortcut(2)].map(
+      (button) => button.ariaPressed,
+    ),
+  ).toEqual(["true", null, "false", "true"]);
+  shortcut(2).onclick();
+  expect([coinTurn(), shortcut(2)].map((button) => button.ariaPressed)).toEqual(
+    ["false", "false"],
+  );
+
+  shortcut(2).onclick();
+  coinTurn().onclick();
+  expect(shortcut(2).ariaPressed).toBe("false");
+  expect(room.send).not.toHaveBeenCalled();
+});
+
+test("a shortcut can cancel by hotkey after the runes needed to arm it run out", () => {
+  drawCoinTurn();
+  coinTurn().onclick();
+  drawCoinTurn(["coinTurn"], "oakLog", 2);
+  expect(shortcut().ariaDisabled).toBe("false");
+
+  document.onkeydown!({
+    key: "1",
+    preventDefault() {},
+  } as KeyboardEvent);
+  expect(coinTurn().ariaPressed).toBe("false");
+  expect(shortcut().ariaPressed).toBe("false");
+  expect(shortcut().ariaDisabled).toBe("true");
+  expect(room.send).not.toHaveBeenCalled();
+});
+
+test("casting from the slot menu gives clicks back to the bank", () => {
+  drawCoinTurn();
+  windowEvents("bankOpened");
+  coinTurn().onclick();
+  expect(chatLines.lastElementChild.children).toEqual([
+    "Choose an item to turn into coins.",
+  ]);
+
+  slot(3).onclick!(); // Empty slots leave the selection armed.
+  expect(shortcut().ariaPressed).toBe("true");
+  rightClick();
+  menuAction("Coin-turn")();
+  expect(room.send).toHaveBeenLastCalledWith(CAST_INTENT, {
+    spell: "coinTurn",
+    slot: 0,
+  });
+  expect(shortcut().ariaPressed).toBe("false");
+  slot().onclick!();
+  expect(room.send).toHaveBeenLastCalledWith(DEPOSIT_INTENT, {
+    slot: 0,
+    amount: 1,
+  });
+});
+
+test("the store keeps its sell tray while Coin-turn takes a click and gives it back", () => {
+  drawCoinTurn();
+  windowEvents("storeOpened");
+  slot().onclick!();
+  expect(sellTray()[0].children[0].textContent).toBe("1 × Oak log");
+
+  shortcut().onclick();
+  slot().onclick!();
+  expect(room.send).toHaveBeenLastCalledWith(CAST_INTENT, {
+    spell: "coinTurn",
+    slot: 0,
+  });
+  expect(sellTray()[0].children[0].textContent).toBe("1 × Oak log");
+
+  coinTurn().onclick();
+  rightClick();
+  menuAction("Cancel")();
+  expect(coinTurn().ariaPressed).toBe("false");
+  rightClick();
+  expect(menuChoices()).toEqual(["Sell"]);
+});
+
+test("a refused Coin-turn releases its selection and restores the bank", () => {
+  drawCoinTurn(["coinTurn"], "coins");
+  windowEvents("bankOpened");
+  shortcut().onclick();
+  room.send.mockClear();
+  slot().onclick!();
+  expect(chatLines.lastElementChild.children).toEqual([
+    "The store doesn't buy coins.",
+  ]);
+  expect(room.send).not.toHaveBeenCalled();
+  expect(coinTurn().ariaPressed).toBe("false");
+  slot().onclick!();
+  expect(room.send).toHaveBeenLastCalledWith(DEPOSIT_INTENT, {
+    slot: 0,
+    amount: 1,
+  });
+});
+
+test.each([
+  ["bankOpened", "bankClosed", "bank-close", CLOSE_BANK_INTENT],
+  ["storeOpened", "storeClosed", "store-close", CLOSE_STORE_INTENT],
+] as const)(
+  "%s followed by a local close cancels Coin-turn and ignores the later close",
+  (open, close, button, intent) => {
+    drawCoinTurn(["coinTurn"], "cookedPerch");
+    windowEvents(open);
+    shortcut().onclick();
+    el(button).onclick!();
+    expect(room.send).toHaveBeenLastCalledWith(intent);
+    expect(shortcut().ariaPressed).toBe("false");
+    slot().onclick!();
+    expect(room.send).toHaveBeenLastCalledWith(EAT_INTENT, 0);
+
+    coinTurn().onclick();
+    windowEvents(close);
+    expect(coinTurn().ariaPressed).toBe("true");
+    slot().onclick!();
+    expect(room.send).toHaveBeenLastCalledWith(CAST_INTENT, {
+      spell: "coinTurn",
+      slot: 0,
+    });
+  },
+);
+
+test.each([
+  ["bankOpened", "bankClosed"],
+  ["storeOpened", "storeClosed"],
+] as const)(
+  "%s followed by a room close cancels Coin-turn and restores normal inventory",
+  (open, close) => {
+    drawCoinTurn(["coinTurn"], "cookedPerch");
+    windowEvents(open);
+    coinTurn().onclick();
+    windowEvents(close);
+    expect(coinTurn().ariaPressed).toBe("false");
+    slot().onclick!();
+    expect(room.send).toHaveBeenLastCalledWith(EAT_INTENT, 0);
+  },
+);
+
+test("room events hand clicks to the last opened window even when sent in one batch", () => {
+  drawCoinTurn();
+  windowEvents("bankOpened", "storeOpened", "bankClosed");
+  slot().onclick!();
+  expect(sellTray()[0].children[0].textContent).toBe("1 × Oak log");
+  coinTurn().onclick();
+  windowEvents("bankClosed");
+  expect(coinTurn().ariaPressed).toBe("true");
+});
+
+test("old Coin-turn, Deposit and Sell menu actions expire on ownership changes", () => {
+  drawCoinTurn();
+  coinTurn().onclick();
+  rightClick();
+  const staleCast = menuAction("Coin-turn");
+  windowEvents("bankOpened");
+  expect(menu.hidden).toBe(true);
+
+  rightClick();
+  const staleDeposit = menuAction("Deposit");
+  windowEvents("storeOpened");
+  expect(menu.hidden).toBe(true);
+
+  rightClick();
+  const staleSell = menuAction("Sell");
+  shortcut().onclick();
+  expect(menu.hidden).toBe(true);
+  shortcut().onclick(); // Restoring the store does not bring the old Sell action back.
+  staleCast();
+  staleDeposit();
+  staleSell();
+  expect(room.send).not.toHaveBeenCalled();
+  expect(sellTray()[0].textContent).toBe("Nothing yet");
+
+  rightClick();
+  menuAction("Sell")();
+  expect(sellTray()[0].children[0].textContent).toBe("1 × Oak log");
+});
+
+test("leaving clears the pressed state, window and pending inventory menu", () => {
+  drawCoinTurn();
+  windowEvents("bankOpened");
+  shortcut().onclick();
+  rightClick();
+  const staleCast = menuAction("Coin-turn");
+  room.onLeave.invoke();
+  expect(el("bank").hidden).toBe(true);
+  expect(shortcut().ariaPressed).toBe("false");
+  expect(menu.hidden).toBe(true);
+  staleCast();
+  expect(room.send).not.toHaveBeenCalled();
 });

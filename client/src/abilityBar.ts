@@ -23,6 +23,7 @@ import type { SyncedPlayer } from "./characterSheet.ts";
 import { iconUrl } from "./itemIcons.ts";
 import type { WorldConnection } from "./players.ts";
 import { prayerToggleRefusal, usePrayer } from "./prayerToggle.ts";
+import type { InventoryClicks } from "./slotTakeover.ts";
 import { addTip, tipLine } from "./tooltip.ts";
 
 const ENTRY_DRAG_TYPE = "application/x-runic-ability";
@@ -36,8 +37,9 @@ export type AbilitySource = (
 export function showAbilityBar(
   group: HTMLElement,
   send: WorldConnection["send"],
-  useSpell: (spell: CombatSpell | UtilitySpell, button: HTMLElement) => void,
+  useSpell: (spell: CombatSpell | UtilitySpell) => void,
   say: (line: string) => void,
+  inventoryClicks: InventoryClicks,
 ) {
   let player: SyncedPlayer | undefined;
   let dragged: number | undefined;
@@ -62,7 +64,7 @@ export function showAbilityBar(
     }
     if (button.ariaDisabled === "true") return;
     if (isCombatSpell(entry) || isUtilitySpell(entry)) {
-      useSpell(entry, button);
+      useSpell(entry);
     } else {
       const { first } = abilityItemSupply(player, entry);
       if (first >= 0) send(EAT_INTENT, first);
@@ -136,6 +138,20 @@ export function showAbilityBar(
     return button;
   });
   group.replaceChildren(...buttons);
+  const drawCoinTurn = (
+    button: HTMLButtonElement,
+    armed: boolean,
+    refusal: string | undefined,
+  ) => {
+    button.ariaPressed = String(armed);
+    button.ariaDisabled = String(!armed && !!refusal);
+  };
+  inventoryClicks.onCoinTurnChange((armed) => {
+    buttons.forEach((button, slot) => {
+      if (button.dataset.entry === "coinTurn")
+        drawCoinTurn(button, armed, descriptions[slot]?.refusal);
+    });
+  });
 
   // Only a drop clears a slot. Escape or releasing outside the window cancels the drag.
   document.ondragover = (event) => {
@@ -227,13 +243,17 @@ export function showAbilityBar(
             : prayer
               ? prayerToggleRefusal(me, prayer)
               : undefined;
-        if (prayer) button.ariaPressed = String(me.prayers.includes(prayer));
-        else if (combat) button.ariaPressed = String(me.combatSpell === entry);
-        else if (entry !== "coinTurn" || button.dataset.entry !== entry)
-          button.removeAttribute("aria-pressed");
-        button.ariaDisabled = String(
-          !entry || supply?.count === 0 || !!refusal,
-        );
+        if (entry === "coinTurn") {
+          drawCoinTurn(button, inventoryClicks.coinTurnArmed(), refusal);
+        } else {
+          if (prayer) button.ariaPressed = String(me.prayers.includes(prayer));
+          else if (combat)
+            button.ariaPressed = String(me.combatSpell === entry);
+          else button.removeAttribute("aria-pressed");
+          button.ariaDisabled = String(
+            !entry || supply?.count === 0 || !!refusal,
+          );
+        }
         button.draggable = !!entry;
         button.dataset.entry = entry;
         button.dataset.count = supply ? String(supply.count) : "";

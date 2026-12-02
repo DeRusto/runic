@@ -21,11 +21,7 @@ import type { AbilitySource } from "./abilityBar.ts";
 import { abilityEntryIcon } from "./abilityIcons.ts";
 import type { SyncedPlayer } from "./characterSheet.ts";
 import type { WorldConnection } from "./players.ts";
-import {
-  slotTakeover,
-  takeOverSlots,
-  type SlotTakeover,
-} from "./slotTakeover.ts";
+import type { InventoryClicks, SlotTakeover } from "./slotTakeover.ts";
 
 /** A spell's button: its name, then its costs, then what it does, each a line; the label reads them all. */
 function spellButton(
@@ -57,11 +53,12 @@ function spellButton(
 export function showSpellbook(
   room: WorldConnection,
   say: (line: string) => void,
+  inventoryClicks: InventoryClicks,
   bindSource?: AbilitySource,
 ) {
   let me: SyncedPlayer | undefined;
-  const coinTurn = pickForCoinTurn(room, say, () => me);
-  const useSpell = (spell: CombatSpell | UtilitySpell, button: HTMLElement) => {
+  const coinTurn = pickForCoinTurn(room, say, () => me, inventoryClicks);
+  const useSpell = (spell: CombatSpell | UtilitySpell) => {
     if (!me) return;
     if (isCombatSpell(spell)) {
       const refusal = spellPickRefusal(me.skills, spell);
@@ -69,7 +66,7 @@ export function showSpellbook(
       else room.send(SPELL_INTENT, spell);
       return;
     }
-    if (spell === "coinTurn") return coinTurn.toggle(button);
+    if (spell === "coinTurn") return coinTurn();
     const refusal = utilitySpellRefusal(flatPlayerOf(me), spell);
     if (refusal) say(refusal);
     else room.send(CAST_INTENT, { spell });
@@ -78,7 +75,7 @@ export function showSpellbook(
     button: HTMLButtonElement,
     spell: CombatSpell | UtilitySpell,
   ) => {
-    button.onclick = () => useSpell(spell, button);
+    button.onclick = () => useSpell(spell);
     button.draggable = !!bindSource;
     bindSource?.(button, () => spell);
   };
@@ -107,6 +104,10 @@ export function showSpellbook(
       does,
     );
     prepare(button, spell);
+    if (spell === "coinTurn")
+      inventoryClicks.onCoinTurnChange((armed) => {
+        button.ariaPressed = String(armed);
+      });
     return { spell, gate, button };
   });
   document
@@ -128,23 +129,16 @@ export function showSpellbook(
 
 /**
  * Coin-turn's two clicks: the spell, then an inventory slot, which casts on that slot. While it
- * waits, the spell shows pressed and it holds the slots' clicks; a second click on the spell, or
- * Cancel on a slot's menu, gives them back to whoever had them (Magic spec §9).
+ * waits, inventory clicks pick an item or cancel the selection (Magic spec §9).
  */
 function pickForCoinTurn(
   room: WorldConnection,
   say: (line: string) => void,
   player: () => SyncedPlayer | undefined,
+  inventoryClicks: InventoryClicks,
 ) {
   const spell: UtilitySpell = "coinTurn";
-  let waiting: { button: HTMLElement; before?: SlotTakeover } | undefined;
-  const stop = () => {
-    if (!waiting) return;
-    waiting.button.setAttribute("aria-pressed", "false");
-    // A window that shut meanwhile has let go of the slots already, and gets nothing back.
-    if (slotTakeover() === pick) takeOverSlots(waiting.before);
-    waiting = undefined;
-  };
+  const stop = () => inventoryClicks.setCoinTurn(undefined);
   const turn = (slot: number) => {
     stop();
     const me = player();
@@ -160,14 +154,13 @@ function pickForCoinTurn(
       ["Cancel", stop],
     ],
   };
-  return {
-    toggle(button: HTMLElement) {
-      if (waiting) return stop();
-      const refusal = utilitySpellRefusal(flatPlayerOf(player()!), spell);
-      if (refusal) return say(refusal);
-      waiting = { button, before: takeOverSlots(pick) };
-      button.setAttribute("aria-pressed", "true");
-      say(COIN_TURN_CHOOSE_LINE);
-    },
+  return () => {
+    if (inventoryClicks.coinTurnArmed()) return stop();
+    const me = player();
+    if (!me) return;
+    const refusal = utilitySpellRefusal(flatPlayerOf(me), spell);
+    if (refusal) return say(refusal);
+    inventoryClicks.setCoinTurn(pick);
+    say(COIN_TURN_CHOOSE_LINE);
   };
 }

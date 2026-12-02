@@ -38,6 +38,7 @@ import type { WorldConnection } from "./players.ts";
 import { itemTip, itemTipParts } from "./itemTip.ts";
 import { showAppearance } from "./appearance.ts";
 import { showPrayerTab } from "./prayerTab.ts";
+import type { InventoryClicks } from "./slotTakeover.ts";
 import { showSpellbook } from "./spellbook.ts";
 import { showStances } from "./stances.ts";
 import { addTip } from "./tooltip.ts";
@@ -46,11 +47,11 @@ export type SyncedPlayer = NonNullable<
   ReturnType<WorldConnection["state"]["players"]["get"]>
 >;
 
-/** The bar's right-click menu, which opens at the click. */
+/** The bar's right-click menu. The returned callback dismisses this menu if it is still current. */
 export type OpenMenu = (
   event: MouseEvent,
   choices: (readonly [label: string, choose: () => void])[],
-) => void;
+) => void | (() => void);
 
 /** A skill bar's tooltip, with thousands separated by commas, as in "12,345 XP" (spec §5). */
 export const xpTip = (xp: number) => `${xp.toLocaleString("en")} XP`;
@@ -77,6 +78,7 @@ export function showCharacterSheet(
   room: WorldConnection,
   openMenu: OpenMenu,
   say: (line: string) => void,
+  inventoryClicks: InventoryClicks,
   abilityBar?: {
     bindSource: AbilitySource;
     keyDown: (event: KeyboardEvent) => void;
@@ -159,7 +161,12 @@ export function showCharacterSheet(
 
   const drawStance = showStances(room);
   const drawAppearance = showAppearance(room);
-  const spellbook = showSpellbook(room, say, abilityBar?.bindSource);
+  const spellbook = showSpellbook(
+    room,
+    say,
+    inventoryClicks,
+    abilityBar?.bindSource,
+  );
   const drawPrayers = showPrayerTab(room, say, abilityBar?.bindSource);
 
   const combat = document.createElement("p");
