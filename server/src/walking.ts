@@ -1,10 +1,4 @@
 import {
-  flatPlayerOf,
-  atRangeOf,
-  attackRefusal,
-  canShootAt,
-  NO_CLEAR_SHOT_LINE,
-  playerStyleOf,
   stationOf,
   tilesApart,
   WALK_TICKS_PER_TILE,
@@ -20,6 +14,7 @@ import {
   pathToFirst,
 } from "./pathfinding.ts";
 import type { QueuedAction, UnsyncedAction } from "./playerActions.ts";
+import type { PlayerAttackAction } from "./playerAttackAction.ts";
 import { startBurial } from "./prayer.ts";
 import { castUtility } from "./utilitySpells.ts";
 import type { ThievingTargets } from "./thievingTargets.ts";
@@ -33,13 +28,13 @@ export class Walking {
     private readonly thieving: ThievingTargets,
     private readonly firemaking: Firemaking,
     private readonly agility: Agility,
+    private readonly attacks: PlayerAttackAction,
   ) {}
 
   /** Starts the action a queued click asks for, and the walk toward its target. */
-  start(id: string, intent: QueuedAction) {
+  start(id: string, intent: Exclude<QueuedAction, { kind: "fighting" }>) {
     const unsynced = this.world.unsyncedPlayers.get(id)!;
     const player = this.world.state.players.get(id)!;
-    unsynced.ranDryAgainst = undefined;
     // With no way there, the old action still ends, and nothing replaces it.
     const goNextTo = (action: UnsyncedAction) => {
       const path = pathNextTo(this.world.tiles, player, this.nextToOf(action)!);
@@ -47,20 +42,6 @@ export class Walking {
       unsynced.action = path && action;
     };
     switch (intent.kind) {
-      case "fighting": {
-        // A bow with no arrows, or a staff with no spell or runes, can't start an attack (Ranged spec §4, Magic spec §5).
-        const refusal = attackRefusal(flatPlayerOf(player));
-        if (refusal) {
-          this.world.clearAction(id);
-          this.world.tell(id, refusal);
-        } else
-          unsynced.action = {
-            kind: "fighting",
-            enemy: intent.enemy,
-            style: playerStyleOf(player.equipment),
-          };
-        break;
-      }
       case "making": {
         const { kind, item, all, at } = intent;
         const action: UnsyncedAction = { kind, item, all, at };
@@ -142,16 +123,23 @@ export class Walking {
       // nextStepTick outlives each walk, so clicking again can't beat the walking speed.
       if (this.world.state.tick < unsynced.nextStepTick) continue;
       const player = this.world.state.players.get(id)!;
-      if (unsynced.action?.kind === "fighting") {
-        // Re-pathed every step since it can move. A path's last step lands on its tile, so
-        // stopping short of that is exactly "next to" (spec D1).
-        const enemy = this.world.state.enemies.get(unsynced.action.enemy)!;
-        const atRange = atRangeOf(flatPlayerOf(player));
-        if (atRange) {
-          if (!this.walkIntoShot(id, enemy, atRange.reachTiles)) continue;
+      const approach = this.attacks.approach(id);
+      if (approach) {
+        // Re-path each step since the enemy can move.
+        const { enemy, canShootFrom } = approach;
+        if (canShootFrom) {
+          const path = pathToFirst(this.world.tiles, player, canShootFrom);
+          if (!path) {
+            this.attacks.stopWithoutClearShot(id);
+            continue;
+          }
+          unsynced.path = path;
         } else {
-          const path = findPath(this.world.tiles, player, enemy);
-          unsynced.path = path.slice(0, -1);
+          // Stop one step short of the enemy's tile (spec D1).
+          unsynced.path = findPath(this.world.tiles, player, enemy).slice(
+            0,
+            -1,
+          );
         }
       } else if (unsynced.action?.kind === "following") {
         // Next to, never on, the target's tile: so a follower on it steps off.
@@ -178,30 +166,11 @@ export class Walking {
     }
   }
 
-  /**
-   * Paths a bow or staff to the nearest tile with the enemy in reach and in sight, which a walk toward the
-   * enemy's own tile may never cross (#270). With none to walk to, the attack is cancelled and
-   * the chat says why, so the player never walks forever (#278); false then.
-   */
-  private walkIntoShot(id: string, enemy: Tile, reachTiles: number) {
-    const unsynced = this.world.unsynced(id);
-    const path = pathToFirst(this.world.tiles, this.world.player(id), (tile) =>
-      canShootAt(this.world.tiles, tile, enemy, reachTiles),
-    );
-    if (path) {
-      unsynced.path = path;
-      return true;
-    }
-    this.world.clearAction(id);
-    this.world.tell(id, NO_CLEAR_SHOT_LINE);
-    return false;
-  }
-
   /** After the swings, so each player's synced target and action show this tick's. */
   syncActions() {
     for (const [id, { action, path, crossing }] of this.world.unsyncedPlayers) {
       const player = this.world.state.players.get(id)!;
-      player.target = action?.kind === "fighting" ? action.enemy : "";
+      player.target = this.attacks.targetOf(id);
       player.action = crossing
         ? "crossing"
         : action &&

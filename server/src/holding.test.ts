@@ -274,6 +274,43 @@ describe("what a held player can still do", () => {
     expect(player).toMatchObject({ x: 2, y: 1, action: "fighting" });
   });
 
+  test("a held archer fights back with a shot on tick 9 without stepping", () => {
+    const { sim, player, setRoll } = held({
+      weapon: "birchBow",
+      weaponCount: 1,
+      ammo: "copperArrow",
+      ammoCount: 2,
+    });
+    expect(holds(run(sim, FIRST_SHOT_TICK))).toEqual([FIRST_HOLD]);
+    expect(player).toMatchObject({
+      x: 2,
+      y: 1,
+      action: "fighting",
+      target: "0",
+    });
+
+    setRoll(MISS);
+    const events = run(sim, MAGE_HOLD_TICKS);
+    expect(events.filter((e) => e.type === "playerSwing")).toEqual([
+      {
+        type: "playerSwing",
+        player: "a",
+        enemy: "0",
+        damage: 0,
+        critical: false,
+        tick: 9,
+      },
+    ]);
+    expect(toldHeld(events)).toEqual([]);
+    expect(player).toMatchObject({
+      x: 2,
+      y: 1,
+      action: "fighting",
+      target: "0",
+    });
+    expect(player.equipment.ammoCount).toBe(1);
+  });
+
   test("eating still works", () => {
     const { sim, player, setRoll } = held(bag("berry"));
     expect(holds(run(sim, FIRST_SHOT_TICK))).toEqual([FIRST_HOLD]);

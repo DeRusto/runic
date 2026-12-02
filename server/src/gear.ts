@@ -10,6 +10,7 @@ import {
   wornCountOf,
   type GearSlot,
 } from "@runic/shared";
+import type { PlayerAttackAction } from "./playerAttackAction.ts";
 import {
   isInventorySlot,
   type SyncedPlayer,
@@ -68,7 +69,10 @@ export function spendArrow(world: World, id: string) {
 
 /** Putting gear on and taking it off, which can change max health (spec §2, §4). */
 export class Gear {
-  constructor(private readonly world: World) {}
+  constructor(
+    private readonly world: World,
+    private readonly attacks: PlayerAttackAction,
+  ) {}
 
   /**
    * `slot` comes straight off the network, so anything but a slot holding gear is ignored.
@@ -100,8 +104,7 @@ export class Gear {
     const count = player.inventoryCounts[slot]!;
     this.placeGear(id, slot, worn, wornCount);
     wear(player, gear.slot, item, count);
-    if (gear.slot === "weapon")
-      this.world.unsynced(id).ranDryAgainst = undefined;
+    if (gear.slot === "weapon") this.attacks.clearLastKnifeRetry(id);
     this.world.fitHealth(id);
   }
 

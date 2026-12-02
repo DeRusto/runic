@@ -6,10 +6,16 @@ import {
 } from "@runic/shared";
 import { dropFromSlot } from "./dropping.ts";
 import { wear } from "./gear.ts";
+import type { PlayerAttackAction } from "./playerAttackAction.ts";
 import { endPrayers } from "./prayers.ts";
 import type { SyncedPlayer, World } from "./worldContext.ts";
 
-export function die(world: World, id: string, player: SyncedPlayer) {
+export function die(
+  world: World,
+  attacks: PlayerAttackAction,
+  id: string,
+  player: SyncedPlayer,
+) {
   player.dead = true;
   world.clearAction(id);
   world.stopFollowersOf(id);
@@ -29,7 +35,7 @@ export function die(world: World, id: string, player: SyncedPlayer) {
     wear(player, gearSlot, "", 0);
   }
   const unsynced = world.unsyncedPlayers.get(id)!;
-  unsynced.ranDryAgainst = undefined;
+  attacks.clearLastKnifeRetry(id);
   unsynced.healingPool.length = 0;
   unsynced.delicious = undefined;
   unsynced.potion = undefined;

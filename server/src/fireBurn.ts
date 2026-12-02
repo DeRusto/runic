@@ -1,11 +1,14 @@
-import { xpForDamage } from "@runic/shared";
+import { xpForDamage, type LootWon } from "@runic/shared";
 import type { Enemies } from "./enemies.ts";
-import { finishEnemyDeath } from "./enemyDeath.ts";
-import type { Quests } from "./quests.ts";
+import type { SyncedEnemy } from "./enemyState.ts";
 import type { World } from "./worldContext.ts";
 
 /** Applies each due burn hit, awards experience and finishes any kill. */
-export function advanceBurns(world: World, enemies: Enemies, quests: Quests) {
+export function advanceBurns(
+  world: World,
+  enemies: Enemies,
+  finishEnemyDeath: (id: string, enemy: SyncedEnemy, loot: LootWon[]) => void,
+) {
   const { tick, players } = world.state;
   for (const hit of enemies.advanceBurns(tick, (id) => players.has(id))) {
     const caster = players.get(hit.player);
@@ -21,6 +24,6 @@ export function advanceBurns(world: World, enemies: Enemies, quests: Quests) {
       player: hit.player,
       damage: hit.damage,
     });
-    if (hit.loot) finishEnemyDeath(world, quests, hit.id, hit.enemy, hit.loot);
+    if (hit.loot) finishEnemyDeath(hit.id, hit.enemy, hit.loot);
   }
 }

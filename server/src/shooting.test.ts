@@ -239,6 +239,30 @@ const DIAGONAL = [
 // A Tarn Ox, which never moves or fights back, 6 tiles off at (7,1), in a long corridor.
 const OX = ["TTTTTTTTTTTTTTTTT", "TR.....X........T", "TTTTTTTTTTTTTTTTT"];
 
+test("a sword switched to a Rapid bow keeps the swing's wait and starts the shorter shot interval", () => {
+  const s = archer({
+    rows: ["TTTTT", "TRX.T", "TTTTT"],
+    weapon: "copperSword",
+    rangedStance: "rapid",
+    held: ["birchBow"],
+    inventoryCounts: [1],
+  });
+  s.queueTarget("a", "0");
+  expect(shotTicks(run(s, 1))).toEqual([1]);
+
+  s.equip("a", 0);
+  expect(shotTicks(run(s, 7))).toEqual([]);
+  expect(me(s).equipment.ammoCount).toBe(10);
+  expect(shotTicks(run(s, 7))).toEqual([9, 15]);
+  expect(me(s).equipment.ammoCount).toBe(8);
+
+  // The attack began in melee, so it can return to melee without a new click.
+  s.takeOff("a", "weapon");
+  expect(shotTicks(run(s, 6))).toEqual([21]);
+  expect(me(s)).toMatchObject({ x: 1, y: 1, action: "fighting", target: "0" });
+  expect(me(s).equipment.ammoCount).toBe(8);
+});
+
 describe("walking into reach", () => {
   test("an archer walled off from the enemy steps to the nearest tile in reach and shoots", () => {
     const s = archer({ rows: WALLED_OFF });

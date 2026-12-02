@@ -319,6 +319,27 @@ describe("a cast", () => {
       action: "",
     });
   });
+
+  test("taking off a staff lets the player approach in melee until the cast falls due", () => {
+    const s = mage({
+      rows: ["TTTTTTTTTTTT", "TR.......X.T", "TTTTTTTTTTTT"],
+    });
+    s.queueTarget("a", "0");
+    expect(castTicks(run(s, 2))).toEqual([1]);
+    s.takeOff("a", "weapon");
+
+    expect(run(s, 8)).toEqual([]);
+    expect(me(s)).toMatchObject({
+      x: 5,
+      y: 1,
+      action: "fighting",
+      target: "0",
+    });
+    expect(run(s, 1)).toEqual([]);
+    expect(me(s)).toMatchObject({ x: 6, y: 1, action: "", target: "" });
+    expect(held(s, "airRune")).toBe(9);
+    expect(held(s, "focusRune")).toBe(9);
+  });
 });
 
 describe("fighting back", () => {

@@ -1,4 +1,8 @@
-import { INVENTORY_SLOTS, parseRegion } from "@runic/shared";
+import {
+  INVENTORY_SLOTS,
+  OUT_OF_ARROWS_LINE,
+  parseRegion,
+} from "@runic/shared";
 import { expect, test, vi } from "vitest";
 import { Simulation } from "./simulation.ts";
 
@@ -82,6 +86,53 @@ test("a hit spends the arrow without rolling for recovery", () => {
   expect(random).toHaveBeenCalledTimes(3);
   expect(drops(sim)).toEqual([]);
 });
+
+test.each([
+  {
+    result: "hits",
+    rolls: [0, 0, 0.99],
+    damage: 200,
+    groundItem: "tarnHide",
+    afterRefusal: [
+      { type: "enemyDied", enemy: "0" },
+      {
+        type: "told",
+        player: "a",
+        line: "You find a [Tarn hide]. It is on the ground.",
+        items: ["tarnHide"],
+      },
+    ],
+  },
+  {
+    result: "misses",
+    rolls: [0.99, 0.499],
+    damage: 0,
+    groundItem: "copperArrow",
+    afterRefusal: [],
+  },
+])(
+  "the last arrow $result before the same-tick refusal",
+  ({ rolls, damage, groundItem, afterRefusal }) => {
+    const { sim } = shooter(BOW, rolls);
+    sim.queueTarget("a", "0");
+    sim.tick();
+
+    expect(sim.state.tick).toBe(1);
+    expect(sim.events).toEqual([
+      { type: "playerSwing", player: "a", enemy: "0", damage, critical: false },
+      { type: "told", player: "a", line: OUT_OF_ARROWS_LINE },
+      ...afterRefusal,
+    ]);
+    expect(sim.state.players.get("a")).toMatchObject({
+      action: "",
+      target: "",
+      equipment: { ammo: "", ammoCount: 0 },
+    });
+    expect(drops(sim)).toEqual([
+      { x: 5, y: 1, item: groundItem, count: 1, owner: "alice" },
+    ]);
+  },
+);
 
 test("walking away before the shot fires spends no ammo and makes no rolls", () => {
   const { sim, random } = shooter(
