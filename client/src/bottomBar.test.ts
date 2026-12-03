@@ -182,26 +182,32 @@ const stateWith = (...food: string[]) =>
   stateHolding(...food.map((item) => [item, 1] as [string, number]));
 
 let room: ReturnType<typeof fakeRoom>;
-const fakeRoom = () => ({
-  sessionId: "me",
-  messages: new Map<string, (payload: any) => void>(),
-  onMessage(type: string, handler: (payload: any) => void) {
-    this.messages.set(type, handler);
-  },
-  send: vi.fn(),
-  onReconnect: signal<[]>(),
-  onLeave: signal<[]>(),
-  onDrop: signal<[]>(),
-  onStateChange: signal<[ReturnType<typeof stateWith>]>(),
-  /** The world's fires and enemies, for a light's tile checks (#224). */
-  state: {
-    players: stateWith().players,
-    shelf: [],
-    shelfCounts: [],
-    fires: new Map<string, unknown>(),
-    enemies: new Map<string, { state: string; x: number; y: number }>(),
-  },
-});
+const fakeRoom = () => {
+  const connection = {
+    sessionId: "me",
+    messages: new Map<string, (payload: any) => void>(),
+    onMessage(type: string, handler: (payload: any) => void) {
+      this.messages.set(type, handler);
+    },
+    send: vi.fn(),
+    onReconnect: signal<[]>(),
+    onLeave: signal<[]>(),
+    onDrop: signal<[]>(),
+    onStateChange: signal<[ReturnType<typeof stateWith>]>(),
+    /** The world's fires and enemies, for a light's tile checks (#224). */
+    state: {
+      players: stateWith().players,
+      shelf: [],
+      shelfCounts: [],
+      fires: new Map<string, unknown>(),
+      enemies: new Map<string, { state: string; x: number; y: number }>(),
+    },
+  };
+  connection.onStateChange((state) => {
+    connection.state.players = state.players;
+  });
+  return connection;
+};
 const slot = (i = 0) => slotsBox.children[i]!;
 const shownFood = () => slot().dataset.item;
 const rightClick = (i = 0) =>
@@ -855,7 +861,6 @@ function drawCoinTurn(
     ["focusRune", 10],
   );
   state.players.get("me")!.shortcuts.abilitySlots = abilitySlots;
-  room.state.players = state.players;
   room.onStateChange.invoke(state);
   nextFrame();
 }
@@ -914,6 +919,27 @@ test("the Spellbook can pick Air dart without runes while its shortcut waits for
   room.send.mockClear();
   shortcut().onclick();
   expect(room.send).toHaveBeenCalledExactlyOnceWith(SPELL_INTENT, "airDart");
+});
+
+test("spell shortcuts use the latest synced slot and runes even when their ARIA state is stale", () => {
+  const state = stateHolding(["airRune", 1], ["focusRune", 1]);
+  const me = state.players.get("me")!;
+  me.shortcuts.abilitySlots = ["airDart"];
+  room.onStateChange.invoke(state);
+
+  shortcut().ariaDisabled = "true";
+  shortcut().onclick();
+  expect(room.send).toHaveBeenCalledExactlyOnceWith(SPELL_INTENT, "airDart");
+
+  room.send.mockClear();
+  me.inventoryCounts[0] = 0;
+  shortcut().ariaDisabled = "false";
+  shortcut().onclick();
+  expect(room.send).not.toHaveBeenCalled();
+
+  me.shortcuts.abilitySlots[0] = "sureHand";
+  shortcut().onclick();
+  expect(room.send).toHaveBeenCalledExactlyOnceWith(PRAYER_INTENT, "sureHand");
 });
 
 test.each([

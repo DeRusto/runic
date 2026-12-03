@@ -38,7 +38,7 @@ import type { WorldConnection } from "./players.ts";
 import { itemTip, itemTipParts } from "./itemTip.ts";
 import { showAppearance } from "./appearance.ts";
 import { showPrayerTab } from "./prayerTab.ts";
-import type { InventoryClicks } from "./slotTakeover.ts";
+import type { SpellPrayerControls } from "./spellPrayerControls.ts";
 import { showSpellbook } from "./spellbook.ts";
 import { showStances } from "./stances.ts";
 import { addTip } from "./tooltip.ts";
@@ -72,13 +72,11 @@ const PIN_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6l-1
 /**
  * The floating window's controls and rows. The page holds it, and `hidden` only takes it
  * out of sight, so the open tab and each tab's scroll position last through closing it.
- * `say` prints a refusal in the chat.
  */
 export function showCharacterSheet(
   room: WorldConnection,
   openMenu: OpenMenu,
-  say: (line: string) => void,
-  inventoryClicks: InventoryClicks,
+  controls: SpellPrayerControls,
   abilityBar?: {
     bindSource: AbilitySource;
     keyDown: (event: KeyboardEvent) => void;
@@ -161,13 +159,8 @@ export function showCharacterSheet(
 
   const drawStance = showStances(room);
   const drawAppearance = showAppearance(room);
-  const spellbook = showSpellbook(
-    room,
-    say,
-    inventoryClicks,
-    abilityBar?.bindSource,
-  );
-  const drawPrayers = showPrayerTab(room, say, abilityBar?.bindSource);
+  const drawSpellbook = showSpellbook(controls, abilityBar?.bindSource);
+  const drawPrayers = showPrayerTab(controls, abilityBar?.bindSource);
 
   const combat = document.createElement("p");
   const note = document.createElement("p");
@@ -261,8 +254,7 @@ export function showCharacterSheet(
     },
     drawStance,
     drawAppearance,
-    drawSpellbook: spellbook.draw,
-    useSpell: spellbook.useSpell,
+    drawSpellbook,
     drawPrayers,
     /** Only ever changes the rows in place, so pinning doesn't move the list. */
     drawPins(me: SyncedPlayer) {
