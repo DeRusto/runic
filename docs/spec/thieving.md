@@ -14,17 +14,21 @@ The experience scale starts with the drunk's 8 per success, the same as Fishing'
 
 ## 3. Pickpocketing
 
-| Target          | Level | Experience | Coins | Rare item (chance)           | Failure hit |
-| --------------- | ----- | ---------- | ----- | ---------------------------- | ----------- |
-| Pell, the drunk | 1     | 8          | 1–5   | Cooked perch (12.5%, 1 in 8) | 100         |
-| Jory, the pedlar | 10 | 20 | 4–12 | Rope (12.5%) | 150 |
-| Marta | 20 | 32 | 8–20 | Vial (12.5%) | 200 |
-| Odo | 30 | 45 | 12–30 | Iron bar (12.5%) | 250 |
-| Hollis | 45 | 62 | 20–45 | Rune essence (12.5%) | 300 |
+| Target          | Level | Experience | Coins | Rare item (chance)           | Failure hit | Empty for |
+| --------------- | ----- | ---------- | ----- | ---------------------------- | ----------- | --------- |
+| Pell, the drunk | 1     | 8          | 1–5   | Cooked perch (12.5%, 1 in 8) | 100         | 200 ticks, 1 minute |
+| Jory, the pedlar | 10 | 20 | 4–12 | Rope (12.5%) | 150 | 300 ticks, 1.5 minutes |
+| Marta | 20 | 32 | 8–20 | Vial (12.5%) | 200 | 400 ticks, 2 minutes |
+| Odo | 30 | 45 | 12–30 | Iron bar (12.5%) | 250 | 500 ticks, 2.5 minutes |
+| Hollis | 45 | 62 | 20–45 | Rune essence (12.5%) | 300 | 600 ticks, 3 minutes |
 
 - A success always pays coins, an even pick between the fewest and the most, and now and then the rare item as well. Loot that doesn't fit in the inventory goes on the ground at the player's feet.
 - A failure hits for the target's failure hit, in hundredths of a Hitpoints level, but never below 1 health, and then stuns. The hit shows over the player like an enemy's.
 - Attempts are at least 3 ticks apart (`PICKPOCKET_INTERVAL_TICKS`), however often the player clicks.
+- A target's pockets hold 3 successful picks for each player (`PICKS_BEFORE_EMPTY`). The third empties them for that player alone until the target's timer runs out (`emptyTicks`); other players can still pick them. Failures don't count toward the 3.
+- An attempt on empty pockets doesn't roll and costs nothing: no loot, no experience, no hit and no stun. The player is told "Pell's pockets are empty. Come back later.", with the target's name. The attempt interval still holds.
+- The timer runs 200 ticks, 1 minute, at Pell and rises by 100 ticks, 30 seconds, for each target up to Hollis's 600 ticks, 3 minutes. At these values Pell pays at most 3 picks a minute, 9 coins on average. Before the limit, a player who never failed him could pick every 3 ticks, about 66 times a minute, for about 200 coins. A harder target pays more per pick, so its pockets stay empty longer, and Hollis's 3 picks every 3 minutes still pay the most per minute, about 33 coins.
+- The picks are counted in `PlayerCounts` and the timer kept in `PlayerTimers` (both in `server/src/playerTimers.ts`), by username, as the stalls' timers are (§7), so leaving and joining again doesn't end the timer early. They aren't saved: a server restart fills every pocket. A villager whose pockets are empty still talks and trades as usual (§6).
 
 ## 4. The stun and the busy state
 

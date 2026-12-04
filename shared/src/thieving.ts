@@ -21,6 +21,8 @@ export type Pickpocket = {
   coins: { fewest: number; most: number };
   rare: { item: ItemId; chancePercent: number };
   failHit: number;
+  /** How long the target's pockets stay empty for one player after `PICKS_BEFORE_EMPTY` picks (#61). */
+  emptyTicks: number;
 };
 
 /**
@@ -36,6 +38,7 @@ export const PICKPOCKETS = {
     // Supper from the inn, still in his coat.
     rare: { item: "cookedPerch", chancePercent: 12.5 },
     failHit: 100,
+    emptyTicks: 200, // 1 minute
   },
   pedlar: {
     called: "Jory",
@@ -45,6 +48,7 @@ export const PICKPOCKETS = {
     // A coil from the stock on his back.
     rare: { item: "rope", chancePercent: 12.5 },
     failHit: 150,
+    emptyTicks: 300, // 1.5 minutes
   },
   marta: {
     called: "Marta",
@@ -54,6 +58,7 @@ export const PICKPOCKETS = {
     // One of the store's empty vials, kept in her apron.
     rare: { item: "vial", chancePercent: 12.5 },
     failHit: 200,
+    emptyTicks: 400, // 2 minutes
   },
   odo: {
     called: "Odo",
@@ -63,6 +68,7 @@ export const PICKPOCKETS = {
     // A bar from the forge, waiting for the anvil.
     rare: { item: "ironBar", chancePercent: 12.5 },
     failHit: 250,
+    emptyTicks: 500, // 2.5 minutes
   },
   hollis: {
     called: "Hollis",
@@ -72,6 +78,7 @@ export const PICKPOCKETS = {
     // A piece of the essence the stones are fed.
     rare: { item: "runeEssence", chancePercent: 12.5 },
     failHit: 300,
+    emptyTicks: 600, // 3 minutes
   },
 } as const satisfies Record<MarkId, Pickpocket> &
   Partial<Record<VillagerId, Pickpocket>>;
@@ -89,6 +96,9 @@ export const SURE_HANDED_LEVELS = 20;
 export const STUN_TICKS = 8;
 /** The shortest time between two pickpocket attempts, so clicking again can't beat it. */
 export const PICKPOCKET_INTERVAL_TICKS = 3;
+
+/** How many successful picks a target's pockets hold for one player before they are empty for that player (#61). */
+export const PICKS_BEFORE_EMPTY = 3;
 
 /** The chance, in percent, that a player at `level` fails a target that needs `required`: falling evenly to 0 at `SURE_HANDED_LEVELS` above it. */
 export const failPercent = (level: number, required: number) =>

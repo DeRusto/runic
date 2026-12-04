@@ -20,7 +20,7 @@ import {
 import { die } from "./death.ts";
 import type { QueuedAction, UnsyncedAction } from "./playerActions.ts";
 import type { PlayerAttackAction } from "./playerAttackAction.ts";
-import { PlayerTimers } from "./playerTimers.ts";
+import { PlayerCounts, PlayerTimers } from "./playerTimers.ts";
 import { openStrongbox, pickpocket, stealFromStall } from "./thieving.ts";
 import type { World } from "./worldContext.ts";
 
@@ -36,6 +36,9 @@ export class ThievingTargets {
   private strongboxes = new Map<StrongboxKind, Tile>();
   /** The strongboxes each player has emptied, by username (#253). Not saved: a restart refills them. */
   private strongboxesEmptied = new PlayerTimers();
+  /** The picks each player has taken from each target since its pockets last filled, and the targets whose pockets are empty for them, by username (#61). Not saved: a restart fills every pocket. */
+  private picksTaken = new PlayerCounts();
+  private pocketsEmptied = new PlayerTimers();
 
   constructor(
     private readonly world: World,
@@ -131,6 +134,7 @@ export class ThievingTargets {
     this.stallsEmptied.forgetEnded(tick);
     this.stallsClosed.forgetEnded(tick);
     this.strongboxesEmptied.forgetEnded(tick);
+    this.pocketsEmptied.forgetEnded(tick);
     for (const [id, unsynced] of this.world.unsyncedPlayers) {
       const { action } = unsynced;
       if (
@@ -161,10 +165,19 @@ export class ThievingTargets {
         tell: (line: string) =>
           this.world.events.push({ type: "told", player: id, line }),
       };
+      const { username } = player;
       if (action.kind === "pickpocketing") {
-        pickpocket(action.target, {
+        const { target } = action;
+        pickpocket(target, {
           ...world,
           health: player.health,
+          emptied: this.pocketsEmptied.running(username, target, tick),
+          picksTaken: this.picksTaken.count(username, target),
+          countPick: () => this.picksTaken.add(username, target),
+          empty: (ticks) => {
+            this.picksTaken.forget(username, target);
+            this.pocketsEmptied.start(username, target, tick, ticks);
+          },
           stun: (ticks, damage) => {
             player.health -= damage;
             this.world.makeBusy(id, ticks, { hittable: true });
@@ -173,7 +186,6 @@ export class ThievingTargets {
         });
         continue;
       }
-      const { username } = player;
       if (action.kind === "opening") {
         const { strongbox } = action;
         openStrongbox(strongbox, {

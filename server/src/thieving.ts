@@ -1,5 +1,6 @@
 import {
   PICKPOCKETS,
+  PICKS_BEFORE_EMPTY,
   STALLS,
   STALL_LOCKOUT_TICKS,
   STRONGBOXES,
@@ -35,6 +36,14 @@ export type PickpocketWorld = ThievingWorld & {
   health: number;
   /** Takes `damage` off the player's health, then makes them busy for `ticks`, enemies still able to hit them. */
   stun(ticks: number, damage: number): void;
+  /** Whether this target's pockets are still empty for this player after their last picks (#61). */
+  emptied: boolean;
+  /** How many picks this player has taken from this target since its pockets last filled. */
+  picksTaken: number;
+  /** Counts one more pick by this player from this target. */
+  countPick(): void;
+  /** Empties this target's pockets for this player alone, for `ticks`, and starts their picks again from 0. */
+  empty(ticks: number): void;
 };
 
 /** What one theft from a stall reads from and changes in the world: the stall's per-player timers among it (#252). */
@@ -80,10 +89,16 @@ const capitalised = (words: string) => words[0]!.toUpperCase() + words.slice(1);
 
 /**
  * One attempt on a target the player stands beside and has the level for (#250). A success pays
- * its loot and experience; a failure hits, never fatally, then stuns.
+ * its loot and experience; a failure hits, never fatally, then stuns. The target's pockets hold
+ * `PICKS_BEFORE_EMPTY` successes for each player, then stay empty for that player alone for a
+ * while (#61): an attempt on empty pockets doesn't roll and costs nothing.
  */
 export function pickpocket(target: PickpocketTarget, world: PickpocketWorld) {
-  const { called, xp, failHit } = PICKPOCKETS[target];
+  const { called, xp, failHit, emptyTicks } = PICKPOCKETS[target];
+  if (world.emptied)
+    return world.tell(
+      `${capitalised(called)}'s pockets are empty. Come back later.`,
+    );
   if (pickpocketFails(target, world.thievingXp, world.random)) {
     world.stun(STUN_TICKS, Math.max(0, Math.min(failHit, world.health - 1)));
     world.tell(
@@ -93,6 +108,8 @@ export function pickpocket(target: PickpocketTarget, world: PickpocketWorld) {
   }
   world.earnXp(xp);
   const onGround = giveOrDrop(world, pickpocketLoot(target, world.random));
+  if (world.picksTaken + 1 >= PICKS_BEFORE_EMPTY) world.empty(emptyTicks);
+  else world.countPick();
   world.tell(`You pick ${called}'s pocket.${onGround ? ON_GROUND : ""}`);
 }
 

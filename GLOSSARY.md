@@ -418,7 +418,7 @@ The skill trained by stealing: pickpocketing villagers and marks, taking from st
 _Avoid_: Stealing (as the skill's name), larceny
 
 **Pickpocket**:
-Stealing from a person, a villager or a mark, mostly for coins, now and then for an item that fits them. The banker is never a target. Failing costs a small hit that never kills, then a stun.
+Stealing from a person, a villager or a mark, mostly for coins, now and then for an item that fits them. The banker is never a target. Failing costs a small hit that never kills, then a stun. After a few successes a person's pockets are empty for that player alone for a while, so one target can't pay forever (#61).
 _Avoid_: Steal from, rob
 
 **Mark**:

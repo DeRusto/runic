@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { PlayerTimers } from "./playerTimers.ts";
+import { PlayerCounts, PlayerTimers } from "./playerTimers.ts";
 
 test("a timer runs for its player and thing from the tick it starts until its length is up", () => {
   const timers = new PlayerTimers();
@@ -30,4 +30,18 @@ test("a timer that has run out is forgotten, so the map doesn't grow without end
   timers.start("bo", "gem", 10, 50);
   timers.forgetEnded(15);
   expect(timers.size).toBe(1);
+});
+
+test("a count goes up for its own player and thing only, and starts again from 0 once forgotten", () => {
+  const counts = new PlayerCounts();
+  counts.add("ada", "drunk");
+  counts.add("ada", "drunk");
+  counts.add("bo", "drunk");
+  expect(counts.count("ada", "drunk")).toBe(2);
+  expect(counts.count("ada", "odo")).toBe(0);
+  expect(counts.count("bo", "drunk")).toBe(1);
+
+  counts.forget("ada", "drunk");
+  expect(counts.count("ada", "drunk")).toBe(0);
+  expect(counts.size).toBe(1);
 });

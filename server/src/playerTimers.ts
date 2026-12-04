@@ -4,16 +4,15 @@
  * Other players and other things are unaffected. Keyed by username, so leaving and joining
  * again can't end one early. Counted in ticks, like every game timer.
  */
+const key = (player: string, thing: string) => `${player}\u0000${thing}`;
+
 export class PlayerTimers {
   /** The tick each timer ends on, by player and thing. */
   private endTicks = new Map<string, number>();
 
-  private static key = (player: string, thing: string) =>
-    `${player}\u0000${thing}`;
-
   /** Starts, or restarts, `player`'s timer on `thing`, running `ticks` from `tick`. */
   start(player: string, thing: string, tick: number, ticks: number) {
-    this.endTicks.set(PlayerTimers.key(player, thing), tick + ticks);
+    this.endTicks.set(key(player, thing), tick + ticks);
   }
 
   /** Whether `player`'s timer on `thing` is still running on `tick`. */
@@ -23,7 +22,7 @@ export class PlayerTimers {
 
   /** Ticks left on `player`'s timer for `thing`. */
   remaining(player: string, thing: string, tick: number) {
-    const end = this.endTicks.get(PlayerTimers.key(player, thing));
+    const end = this.endTicks.get(key(player, thing));
     return Math.max(0, (end ?? tick) - tick);
   }
 
@@ -36,5 +35,33 @@ export class PlayerTimers {
   /** How many timers are kept. */
   get size() {
     return this.endTicks.size;
+  }
+}
+
+/**
+ * Counts kept per player and per thing in the world, such as the picks a player has taken from one
+ * target's pockets since they last filled (#61). Keyed by username, like `PlayerTimers`, and not saved.
+ */
+export class PlayerCounts {
+  private counts = new Map<string, number>();
+
+  /** How many `player` has counted on `thing`. */
+  count(player: string, thing: string) {
+    return this.counts.get(key(player, thing)) ?? 0;
+  }
+
+  /** Counts one more for `player` on `thing`. */
+  add(player: string, thing: string) {
+    this.counts.set(key(player, thing), this.count(player, thing) + 1);
+  }
+
+  /** Forgets `player`'s count on `thing`, so it starts again from 0. */
+  forget(player: string, thing: string) {
+    this.counts.delete(key(player, thing));
+  }
+
+  /** How many counts are kept. */
+  get size() {
+    return this.counts.size;
   }
 }
