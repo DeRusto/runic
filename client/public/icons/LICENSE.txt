@@ -8,9 +8,9 @@ clothing models (part 3).
 1. The Craftpix icons: CRAFTPIX, NOT CC0
 ------------------------------------------------------------------------
 
-Each is a PNG from the pack's "without background" folder, scaled to 144x144 by
-client/render-icons (its PACK_ICONS, RECOLOURED and TIERED_ICONS tables name
-every file). The file's number in its pack is in brackets.
+Each is a PNG from the pack's "without background" folder, scaled to 144x144.
+The PACK_ICONS, RECOLOURED and TIERED_ICONS tables in client/render-icons list
+the sources for regeneration. The file's number in its pack is in brackets.
 
 "Sword RPG Game Icon Set"
     emberiteSword.png (21)
@@ -23,7 +23,8 @@ every file). The file's number in its pack is in brackets.
 "Skull and Bone RPG Icons"
     bones.png (15), heavyBones.png (17), from the "without_shadow" folder
 "RPG Spider Loot Icons"
-    spiderSilk.png (5), mightPotion.png (33), avoidancePotion.png (41)
+    spiderSilk.png (5), mightPotion.png (33), avoidancePotion.png (41),
+    rawSpiderLeg.png (17)
 "RPG Dwarf Loot Icons"
     axe.png (12), hammer.png (21), bristleHide.png (50), tarnHide.png (37);
     oakLog.png (35), and birchLog and charwoodLog recoloured from it; the five
@@ -37,7 +38,10 @@ every file). The file's number in its pack is in brackets.
 "Treasure and Chest RPG Icons"
     coins.png (45)
 "RPG Cooking Ingredient Icon Pack"
-    arrowShaft.png (38)
+    arrowShaft.png (38), rawFenwing.png (49), rawTarnOx.png (43),
+    rawCinderhorn.png (29), spiceBlend.png (31)
+"RPG Vegetable Game Icons"
+    onion.png (18), carrot.png (11)
 "Magical Artifact RPG Game Icons"
     boneSigil.png (39); copperEssence, ironEssence and emberiteEssence (4),
     recoloured by tier
@@ -51,7 +55,12 @@ every file). The file's number in its pack is in brackets.
     perch.png (34), pike.png (35)
 "50 RPG Food Icons"
     cookedPerch.png (1), cookedPike.png (47), cookedTrout.png (27), and the
-    berry and herb perch, pike and trout recoloured from them
+    berry and herb perch, pike and trout recoloured from them;
+    rawBristleback.png (16), cookedFenwing.png (19), spicedFenwingSkewers.png (5),
+    cookedTarnOx.png (26), tarnOxAndOnionStew.png (37), cookedSpiderLeg.png (2),
+    spiderLegBroth.png (49), cookedBristleback.png (40),
+    bristlebackRoastWithCarrots.png (48), cookedCinderhorn.png (28),
+    spicedCinderhornHotpot.png (36)
 "Bow and Crossbow RPG Icons"
     birchBow.png (1), oakBow.png (12), charwoodBow.png (17)
 "50 RPG Staff Icons"

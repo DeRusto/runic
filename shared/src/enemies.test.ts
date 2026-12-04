@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { ENEMIES } from "./enemies.ts";
 
-test("a Spider's numbers are the first slice's", () => {
+test("a Spider keeps its combat stats and drops silk and a leg", () => {
   expect(ENEMIES.spider).toEqual({
     health: 800,
     hitChance: 0.35,
@@ -14,27 +14,30 @@ test("a Spider's numbers are the first slice's", () => {
     wanderChance: 0.1,
     wanderTiles: 5,
     leashTiles: 4,
-    // #272: 1 or 2 spider silk every kill.
     loot: [
       {
         category: "material",
         chance: 1,
         items: [{ item: "spiderSilk", count: [1, 2] }],
       },
+      { category: "material", chance: 1, items: [{ item: "rawSpiderLeg" }] },
     ],
   });
 });
 
 test("#238's three hide creatures stand and pay their hide; only the Tarn Ox is docile", () => {
-  for (const [kind, health, hide] of [
-    ["tarnOx", 200, "tarnHide"],
-    ["bristleback", 1400, "bristleHide"],
-    ["cinderhorn", 2600, "cinderHide"],
+  for (const [kind, health, hide, meat] of [
+    ["tarnOx", 200, "tarnHide", "rawTarnOx"],
+    ["bristleback", 1400, "bristleHide", "rawBristleback"],
+    ["cinderhorn", 2600, "cinderHide", "rawCinderhorn"],
   ] as const) {
     expect(ENEMIES[kind]).toMatchObject({
       health,
       wanderChance: 0,
-      loot: [{ category: "material", chance: 1, items: [{ item: hide }] }],
+      loot: [
+        { category: "material", chance: 1, items: [{ item: hide }] },
+        { category: "material", chance: 1, items: [{ item: meat }] },
+      ],
     });
     expect(ENEMIES[kind].noticeTiles).toBeUndefined();
   }

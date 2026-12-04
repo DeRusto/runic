@@ -41,7 +41,7 @@ Four Fenwings live on the Lake shore beside the Tarn Oxen (#300). Each has 500 h
 
 The timing matches the Spider. The first swing is due after 4 ticks, with subsequent swings every 8 ticks. At idle it has a 10% chance to wander when ready to move, up to 2 tiles from home to stay near the shore. It returns home 150 ticks after death.
 
-Each player who damaged it gets 3 to 6 feathers and independently has a two-in-three chance to get bones. Both drops appear on the defeated Fenwing's tile and are private to the recipient for the first minute. Feathers are used in the arrow recipe, and the general store continues to sell them.
+Each player who damaged it gets 3 to 6 feathers and one raw fenwing, with a separate two-in-three chance to get bones. The drops appear on the defeated Fenwing's tile and are private to the recipient for the first minute. Feathers are used in the arrow recipe, and the general store continues to sell them.
 
 ## 5. Gorger
 
@@ -74,6 +74,6 @@ An elite has double its kind's maximum health, +10 Accuracy points and a max hit
 
 Among enemies, only elites can land critical hits (#304). A swing or shot that hits and gets past the shield has a 10% chance to deal 1.5 times its rolled damage, rounded to the nearest whole unit with halves rounded up. Armour and Defense experience use the increased hit, and health lost is capped at what the player has left. The server marks the hit as critical and the player sees the same critical damage display used for their own attacks.
 
-For each damager, every gear and material row gets twice its usual independent picks. Quest rows keep their usual picks and quest requirements, so an Elite Skeleton Mage can leave at most one bone sigil for a damager on Hollis's offering. An elite always drops one of its kind's bones per damager if its kind has a bone drop. An Elite Gorger gives two bag picks, and an Elite Imp still leaves nothing.
+For each damager, every gear and material row gets twice its usual independent picks. Quest rows keep their usual picks and quest requirements, so an Elite Skeleton Mage can leave at most one bone sigil for a damager on Hollis's offering. An elite always drops one of its kind's bones per damager if its kind has a bone drop. This gives two raw cuts to each damager of an elite that drops one. An Elite Gorger gives two bag picks, and an Elite Imp still leaves nothing.
 
 The server syncs the elite flag and the enemy's own maximum health. The client shows “Elite” before the kind's name in the menu, tooltip and defeat message. Its figure is 20% larger with a violet tint. The health bar reads against its own maximum.

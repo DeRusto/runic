@@ -17,6 +17,23 @@ describe("value", () => {
     expect(valueOf("ironOre")).toBe(8);
   });
 
+  test.each([
+    ["spicedFenwingSkewers", 8],
+    ["tarnOxAndOnionStew", 6],
+    ["spiderLegBroth", 12],
+    ["bristlebackRoastWithCarrots", 14],
+    ["spicedCinderhornHotpot", 22],
+  ])(
+    "buying the ingredients for %s costs more than the meal returns on average",
+    (meal, ingredientCost) => {
+      expect(valueOf(meal)).toBe(ingredientCost);
+      const ordinary = storePaysFor(valueOf(meal));
+      const delicious = storePaysFor(valueOf(`${meal}:delicious`));
+      // At most one in five successful meals is Delicious, even at high Cooking.
+      expect((4 * ordinary + delicious) / 5).toBeLessThan(ingredientCost);
+    },
+  );
+
   test("a bar is worth its ores, and gear its bars", () => {
     expect(valueOf("bronzeBar")).toBe(6);
     expect(valueOf("steelBar")).toBe(12);

@@ -629,6 +629,31 @@ describe("cooking at the range (#221)", () => {
     });
   });
 
+  test("Make all cooks spiced Fenwing skewers through a burn and can yield Delicious", () => {
+    const random = vi
+      .fn()
+      .mockReturnValueOnce(0)
+      .mockReturnValueOnce(0.5)
+      .mockReturnValue(0);
+    cook(
+      [
+        ["rawFenwing", 3],
+        ["spiceBlend", 2],
+      ],
+      { cookingXp: xpForLevel(5), random },
+    );
+    sim.queueMake("a", { item: "spicedFenwingSkewers", all: true });
+    run(20);
+    expect(items()).toEqual([
+      ["rawFenwing", 1],
+      ["spicedFenwingSkewers:delicious", 1],
+    ]);
+    expect(sim.state.players.get("a")!.skills.cookingXp).toBe(
+      xpForLevel(5) + 18,
+    );
+    expect(lines()).toContain("You burn the [Spiced fenwing skewers].");
+  });
+
   test("the range needs no tool", () => {
     cook([["perch", 1]], { random: () => 1 });
     sim.state.players.get("a")!.tools.length = 0;

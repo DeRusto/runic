@@ -43,20 +43,31 @@ function fight(kind: EnemyKind, players: number, lootRolls: number[]) {
 const groundItems = (s: Simulation) => [...s.state.groundItems.values()];
 
 test.each([
-  ["Skeleton", "skeleton", "bones", "emberbone", [0]],
-  ["Skeleton Mage", "skeletonMage", "heavyBones", undefined, [0]],
-  ["Tarn Ox", "tarnOx", "bones", "tarnHide", []],
-  ["Bristleback", "bristleback", "bones", "bristleHide", []],
-  ["Cinderhorn", "cinderhorn", "heavyBones", "cinderHide", []],
+  ["Skeleton", "skeleton", "bones", ["emberbone"], [0]],
+  ["Skeleton Mage", "skeletonMage", "heavyBones", [], [0]],
+  ["Tarn Ox", "tarnOx", "bones", ["tarnHide", "rawTarnOx"], []],
+  [
+    "Bristleback",
+    "bristleback",
+    "bones",
+    ["bristleHide", "rawBristleback"],
+    [],
+  ],
+  [
+    "Cinderhorn",
+    "cinderhorn",
+    "heavyBones",
+    ["cinderHide", "rawCinderhorn"],
+    [],
+  ],
 ] as const)(
   "%s leaves its bone kind with a two-in-three chance",
   (_, tile, bone, other, rolls) => {
     for (const boneRoll of [2 / 3 - 0.0001, 2 / 3]) {
       const s = fight(tile, 1, [...rolls, boneRoll]);
-      const expected = [
-        ...(other ? [other] : []),
-        ...(boneRoll < 2 / 3 ? [bone] : []),
-      ].map((item) => ({ item, count: 1, owner: "a", x: 8, y: 1 }));
+      const expected = [...other, ...(boneRoll < 2 / 3 ? [bone] : [])].map(
+        (item) => ({ item, count: 1, owner: "a", x: 8, y: 1 }),
+      );
       expect(
         groundItems(s).map(({ item, count, owner, x, y }) => ({
           item,
@@ -101,7 +112,7 @@ test("each damager rolls for their own bones and only the winner sees the drop f
 });
 
 test.each(["a", "b"])(
-  "both Fenwing damagers get feathers and %s wins their own bone roll",
+  "both Fenwing damagers get meat and feathers and %s wins their own bone roll",
   (winner) => {
     const low = 2 / 3 - 0.0001;
     const high = 2 / 3;
@@ -137,7 +148,15 @@ test.each(["a", "b"])(
         }),
       ]),
     );
-    expect(drops).toHaveLength(3);
+    expect(
+      drops
+        .filter(([, drop]) => drop.item === "rawFenwing")
+        .map(([, drop]) => drop),
+    ).toMatchObject([
+      { owner: "a", count: 1, x: 8, y: 1 },
+      { owner: "b", count: 1, x: 8, y: 1 },
+    ]);
+    expect(drops).toHaveLength(5);
     for (let i = 0; i < GROUND_ITEM_OWNER_TICKS - 1; i++) s.tick();
     for (const [id, drop] of drops) {
       expect(s.canSee(drop.owner, id)).toBe(true);
@@ -152,8 +171,9 @@ test.each(["a", "b"])(
 );
 
 test.each([
-  ["spider", ["spiderSilk"]],
+  ["spider", ["spiderSilk", "rawSpiderLeg"]],
   ["imp", []],
+  ["thornling", []],
 ] as const)("%s leaves no bones even on a winning roll", (kind, expected) => {
   expect(groundItems(fight(kind, 1, [0, 0])).map(({ item }) => item)).toEqual(
     expected,

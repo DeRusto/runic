@@ -121,6 +121,34 @@ describe("what eating does", () => {
     expect(healthAfter(sim, 3)).toBe(900); // Tick 19.
   });
 
+  test.each([
+    ["rawFenwing", "cookedFenwing", "spicedFenwingSkewers"],
+    ["rawTarnOx", "cookedTarnOx", "tarnOxAndOnionStew"],
+    ["rawSpiderLeg", "cookedSpiderLeg", "spiderLegBroth"],
+    ["rawBristleback", "cookedBristleback", "bristlebackRoastWithCarrots"],
+    ["rawCinderhorn", "cookedCinderhorn", "spicedCinderhornHotpot"],
+  ])(
+    "%s is inedible and its prepared dish heals more than its plain cut",
+    (raw, plain, prepared) => {
+      const rawMeat = eater(100, raw);
+      rawMeat.queueEat("a", 0);
+      expect(heals(rawMeat, 16)).toEqual([]);
+      expect(player(rawMeat).inventory[0]).toBe(raw);
+
+      const healing = (food: string) => {
+        const sim = eater(100, food);
+        player(sim).maxHealth = 3000;
+        sim.queueEat("a", 0);
+        const events = heals(sim, 16);
+        expect(events.map(([tick]) => tick)).toEqual([4, 8, 12, 16]);
+        expect(player(sim).inventory[0]).toBe("");
+        return events.reduce((total, [, amount]) => total + amount, 0);
+      };
+      expect(healing(plain)).toBeGreaterThan(0);
+      expect(healing(prepared)).toBeGreaterThan(healing(plain));
+    },
+  );
+
   test("a herb is no longer food, so eating it is refused and keeps it (#221)", () => {
     const sim = eater(100, "herb");
     sim.queueEat("a", 0);

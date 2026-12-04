@@ -61,6 +61,15 @@ export const RAW_VALUES: Partial<Record<ItemId, number>> = {
   perch: 3,
   trout: 6,
   pike: 12,
+  // Meat and Marta's Cooking ingredients (Cooking spec).
+  rawTarnOx: 3,
+  rawFenwing: 4,
+  rawSpiderLeg: 5,
+  rawBristleback: 8,
+  rawCinderhorn: 12,
+  spiceBlend: 4,
+  onion: 3,
+  carrot: 3,
   // The empty vial is as cheap as a berry, and the plants rise by their pick gate (#222).
   vial: 3,
   dewpetal: 6,
@@ -163,6 +172,10 @@ export const STARTING_STOCK: Partial<Record<ItemId, number>> = {
   vial: 20,
   /** From day one, so a new Fletching can get arrows (#228); a mob drop is Phase 8's. */
   feather: 20,
+  // Cooking ingredients start with enough for several players to buy batches.
+  spiceBlend: 30,
+  onion: 30,
+  carrot: 30,
 };
 /** Items the store buys but never puts on its shelf: Magic's runes (Magic spec §4). */
 export const NEVER_SHELVED: ReadonlySet<string> = new Set([

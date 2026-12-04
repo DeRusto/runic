@@ -20,6 +20,9 @@ const STARTING_SHELF = [
   ["coal", 5],
   ["vial", 20],
   ["feather", 20],
+  ["spiceBlend", 30],
+  ["onion", 30],
+  ["carrot", 30],
 ];
 
 let sim: Simulation;
@@ -266,6 +269,37 @@ describe("a deal", () => {
     ]);
   });
 
+  test("two players can buy cooking ingredients and Marta refills the shared shelf", () => {
+    addShopper("a", [COINS, 200]);
+    addShopper("b", [COINS, 200]);
+    openStore("a");
+    openStore("b");
+    const buy = ["spiceBlend", "onion", "carrot"].map((item) => ({
+      item,
+      count: 10,
+    }));
+    for (const id of ["a", "b"]) {
+      deal(id, { buy });
+      expect(held(id)).toEqual([
+        [COINS, 100],
+        ["spiceBlend", 10],
+        ["onion", 10],
+        ["carrot", 10],
+      ]);
+    }
+    expect(shelf().slice(-3)).toEqual([
+      ["spiceBlend", 10],
+      ["onion", 10],
+      ["carrot", 10],
+    ]);
+    ticks(99);
+    expect(shelf().slice(-3)).toEqual([
+      ["spiceBlend", 11],
+      ["onion", 11],
+      ["carrot", 11],
+    ]);
+  });
+
   test("of the wrong shape is ignored", () => {
     addShopper("a", ["tin", 5]);
     openStore();
@@ -309,12 +343,14 @@ describe("the shelf", () => {
       ],
     });
     ticks(199);
-    expect(shelf().slice(6)).toEqual([
+    expect(shelf().slice(STARTING_SHELF.length)).toEqual([
       ["tin", 1],
       ["ironSword:rare:might", 1],
     ]);
     ticks(200);
-    expect(shelf().slice(6)).toEqual([["ironSword:rare:might", 1]]);
+    expect(shelf().slice(STARTING_SHELF.length)).toEqual([
+      ["ironSword:rare:might", 1],
+    ]);
     ticks(4000);
     expect(shelf()).toEqual(STARTING_SHELF);
   });

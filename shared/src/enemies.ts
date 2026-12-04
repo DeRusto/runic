@@ -94,6 +94,7 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
         chance: 1,
         items: [{ item: "spiderSilk", count: [1, 2] }],
       },
+      { category: "material", chance: 1, items: [{ item: "rawSpiderLeg" }] },
     ],
   },
   // Enemy Expansion spec §3. Its timing and wander match the Spider.
@@ -131,6 +132,7 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
         chance: 1,
         items: [{ item: "feather", count: [3, 6] }],
       },
+      { category: "material", chance: 1, items: [{ item: "rawFenwing" }] },
     ],
     bone: { item: "bones", chance: BONE_DROP_CHANCE },
   },
@@ -261,7 +263,10 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     docile: true,
     bone: { item: "bones", chance: BONE_DROP_CHANCE },
     // Every player who damaged it finds its hide (#238).
-    loot: [{ category: "material", chance: 1, items: [{ item: "tarnHide" }] }],
+    loot: [
+      { category: "material", chance: 1, items: [{ item: "tarnHide" }] },
+      { category: "material", chance: 1, items: [{ item: "rawTarnOx" }] },
+    ],
   },
   // Bristleback and Cinderhorn fight back once hit, like a Spider, but never start a fight,
   // never wander, and chase only a couple of tiles. Their numbers fit their hide bands 10 and
@@ -282,6 +287,7 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     // Every player who damaged it finds its hide (#238).
     loot: [
       { category: "material", chance: 1, items: [{ item: "bristleHide" }] },
+      { category: "material", chance: 1, items: [{ item: "rawBristleback" }] },
     ],
   },
   cinderhorn: {
@@ -300,6 +306,7 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     // Every player who damaged it finds its hide (#238).
     loot: [
       { category: "material", chance: 1, items: [{ item: "cinderHide" }] },
+      { category: "material", chance: 1, items: [{ item: "rawCinderhorn" }] },
     ],
   },
 };

@@ -301,11 +301,13 @@ describe("the combat triangle (#271)", () => {
 });
 
 describe("rollLoot", () => {
-  test("certain loot takes no roll: every damager gets a docile creature's hide (#238)", () => {
+  test("certain loot takes no roll: every damager gets a Tarn Ox's hide and meat", () => {
     const random = rolls();
     expect(rollLoot(ENEMIES.tarnOx.loot, ["a", "b"], random)).toEqual([
       { player: "a", item: "tarnHide", count: 1 },
+      { player: "a", item: "rawTarnOx", count: 1 },
       { player: "b", item: "tarnHide", count: 1 },
+      { player: "b", item: "rawTarnOx", count: 1 },
     ]);
   });
 
@@ -318,12 +320,14 @@ describe("rollLoot", () => {
     ]);
   });
 
-  test("each damager rolls only a count for a Spider's silk, 1 or 2 at even odds (#272)", () => {
+  test("each damager gets Spider legs and only rolls the count for silk", () => {
     expect(
       rollLoot(ENEMIES.spider.loot, ["a", "b"], rolls(0.4999, 0.5)),
     ).toEqual([
       { player: "a", item: "spiderSilk", count: 1 },
+      { player: "a", item: "rawSpiderLeg", count: 1 },
       { player: "b", item: "spiderSilk", count: 2 },
+      { player: "b", item: "rawSpiderLeg", count: 1 },
     ]);
   });
 

@@ -72,9 +72,11 @@ test("each player who damaged a Spider finds their own silk on its tile, with a 
   expect(silk(s, "b")).toEqual([{ x: 7, y: 1, count: 2 }]);
   expect(toldTo(events, "a")).toEqual([
     "You find a [Spider silk]. It is on the ground.",
+    "You find a [Raw spider leg]. It is on the ground.",
   ]);
   expect(toldTo(events, "b")).toEqual([
     "You find 2 [Spider silk]. It is on the ground.",
+    "You find a [Raw spider leg]. It is on the ground.",
   ]);
 });
 
@@ -91,14 +93,14 @@ test("each damager rolls their own count, so both can get 1 or both 2", () => {
   }
 });
 
-test("silk is its owner's alone for the first minute", () => {
+test("silk and legs are private to their owners for the first minute", () => {
   const { s, rolls } = world();
   killedByTwo(s, rolls, ONE, ONE);
   run(s);
   const seenBy = (id: string) =>
     [...s.state.groundItems.keys()].filter((g) => s.canSee(id, g));
-  expect(seenBy("a")).toHaveLength(1);
-  expect(seenBy("b")).toHaveLength(1);
+  expect(seenBy("a")).toHaveLength(2);
+  expect(seenBy("b")).toHaveLength(2);
   expect(seenBy("a")).not.toEqual(seenBy("b"));
 });
 
@@ -116,6 +118,11 @@ test("a player who did no damage gets none", () => {
   expect(silk(s, "a")).toEqual([]);
   expect(toldTo(events, "a")).toEqual([]);
   expect(silk(s, "b")).toEqual([{ x: 7, y: 1, count: 2 }]);
+  expect(
+    [...s.state.groundItems.values()].filter(
+      ({ item }) => item === "rawSpiderLeg",
+    ),
+  ).toMatchObject([{ owner: "b", count: 1, x: 7, y: 1 }]);
 });
 
 test("silk from a kill spins into rope at the workbench", () => {

@@ -28,7 +28,7 @@ export type BushKind = keyof typeof BUSHES;
 /**
  * What an item gives per healing tick, and for how many, when eaten; anything else isn't food
  * (#221). The berry is devalued now that the range cooks fish, and a herb is Cooking material,
- * not food. Looked up by an id's base, so a Delicious fish reads its common form.
+ * not food. Looked up by an id's base, so Delicious food reads its common form.
  */
 export const FOOD_HEALS = new Map([
   ["berry", { perTick: 25, ticks: 4 }],
@@ -41,4 +41,15 @@ export const FOOD_HEALS = new Map([
   ["herbPerch", { perTick: 300, ticks: 4 }],
   ["herbTrout", { perTick: 400, ticks: 4 }],
   ["herbPike", { perTick: 600, ticks: 4 }],
+  // Cooking spec. Each prepared dish heals more than its plain cut.
+  ["cookedFenwing", { perTick: 195, ticks: 4 }],
+  ["spicedFenwingSkewers", { perTick: 250, ticks: 4 }],
+  ["cookedTarnOx", { perTick: 175, ticks: 4 }],
+  ["tarnOxAndOnionStew", { perTick: 295, ticks: 4 }],
+  ["cookedSpiderLeg", { perTick: 220, ticks: 4 }],
+  ["spiderLegBroth", { perTick: 285, ticks: 4 }],
+  ["cookedBristleback", { perTick: 290, ticks: 4 }],
+  ["bristlebackRoastWithCarrots", { perTick: 350, ticks: 4 }],
+  ["cookedCinderhorn", { perTick: 480, ticks: 4 }],
+  ["spicedCinderhornHotpot", { perTick: 550, ticks: 4 }],
 ]);
