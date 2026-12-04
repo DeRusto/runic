@@ -117,7 +117,7 @@ A talk with a villager in the dialogue box above the bar: the villager's lines a
 _Avoid_: Chat (that is the chat box), dialog
 
 **Forester**:
-Bram, the villager at the edge of the thicket, near the village, who gives players an axe and a tinderbox if they don't have them, for free, when they ask in conversation.
+Bram, the villager at the edge of the thicket, near the village. He gives players a free axe and tinderbox when they ask and do not have them, and offers the quest "Blazing the trail".
 _Avoid_: Woodcutter (too close to Woodcutting, the skill), woodsman
 
 **Fisher**:
@@ -230,7 +230,7 @@ _Avoid_: Frame, turn, cycle
 ### Quests
 
 **Quest**:
-Work a villager asks of a player, done one stage at a time. Odo's quests open his forge and teach essence identification. Hollis's offering opens the rune altar, and Tamsin's supper asks for raw perch followed by cooked perch. Each quest has a row in the shared quests table, and the server tracks each player's progress. A villager's quests run as one chain in table order.
+Work a villager asks of a player, done one stage at a time. Odo's quests open his forge and teach essence identification. Hollis's offering opens the rune altar. Tamsin's supper asks for raw perch followed by cooked perch, and Bram's trail asks for birch logs followed by torches. Each quest has a row in the shared quests table, and the server tracks each player's progress. A villager's quests run as one chain in table order.
 _Avoid_: Mission, task (that's the Action), errand
 
 **Stage**:
@@ -242,7 +242,7 @@ The items a stage's completion asks the player to hand over from their inventory
 _Avoid_: Delivery, hand-in
 
 **Quest points**:
-What finishing a quest awards, kept per player and shown in the journal. Tamsin offers "Supper on the shore" at a total of two quest points.
+What finishing a quest awards, kept per player and shown in the journal. Tamsin offers "Supper on the shore" at a total of two quest points, and Bram offers "Blazing the trail" at three.
 _Avoid_: QP, quest score
 
 **Journal**:
