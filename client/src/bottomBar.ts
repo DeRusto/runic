@@ -165,7 +165,8 @@ export function showBottomBar(
   document
     .getElementById("skills")!
     .replaceChildren(...skills.map((skill) => skill.row), noPins);
-  const playerOf = () => room.state?.players.get(room.sessionId);
+  // A join resolves before its first state, whose players the controls read as the bar is built.
+  const playerOf = () => room.state?.players?.get(room.sessionId);
   const send = room.send.bind(room);
   const controls = createSpellPrayerControls(
     playerOf,

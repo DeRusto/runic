@@ -248,6 +248,16 @@ beforeEach(() => {
 
 afterEach(() => room.onLeave.invoke());
 
+// A join resolves before the first state arrives, so the room's state has no players yet (RUNI-60).
+test("the bar shows for a room whose first state hasn't arrived yet", () => {
+  room.onLeave.invoke();
+  room = fakeRoom();
+  delete (room.state as { players?: unknown }).players;
+  el("bar").hidden = true;
+  showBottomBar(room as unknown as WorldConnection, () => {}, tiles);
+  expect(el("bar").hidden).toBe(false);
+});
+
 describe("holding a pick's result", () => {
   test("a pick's food stays hidden until its clip reveals it", () => {
     room.onStateChange.invoke(stateWith("berry"));
