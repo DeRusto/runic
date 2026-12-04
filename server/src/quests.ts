@@ -10,7 +10,9 @@ import {
   QUEST_DONE,
   QUESTS,
   removeItems,
+  SKILLS,
   stageOf,
+  turnInItems,
   turnInsOf,
   VILLAGERS,
   type ItemId,
@@ -20,8 +22,16 @@ import {
   type Tool,
   type Villager,
   type VillagerId,
+  type XpField,
 } from "@runic/shared";
 import type { SyncedPlayer, World } from "./worldContext.ts";
+
+/** Quest experience earns no Mastery share (glossary: Mastery). */
+function awardQuestXp(player: SyncedPlayer, field: XpField, xp: number) {
+  const before = player.skills[field];
+  player.skills[field] = addXp(before, xp);
+  return player.skills[field] - before;
+}
 
 /** Villagers' quests and the tools they hand over: starting, turning in and finishing (#231, #232). Each player's progress lives on their unsynced side, and the synced arrays copy it. */
 export class Quests {
@@ -82,13 +92,15 @@ export class Quests {
       : this.startQuest(id, player, quest);
   }
 
-  /** Sets the first stage, and hands over the work's tools. It fails only while a quest it needs isn't done. */
+  /** Sets the first stage and gives the work's tools once the player meets the quest's requirement. */
   private startQuest(id: string, player: SyncedPlayer, quest: Quest) {
     const { needs } = quest;
     if (
       needs &&
-      this.world.unsyncedPlayers.get(id)!.quests.get(needs.quest)?.stage !==
-        QUEST_DONE
+      ("points" in needs
+        ? player.questPoints < needs.points
+        : this.world.unsyncedPlayers.get(id)!.quests.get(needs.quest)?.stage !==
+          QUEST_DONE)
     ) {
       this.world.events.push({ type: "told", player: id, line: needs.line });
       return false;
@@ -113,11 +125,7 @@ export class Quests {
       if (!repeat || progress.turns >= repeat.turns) return false;
       if (!this.takeTurnIn(id, player, repeat.turnIn)) return false;
       progress.turns++;
-      // Quest experience earns no Mastery share (glossary: Mastery).
-      player.skills[repeat.xpField] = addXp(
-        player.skills[repeat.xpField],
-        repeat.xp,
-      );
+      awardQuestXp(player, repeat.xpField, repeat.xp);
       return true;
     }
     const stage = stageOf(quest, progress.stage)!;
@@ -138,6 +146,17 @@ export class Quests {
         player: id,
         line: `You finish ${quest.title}. You earn ${quest.points} quest point${quest.points === 1 ? "" : "s"}.`,
       });
+      const earned = (quest.rewards ?? []).flatMap(({ xpField, xp }) => {
+        const gained = awardQuestXp(player, xpField, xp);
+        const [skill] = SKILLS.find(([, field]) => field === xpField)!;
+        return gained ? [`${gained} ${skill} experience`] : [];
+      });
+      if (earned.length)
+        this.world.events.push({
+          type: "told",
+          player: id,
+          line: `You earn ${earned.join(" and ")}.`,
+        });
     }
     this.syncQuests(id);
     return true;
@@ -149,19 +168,30 @@ export class Quests {
     player: SyncedPlayer,
     ...turnIns: QuestTurnIn[]
   ) {
-    const missing = turnIns.find(
-      ({ item, count }) => countOf(item, player) < count,
-    );
-    if (missing) {
-      this.world.events.push({
-        type: "told",
-        player: id,
-        line: `You have no ${itemTag(missing.item)} to hand over.`,
-        items: [missing.item],
-      });
-      return false;
+    const toSpend = new Map<string, number>();
+    for (const turnIn of turnIns) {
+      let remaining = turnIn.count;
+      for (const item of turnInItems(turnIn)) {
+        const planned = toSpend.get(item) ?? 0;
+        const taken = Math.min(remaining, countOf(item, player) - planned);
+        toSpend.set(item, planned + taken);
+        remaining -= taken;
+      }
+      if (remaining > 0) {
+        const tag = itemTag(turnIn.item);
+        this.world.events.push({
+          type: "told",
+          player: id,
+          line:
+            remaining === turnIn.count
+              ? `You have no ${tag} to hand over.`
+              : `You need ${remaining} more ${tag} to hand over.`,
+          items: [turnIn.item],
+        });
+        return false;
+      }
     }
-    for (const { item, count } of turnIns)
+    for (const [item, count] of toSpend)
       removeItems(player.inventory, player.inventoryCounts, item, count);
     return true;
   }

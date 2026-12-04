@@ -121,7 +121,7 @@ Bram, the villager at the edge of the thicket, near the village, who gives playe
 _Avoid_: Woodcutter (too close to Woodcutting, the skill), woodsman
 
 **Fisher**:
-Tamsin, the villager on the Lake's bank where the path reaches it, who gives players a fishing rod if they don't have one, for free, when they ask in conversation.
+Tamsin, the villager on the Lake's bank where the path reaches it. She gives players a free fishing rod when they ask for one and do not have one, and offers the quest "Supper on the shore".
 _Avoid_: Fisherman, angler
 
 **Storekeeper**:
@@ -230,7 +230,7 @@ _Avoid_: Frame, turn, cycle
 ### Quests
 
 **Quest**:
-Work a villager asks of a player, done one stage at a time: Odo's copper ore for his forge is the first, the strange material and vein essences he teaches identification from are his second, and Hollis's offering that opens the rune altar follows them. Each quest is a row of the shared quests table, and the server holds each player's progress in it. A villager's quests run as one chain, in the order they stand in the table (#231, #232). Phase 11 owns the quests beyond these.
+Work a villager asks of a player, done one stage at a time. Odo's quests open his forge and teach essence identification. Hollis's offering opens the rune altar, and Tamsin's supper asks for raw perch followed by cooked perch. Each quest has a row in the shared quests table, and the server tracks each player's progress. A villager's quests run as one chain in table order.
 _Avoid_: Mission, task (that's the Action), errand
 
 **Stage**:
@@ -242,7 +242,7 @@ The items a stage's completion asks the player to hand over from their inventory
 _Avoid_: Delivery, hand-in
 
 **Quest points**:
-What finishing a quest awards, kept per player and shown in the journal. They gate later quests and areas, from Phase 11; the number exists now.
+What finishing a quest awards, kept per player and shown in the journal. Tamsin offers "Supper on the shore" at a total of two quest points.
 _Avoid_: QP, quest score
 
 **Journal**:
