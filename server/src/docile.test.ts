@@ -183,7 +183,7 @@ describe("a docile creature", () => {
     expect(player.skills.hitpointsXp).toBe(4050 + 12);
   });
 
-  test("every player who damaged it finds its hide on the ground, at 100%", () => {
+  test("every player who damaged it finds its hide and meat on the ground", () => {
     const s = world(CORRIDOR, ...MIN_HIT, ...MIN_HIT);
     placed(s, "a", 1);
     placed(s, "b", 3);
@@ -191,10 +191,17 @@ describe("a docile creature", () => {
     s.queueTarget("b", "0");
     const seen = run(s, 1);
     const items = [...s.state.groundItems.values()];
-    expect(items.map(({ item }) => item)).toEqual(["tarnHide", "tarnHide"]);
+    expect(items.map(({ item }) => item)).toEqual([
+      "tarnHide",
+      "rawTarnOx",
+      "tarnHide",
+      "rawTarnOx",
+    ]);
     expect(lines(seen)).toEqual([
       "You find a [Tarn hide]. It is on the ground.",
+      "You find a [Raw tarn ox]. It is on the ground.",
       "You find a [Tarn hide]. It is on the ground.",
+      "You find a [Raw tarn ox]. It is on the ground.",
     ]);
   });
 

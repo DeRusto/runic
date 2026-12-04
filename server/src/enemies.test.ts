@@ -167,7 +167,9 @@ describe("a docile creature (#238)", () => {
     expect(synced.get("0")).toMatchObject({ state: "idle", target: "" });
     expect(enemies.takeHit(2, "0", "b", 100, at(1))).toEqual([
       { player: "a", item: "tarnHide", count: 1 },
+      { player: "a", item: "rawTarnOx", count: 1 },
       { player: "b", item: "tarnHide", count: 1 },
+      { player: "b", item: "rawTarnOx", count: 1 },
     ]);
   });
 
@@ -186,5 +188,6 @@ test("a player who leaves wins no loot (spec D8)", () => {
   enemies.forget("a");
   expect(enemies.takeHit(2, "0", "b", 100, at(1))).toEqual([
     { player: "b", item: "tarnHide", count: 1 },
+    { player: "b", item: "rawTarnOx", count: 1 },
   ]);
 });

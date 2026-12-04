@@ -173,6 +173,37 @@ test("an elite Fenwing gives twice the Hitpoints experience through damage", () 
   expect(player.skills.hitpointsXp - ordinaryXp).toBe(60);
 });
 
+test.each([
+  ["fenwing", "rawFenwing", "feather", "bones", 3],
+  ["bristleback", "rawBristleback", "bristleHide", "bones", 1],
+  ["cinderhorn", "rawCinderhorn", "cinderHide", "heavyBones", 1],
+  ["spider", "rawSpiderLeg", "spiderSilk", undefined, 1],
+] as const)(
+  "an elite %s doubles its meat and other material picks",
+  (kind, meat, material, bone, count) => {
+    const { sim, add, kill, returnWith } = encounter("j", kind);
+    add("a");
+    kill("a");
+    returnWith(0);
+    const old = new Set(sim.state.groundItems.keys());
+    kill("a");
+    const drops = [...sim.state.groundItems]
+      .filter(([id]) => !old.has(id))
+      .map(([, drop]) => ({
+        item: drop.item,
+        count: drop.count,
+        owner: drop.owner,
+      }));
+    expect(drops).toEqual([
+      { item: material, count, owner: "a" },
+      { item: material, count, owner: "a" },
+      { item: meat, count: 1, owner: "a" },
+      { item: meat, count: 1, owner: "a" },
+      ...(bone ? [{ item: bone, count: 1, owner: "a" }] : []),
+    ]);
+  },
+);
+
 test("each damager gets two bag picks from an elite Gorger", () => {
   const { sim, add, kill, returnWith } = encounter("y");
   add("a");

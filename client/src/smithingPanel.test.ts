@@ -181,11 +181,15 @@ test("the range lists every cooking recipe under one Cooking section (#221)", ()
   open("range");
   expect(byId.get("smithing-title")!.textContent).toBe("Range");
   expect(headers()).toEqual([["Cooking", "", true]]);
-  expect(shownRows()).toHaveLength(9);
+  expect(shownRows()).toHaveLength(19);
   expect(texts(shownRows()[0]).slice(1, 2)).toEqual(["Cooked perch"]);
-  expect(line(shownRows()[1])).toEqual([
+  expect(line(rowNamed("Berry perch"))).toEqual([
     "Berry perch",
     "1 Perch + 1 Berry · Needs Cooking 5",
+  ]);
+  expect(line(rowNamed("Bristleback roast with carrots"))).toEqual([
+    "Bristleback roast with carrots",
+    "1 Raw bristleback + 1 Carrot + 1 Onion · Needs Cooking 15",
   ]);
 });
 
@@ -327,12 +331,12 @@ test("a crafting row is refused on Crafting, and the cloak also on its cape and 
 test("a cooking row is refused on Cooking, whatever the Smithing level", () => {
   open("range");
   patch(me([], { smithingXp: xpForLevel(50), cookingXp: xpForLevel(9) }));
-  expect(line(shownRows()[3])).toEqual([
+  expect(line(rowNamed("Cooked trout"))).toEqual([
     "Cooked trout",
     "1 Trout · Needs Cooking 10",
   ]);
   patch(me([["trout", 1]], { cookingXp: xpForLevel(10) }));
-  expect(line(shownRows()[3])).toEqual(["Cooked trout", "1 Trout"]);
+  expect(line(rowNamed("Cooked trout"))).toEqual(["Cooked trout", "1 Trout"]);
 });
 
 test("the anvil at Smithing 1 opens Copper and folds the other tiers with their gates, beside the Jewelsmithing section", () => {

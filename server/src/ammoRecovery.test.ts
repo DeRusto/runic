@@ -92,7 +92,7 @@ test.each([
     result: "hits",
     rolls: [0, 0, 0.99],
     damage: 200,
-    groundItem: "tarnHide",
+    groundItems: ["tarnHide", "rawTarnOx"],
     afterRefusal: [
       { type: "enemyDied", enemy: "0" },
       {
@@ -101,18 +101,24 @@ test.each([
         line: "You find a [Tarn hide]. It is on the ground.",
         items: ["tarnHide"],
       },
+      {
+        type: "told",
+        player: "a",
+        line: "You find a [Raw tarn ox]. It is on the ground.",
+        items: ["rawTarnOx"],
+      },
     ],
   },
   {
     result: "misses",
     rolls: [0.99, 0.499],
     damage: 0,
-    groundItem: "copperArrow",
+    groundItems: ["copperArrow"],
     afterRefusal: [],
   },
 ])(
   "the last arrow $result before the same-tick refusal",
-  ({ rolls, damage, groundItem, afterRefusal }) => {
+  ({ rolls, damage, groundItems, afterRefusal }) => {
     const { sim } = shooter(BOW, rolls);
     sim.queueTarget("a", "0");
     sim.tick();
@@ -128,9 +134,15 @@ test.each([
       target: "",
       equipment: { ammo: "", ammoCount: 0 },
     });
-    expect(drops(sim)).toEqual([
-      { x: 5, y: 1, item: groundItem, count: 1, owner: "alice" },
-    ]);
+    expect(drops(sim)).toEqual(
+      groundItems.map((item) => ({
+        x: 5,
+        y: 1,
+        item,
+        count: 1,
+        owner: "alice",
+      })),
+    );
   },
 );
 

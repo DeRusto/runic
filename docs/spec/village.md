@@ -61,7 +61,8 @@ From [What does the general store sell and pay?](https://github.com/DeRusto/runi
 ### Shelf
 
 - 40 slots, shared by every player and not saved: a restart resets it to the starting stock.
-- Starting stock: 20 berries, 10 herbs, 5 copper ore and 5 coal. Each comes back one at a time every 30 s (100 ticks) up to that amount.
+- Starting stock includes 20 berries, 10 herbs, 5 copper ore, 5 coal, 20 vials and 20 feathers. Marta also stocks 30 each of spice blend (4 coins), onions (3) and carrots (3) for [prepared dishes](cooking.md#meat-recipes). Each ingredient comes back one at a time every 30 seconds (100 ticks) up to its starting stock.
+- The common value of a dish is the sum of its ingredients. Selling an ordinary meal returns 40% of that value, rounded down with a one-coin minimum. Delicious meals keep the fourfold value of their Quality.
 - Items players sell go on the shelf for anyone to buy. They drain one at a time, every 60 s (200 ticks) for common, 5 min (1,000) for uncommon and 20 min (4,000) for rare, and leave the shelf when none are left, whether drained or bought.
 - When the shelf is full, the store still buys, but the item does not go on it.
 

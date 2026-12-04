@@ -85,11 +85,11 @@ A fixed tile where a player turns bars into gear.
 _Avoid_: Forge
 
 **Range**:
-A cauldron over a fire, with a table beside it, outside the inn's door, where a player cooks: a raw fish alone, or with a berry or a herb, becomes food. It can burn a fish, and a fish cooked well comes out Delicious.
+A cauldron over a fire, with a table beside it, outside the inn's door. Players cook fish, meat and spider legs here, either plain or with extra ingredients. A meal can burn or come out Delicious.
 _Avoid_: Stove, oven, cooker
 
 **Fire**:
-A cooking station a player lights with a tinderbox from one log, on the tile they stand on. It burns for a while that depends on the log — birch, oak or charwood — cooks like the range but burns a fish more, and is then simply gone, leaving nothing. It gives light, never blocks walking, and only one burns on a tile.
+A cooking station a player lights with a tinderbox from one log, on the tile they stand on. It burns for a while that depends on the log — birch, oak or charwood — cooks like the range with a higher chance of burning food, and is then simply gone, leaving nothing. It gives light, never blocks walking, and only one burns on a tile.
 _Avoid_: Campfire, bonfire
 
 **Workbench**:
@@ -366,7 +366,7 @@ The skill trained by turning bars into gear, arrowheads and throwing knives at a
 _Avoid_: Crafting, forging
 
 **Cooking**:
-The skill trained by turning a raw fish into food at the range or a fire. It gates each fish and dish, decides how often one burns and how often one comes out Delicious, and pays the food's experience.
+The skill trained by cooking raw fish and cuts at the range or a fire. The recipe sets the level and experience, and the player's Cooking level affects the chances of a burn and a Delicious meal.
 _Avoid_: Chef work, cookery
 
 **Firemaking**:
@@ -536,11 +536,11 @@ All the ground items on one tile. A tile holds any number of them.
 _Avoid_: Heap, stack
 
 **Food**:
-An item that heals the player who eats it, over the next few ticks rather than all at once: a berry and the range's cooked fish and dishes are food. A raw fish is a material until the range cooks it, and a herb is Cooking material, not food.
+An item that heals the player who eats it over the next few ticks. Berries, cooked fish, cooked cuts and prepared dishes are food. Raw fish, raw cuts, herbs and Marta's spice blend, onions and carrots are Cooking materials.
 _Avoid_: Consumable, potion
 
 **Delicious**:
-The food Quality a fish or dish can come out of the range at. It heals exactly like its common form, and eating it starts a short extra healing of its own that runs through combat and is refreshed, never stacked, by another Delicious fish. Its name shows in gold.
+The food Quality a meal can gain at the range or a fire. It gives the same base healing as the common meal and starts a short extra heal that runs through combat. Eating another Delicious meal refreshes that extra heal. The item's name appears in gold.
 _Avoid_: Perfect, tasty, golden
 
 **Healing pool**:

@@ -179,6 +179,26 @@ export const ITEMS = {
   herbPerch: STACKS,
   herbTrout: STACKS,
   herbPike: STACKS,
+  /** Cooking materials from hunting and Marta's shelf (Cooking spec). */
+  rawFenwing: STACKS,
+  rawTarnOx: STACKS,
+  rawSpiderLeg: STACKS,
+  rawBristleback: STACKS,
+  rawCinderhorn: STACKS,
+  spiceBlend: STACKS,
+  onion: STACKS,
+  carrot: STACKS,
+  /** Plain cuts and prepared dishes from the range or a fire (Cooking spec). */
+  cookedFenwing: STACKS,
+  spicedFenwingSkewers: STACKS,
+  cookedTarnOx: STACKS,
+  tarnOxAndOnionStew: STACKS,
+  cookedSpiderLeg: STACKS,
+  spiderLegBroth: STACKS,
+  cookedBristleback: STACKS,
+  bristlebackRoastWithCarrots: STACKS,
+  cookedCinderhorn: STACKS,
+  spicedCinderhornHotpot: STACKS,
   /** All of a player's coins share one slot with no cap (village spec §3). */
   coins: { stack: Infinity },
 } as const;

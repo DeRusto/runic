@@ -12,7 +12,9 @@ ability-icons/
 
 icons/
     icons/LICENSE.txt. Most of the icons are Craftpix files and are NOT CC0:
-    that file names each one, and the few rendered from CC0 models.
+    that file names each one, and the few rendered from CC0 models. Cooking
+    uses selected icons from Craftpix's 50 RPG Food Icons, RPG Cooking
+    Ingredient Icon Pack, RPG Vegetable Game Icons and RPG Spider Loot Icons.
 
 models/
     The LICENSE-*.txt files beside the models, one per pack.

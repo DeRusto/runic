@@ -42,6 +42,8 @@ const icon = (pack: string, n: number) =>
 const DWARF = "rpg-dwarf-loot-icons";
 const KOBOLD = "rpg-kobold-loot-icons";
 const FOOD = "50-rpg-food-icons";
+const COOKING_INGREDIENTS = "rpg-cooking-ingredient-icon-pack";
+const VEGETABLES = "rpg-vegetable-game-icons";
 const FLOWER = "rpg-flower-game-icons";
 /** More Craftpix icons, from the packs bought on 2026-11-16 (the owner's picks). */
 Object.assign(PACK_ICONS, {
@@ -53,7 +55,7 @@ Object.assign(PACK_ICONS, {
   coins: icon("treasure-and-chest-rpg-icons", 45),
   ashstone: icon(KOBOLD, 3),
   strangeMaterial: icon(KOBOLD, 50),
-  arrowShaft: icon("rpg-cooking-ingredient-icon-pack", 38),
+  arrowShaft: icon(COOKING_INGREDIENTS, 38),
   boneSigil: icon("magical-artifact-rpg-game-icons", 39),
   bristleHide: icon(DWARF, 50),
   cinderHide: icon("50-rpg-loot-game-icons", 7),
@@ -76,6 +78,28 @@ Object.assign(PACK_ICONS, {
   charwoodStaff: icon("50-rpg-staff-icons", 49),
   oakLog: icon(DWARF, 35),
   gossamerCloak: icon("50-rpg-armor-icons", 38),
+});
+
+// Meat, dishes and Marta's ingredients (Cooking spec).
+Object.assign(PACK_ICONS, {
+  rawBristleback: icon(FOOD, 16),
+  cookedFenwing: icon(FOOD, 19),
+  spicedFenwingSkewers: icon(FOOD, 5),
+  cookedTarnOx: icon(FOOD, 26),
+  tarnOxAndOnionStew: icon(FOOD, 37),
+  cookedSpiderLeg: icon(FOOD, 2),
+  spiderLegBroth: icon(FOOD, 49),
+  cookedBristleback: icon(FOOD, 40),
+  bristlebackRoastWithCarrots: icon(FOOD, 48),
+  cookedCinderhorn: icon(FOOD, 28),
+  spicedCinderhornHotpot: icon(FOOD, 36),
+  rawFenwing: icon(COOKING_INGREDIENTS, 49),
+  rawTarnOx: icon(COOKING_INGREDIENTS, 43),
+  rawCinderhorn: icon(COOKING_INGREDIENTS, 29),
+  spiceBlend: icon(COOKING_INGREDIENTS, 31),
+  onion: icon(VEGETABLES, 18),
+  carrot: icon(VEGETABLES, 11),
+  rawSpiderLeg: icon("rpg-spider-loot-icons", 17),
 });
 
 /** Pack icons recoloured: `mix` of the way from the painting to its shading in `look`'s colours. */
