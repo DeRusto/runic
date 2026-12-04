@@ -41,6 +41,11 @@ const villager = (text: string): DialogueLine => ({
   text,
 });
 const you = (text: string): DialogueLine => ({ speaker: "you", text });
+const askForRod = {
+  text: "Can I have a rod?",
+  to: "rod",
+  action: "giveTools",
+} satisfies DialogueChoice;
 
 /** Every villager, by id. Add one by adding a row (village spec §2). */
 export const VILLAGERS = {
@@ -311,9 +316,49 @@ export const VILLAGERS = {
           villager("Look for the ripples. That's where they're biting."),
         ],
         choices: [
-          { text: "Can I have a rod?", to: "rod", action: "giveTools" },
+          askForRod,
+          { text: "Need a hand?", to: "supperOffer" },
           { text: "Bye.", to: "bye" },
         ],
+      },
+      supperOffer: {
+        lines: [
+          you("Need a hand?"),
+          villager("Come with two quest points and I'll put you to work."),
+          villager("Bring me three raw perch. Let's see what you've caught."),
+        ],
+        choices: [
+          { text: "I'll bring them.", to: "catch", action: "quest" },
+          askForRod,
+          { text: "Bye.", to: "bye" },
+        ],
+      },
+      catch: {
+        lines: [villager("Have you three raw perch for me to look over?")],
+        choices: [
+          { text: "Here are the raw perch.", to: "meal", action: "quest" },
+          askForRod,
+          { text: "Bye.", to: "bye" },
+        ],
+      },
+      meal: {
+        lines: [
+          villager("Fine perch. Bring three cooked ones and we'll eat here."),
+          villager("Plain or Delicious will do. Save the berries and herbs."),
+        ],
+        choices: [
+          {
+            text: "Here are the cooked perch.",
+            to: "supperDone",
+            action: "quest",
+          },
+          askForRod,
+          { text: "Bye.", to: "bye" },
+        ],
+      },
+      supperDone: {
+        lines: [villager("Good supper. The Lake's kind to us today.")],
+        choices: [askForRod, { text: "Bye.", to: "bye" }],
       },
       rod: {
         lines: [

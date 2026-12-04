@@ -93,3 +93,11 @@ From [How does the bank work?](https://github.com/DeRusto/runic/issues/197).
 4. [Coins and the general store](https://github.com/DeRusto/runic/issues/202)
 5. [The bank](https://github.com/DeRusto/runic/issues/203)
 6. [Move the smithy](https://github.com/DeRusto/runic/issues/204)
+
+## 8. Tamsin’s Lake Quest
+
+Tamsin offers "Supper on the shore" at the Lake once a player has earned two quest points in total. When a player with fewer points asks about the work, she explains the requirement. Players can still ask her for a free rod before, during, and after the quest. [Phase 11 map](https://github.com/DeRusto/runic/issues/91)
+
+First, Tamsin takes three raw perch to check the catch. Then she takes three cooked perch for supper. Either stage can use fish the player already had. For supper, she accepts ordinary and Delicious cooked perch across stacks and takes the ordinary fish first. Berry and herb perch stay in the inventory. If the player is short, Tamsin takes nothing and the journal keeps the current stage.
+
+Finishing the meal stage pays one quest point, 50 Fishing experience, and 50 Cooking experience. Quest experience earns no Mastery share, and Tamsin takes each turn-in once.

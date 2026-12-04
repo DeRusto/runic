@@ -6,7 +6,20 @@ import type { XpField } from "./skills.ts";
 import type { Tool } from "./tools.ts";
 
 /** What a stage's turn-in asks the player to hand over: the item and how many of it. */
-export type QuestTurnIn = { item: ItemId; count: number };
+export type QuestTurnIn = {
+  item: ItemId;
+  count: number;
+  /** An exact inventory id that can make up the balance after spending `item`. */
+  alsoAccepts?: string;
+};
+
+/** Accepted inventory ids in the order the villager spends them. */
+export const turnInItems = ({ item, alsoAccepts }: QuestTurnIn) =>
+  alsoAccepts ? [item, alsoAccepts] : [item];
+
+/** The number of accepted items the player holds across all their stacks. */
+const turnInCount = (turnIn: QuestTurnIn, player: HasInventory) =>
+  turnInItems(turnIn).reduce((held, item) => held + countOf(item, player), 0);
 
 /** A quest item mining gives while its stage is current: each successful mine on a vein of `vein` has `chance` to give `item`, while the player holds fewer than the stage asks for. */
 export type QuestVeinFind = { vein: VeinKind; item: ItemId; chance: number };
@@ -53,12 +66,14 @@ export type Quest = {
   villager: VillagerId;
   /** The quest points finishing it awards. */
   points: number;
+  /** The skill experience paid once on completion. */
+  rewards?: readonly { xpField: XpField; xp: number }[];
   /** The tools the villager hands over when the quest starts, for the work it asks. */
   gives?: readonly Tool[];
   /** What finishing the quest teaches at once, whose rule it turns on (#232): essence identification so far. */
   teaches?: "essence";
-  /** Another quest, maybe another villager's, that must be done before this one starts, and what the villager says until it is. */
-  needs?: { quest: string; line: string };
+  /** The completed quest or quest point total needed to start, with the refusal shown until then. */
+  needs?: ({ quest: string } | { points: number }) & { line: string };
   stages: QuestStage[];
   repeat?: QuestRepeat;
   /** The node the conversation opens with once the quest and its turn-ins are all done. */
@@ -165,6 +180,38 @@ export const QUESTS = {
     ],
     doneNode: "keeper",
   },
+  // Tamsin's Lake quest (village spec §8).
+  tamsinSupper: {
+    id: "tamsinSupper",
+    title: "Supper on the shore",
+    villager: "tamsin",
+    points: 1,
+    rewards: [
+      { xpField: "fishingXp", xp: 50 },
+      { xpField: "cookingXp", xp: 50 },
+    ],
+    needs: { points: 2, line: "You need 2 quest points to help Tamsin." },
+    stages: [
+      {
+        id: "catch",
+        node: "catch",
+        journal: "Bring Tamsin three raw perch so she can check the catch.",
+        turnIn: { item: "perch", count: 3 },
+      },
+      {
+        id: "meal",
+        node: "meal",
+        journal:
+          "Bring Tamsin three cooked perch for supper. Ordinary and Delicious perch both count.",
+        turnIn: {
+          item: "cookedPerch",
+          count: 3,
+          alsoAccepts: "cookedPerch:delicious",
+        },
+      },
+    ],
+    doneNode: "supperDone",
+  },
 } as const satisfies Record<string, Quest>;
 export type QuestId = keyof typeof QUESTS;
 
@@ -251,7 +298,7 @@ export function journalLine(stage: QuestStage, player: HasInventory) {
   const turnIns = turnInsOf(stage);
   if (turnIns.length < 2) return stage.journal;
   const missing = turnIns
-    .filter(({ item, count }) => countOf(item, player) < count)
+    .filter((turnIn) => turnInCount(turnIn, player) < turnIn.count)
     .map(({ item }) => itemName(item));
   return missing.length
     ? `${stage.journal} Still needed: ${missing.join(", ")}.`
