@@ -41,6 +41,11 @@ const villager = (text: string): DialogueLine => ({
   text,
 });
 const you = (text: string): DialogueLine => ({ speaker: "you", text });
+const askForAxe = {
+  text: "Can I have an axe and a tinderbox?",
+  to: "tools",
+  action: "giveTools",
+} satisfies DialogueChoice;
 const askForRod = {
   text: "Can I have a rod?",
   to: "rod",
@@ -284,13 +289,54 @@ export const VILLAGERS = {
           ),
         ],
         choices: [
-          {
-            text: "Can I have an axe and a tinderbox?",
-            to: "tools",
-            action: "giveTools",
-          },
+          askForAxe,
+          { text: "Any work going?", to: "trailOffer" },
           { text: "Bye.", to: "bye" },
         ],
+      },
+      trailOffer: {
+        lines: [
+          you("Any work going?"),
+          villager("The trail through the thicket's gone to ruin."),
+          villager(
+            "Come back with three quest points and I'll trust you on my trail.",
+          ),
+          villager("First, three birch logs for new markers. Cut them here."),
+        ],
+        choices: [
+          { text: "I'll fetch them.", to: "markers", action: "quest" },
+          askForAxe,
+          { text: "Bye.", to: "bye" },
+        ],
+      },
+      markers: {
+        lines: [
+          villager("Have you three birch logs for the markers?"),
+          villager("Any birch on the thicket's edge will do."),
+        ],
+        choices: [
+          { text: "Here are the birch logs.", to: "torches", action: "quest" },
+          askForAxe,
+          { text: "Bye.", to: "bye" },
+        ],
+      },
+      torches: {
+        lines: [
+          villager("Good straight wood. Now two torches to light the way."),
+          villager(
+            "Make them at the smithy's workbench, once your Crafting is 5.",
+          ),
+          villager("Each takes a birch log and a rope of two spider silk."),
+        ],
+        choices: [
+          { text: "Here are the torches.", to: "trailDone", action: "quest" },
+          askForAxe,
+          { text: "Bye.", to: "bye" },
+        ],
+      },
+      trailDone: {
+        lines: [villager("Markers up, torches lit. Folk can find their way.")],
+        choices: [askForAxe, { text: "Bye.", to: "bye" }],
       },
       tools: {
         lines: [

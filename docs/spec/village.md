@@ -102,3 +102,11 @@ Tamsin offers "Supper on the shore" at the Lake once a player has earned two que
 First, Tamsin takes three raw perch to check the catch. Then she takes three cooked perch for supper. Either stage can use fish the player already had. For supper, she accepts ordinary and Delicious cooked perch across stacks and takes the ordinary fish first. Berry and herb perch stay in the inventory. If the player is short, Tamsin takes nothing and the journal keeps the current stage.
 
 Finishing the meal stage pays one quest point, 50 Fishing experience, and 50 Cooking experience. Quest experience earns no Mastery share, and Tamsin takes each turn-in once.
+
+## 9. Bram’s Thicket Quest
+
+Bram offers "Blazing the trail" at the edge of the thicket once a player has earned three quest points in total. The total decides it, so Odo's two quests with either Tamsin's or Hollis's quest qualify. When a player with fewer points asks about the work, he explains the requirement. Players can still ask him for a free axe and tinderbox before, during, and after the quest. [Phase 11 map](https://github.com/DeRusto/runic/issues/91)
+
+First, Bram takes three birch logs for new trail markers, cut from the birch along the thicket. Then he takes two torches to light the route. He tells the player to make them at the workbench with Crafting level 5, each from a birch log and a rope of two spider silk. Either stage can use items the player already had. If the player is short, Bram takes nothing and the journal keeps the current stage. The repaired trail is story only: the map, stations and recipes do not change.
+
+Finishing the torch stage pays one quest point, 50 Woodcutting experience, and 50 Crafting experience. Quest experience earns no Mastery share, and Bram takes each turn-in once.

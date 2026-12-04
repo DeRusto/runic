@@ -212,6 +212,35 @@ export const QUESTS = {
     ],
     doneNode: "supperDone",
   },
+  // Bram's Thicket quest (village spec §9).
+  bramTrail: {
+    id: "bramTrail",
+    title: "Blazing the trail",
+    villager: "bram",
+    points: 1,
+    rewards: [
+      { xpField: "woodcuttingXp", xp: 50 },
+      { xpField: "craftingXp", xp: 50 },
+    ],
+    needs: { points: 3, line: "You need 3 quest points to help Bram." },
+    stages: [
+      {
+        id: "markers",
+        node: "markers",
+        journal:
+          "Bring Bram three birch logs for new trail markers. Birch grows along the thicket.",
+        turnIn: { item: "birchLog", count: 3 },
+      },
+      {
+        id: "torches",
+        node: "torches",
+        journal:
+          "Bring Bram two torches to light the trail. Make them at the workbench from a birch log and a rope.",
+        turnIn: { item: "torch", count: 2 },
+      },
+    ],
+    doneNode: "trailDone",
+  },
 } as const satisfies Record<string, Quest>;
 export type QuestId = keyof typeof QUESTS;
 
