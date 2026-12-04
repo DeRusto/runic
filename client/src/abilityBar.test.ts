@@ -1,13 +1,16 @@
 import {
   ABILITY_BAR_INTENT,
+  CAST_INTENT,
   EAT_INTENT,
   PRAYER_INTENT,
+  SPELL_INTENT,
   xpForLevel,
 } from "@runic/shared";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { showAbilityBar } from "./abilityBar.ts";
 import type { SyncedPlayer } from "./characterSheet.ts";
 import { createInventoryClicks } from "./slotTakeover.ts";
+import { createSpellPrayerControls } from "./spellPrayerControls.ts";
 import { hideTip, refreshTip } from "./tooltip.ts";
 
 class ElementStub {
@@ -50,7 +53,7 @@ const element = (tag = "div") => new ElementStub(tag);
 
 const send = vi.fn();
 const say = vi.fn();
-const useSpell = vi.fn();
+let player: SyncedPlayer | undefined;
 const group = element();
 const tooltip = element();
 const doc = {
@@ -67,13 +70,19 @@ beforeEach(() => {
   vi.stubGlobal("innerHeight", 700);
   send.mockClear();
   say.mockClear();
-  useSpell.mockClear();
+  player = undefined;
+  const playerOf = () => player;
+  const controls = createSpellPrayerControls(
+    playerOf,
+    send,
+    say,
+    createInventoryClicks(() => {}),
+  );
   bar = showAbilityBar(
     group as unknown as HTMLElement,
     send,
-    useSpell,
-    say,
-    createInventoryClicks(() => {}),
+    playerOf,
+    controls,
   );
 });
 afterEach(() => {
@@ -81,13 +90,18 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const drawPlayer = (me: SyncedPlayer) => {
+  player = me;
+  bar.draw(me);
+};
+
 const draw = (
   inventory: string[],
   inventoryCounts: number[],
   magicXp = 0,
   first = "airDart",
 ) =>
-  bar.draw({
+  drawPlayer({
     shortcuts: {
       abilitySlots: [
         first,
@@ -128,15 +142,17 @@ test("the ten keys use spells and the first matching food or potion, except whil
     group.children.map((button) => button.children[0]!.textContent),
   ).toEqual("1234567890".split(""));
   bar.keyDown(key("1", { closest: () => ({}) }));
-  expect(useSpell).not.toHaveBeenCalled();
+  expect(send).not.toHaveBeenCalled();
   bar.keyDown(key("1"));
-  expect(useSpell).toHaveBeenCalledWith("airDart");
+  expect(send).toHaveBeenCalledWith(SPELL_INTENT, "airDart");
   group.children[2]!.onclick!();
   expect(send).toHaveBeenLastCalledWith(EAT_INTENT, 2);
   bar.keyDown(key("4"));
   expect(send).toHaveBeenLastCalledWith(EAT_INTENT, 4);
   bar.keyDown(key("0"));
-  expect(useSpell).toHaveBeenLastCalledWith("villageTeleport");
+  expect(send).toHaveBeenLastCalledWith(CAST_INTENT, {
+    spell: "villageTeleport",
+  });
 });
 
 test("the bar follows the bag and Magic level while keeping its slots and the picked spell", () => {
@@ -166,7 +182,7 @@ test("the bar follows the bag and Magic level while keeping its slots and the pi
 test("replacing a shortcut redraws its icon, count and name in the same slot", () => {
   const button = group.children[0]!;
   const redraw = (entry: string) =>
-    bar.draw({
+    drawPlayer({
       shortcuts: { abilitySlots: [entry] },
       inventory: ["cookedPerch", "airRune", "focusRune", "fireRune"],
       inventoryCounts: [3, 5, 5, 5],
@@ -294,7 +310,7 @@ test("a prayer slot follows prayer state and sends the tab's intent on click and
     prayerPoints: number,
     prayers: string[] = [],
   ) =>
-    bar.draw({
+    drawPlayer({
       shortcuts: { abilitySlots: ["lightStep"] },
       inventory: [],
       inventoryCounts: [],

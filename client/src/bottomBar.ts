@@ -20,6 +20,7 @@ import { showBankWindow } from "./bankWindow.ts";
 import { showInventory } from "./inventorySlots.ts";
 import type { WorldConnection } from "./players.ts";
 import { createInventoryClicks } from "./slotTakeover.ts";
+import { createSpellPrayerControls } from "./spellPrayerControls.ts";
 import { showStoreWindow } from "./storeWindow.ts";
 import { addTip } from "./tooltip.ts";
 
@@ -164,12 +165,19 @@ export function showBottomBar(
   document
     .getElementById("skills")!
     .replaceChildren(...skills.map((skill) => skill.row), noPins);
-  const abilityBar = showAbilityBar(
-    document.getElementById("ability-bar")!,
-    room.send.bind(room),
-    (spell) => sheet.useSpell(spell),
+  const playerOf = () => room.state?.players.get(room.sessionId);
+  const send = room.send.bind(room);
+  const controls = createSpellPrayerControls(
+    playerOf,
+    send,
     printChatLine,
     inventoryClicks,
+  );
+  const abilityBar = showAbilityBar(
+    document.getElementById("ability-bar")!,
+    send,
+    playerOf,
+    controls,
   );
   const drawInventory = showInventory(
     room,
@@ -178,13 +186,7 @@ export function showBottomBar(
     printChatLine,
     abilityBar.bindSource,
   );
-  const sheet = showCharacterSheet(
-    room,
-    openMenu,
-    printChatLine,
-    inventoryClicks,
-    abilityBar,
-  );
+  const sheet = showCharacterSheet(room, openMenu, controls, abilityBar);
 
   const prayer = document.getElementById("prayer-points")!;
   const health = document.getElementById("health")!;
@@ -211,7 +213,7 @@ export function showBottomBar(
     sheet.drawStats(me);
     sheet.drawStance(me);
     sheet.drawAppearance(me);
-    sheet.drawSpellbook(me);
+    sheet.drawSpellbook();
     abilityBar.draw(me);
     sheet.drawPrayers(me);
     showHeld = () => {

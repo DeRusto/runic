@@ -18,6 +18,8 @@ import {
   MAX_XP,
   MOVE_INTENT,
   PRIVATE_LINE,
+  PRAYER_INTENT,
+  SPELL_INTENT,
   type TileKind,
 } from "@runic/shared";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -33,11 +35,13 @@ const element = () => ({
   },
   setAttribute(name: string, value: string) {
     if (name === "aria-pressed") this.ariaPressed = value;
+    if (name === "aria-disabled") this.ariaDisabled = value;
   },
   removeAttribute(name: string) {
     if (name === "aria-pressed") this.ariaPressed = null;
   },
   ariaPressed: null as string | null,
+  ariaDisabled: null as string | null,
   get lastElementChild() {
     return this.children.at(-1);
   },
@@ -141,7 +145,8 @@ const stateHolding = (...stacks: [string, number][]) => ({
         health: 1000,
         maxHealth: 1000,
         prayerPoints: 10,
-        prayers: [],
+        prayers: [] as string[],
+        combatSpell: "",
         skills: {
           magicXp: xpForLevel(20),
           prayerXp: 0,
@@ -177,26 +182,32 @@ const stateWith = (...food: string[]) =>
   stateHolding(...food.map((item) => [item, 1] as [string, number]));
 
 let room: ReturnType<typeof fakeRoom>;
-const fakeRoom = () => ({
-  sessionId: "me",
-  messages: new Map<string, (payload: any) => void>(),
-  onMessage(type: string, handler: (payload: any) => void) {
-    this.messages.set(type, handler);
-  },
-  send: vi.fn(),
-  onReconnect: signal<[]>(),
-  onLeave: signal<[]>(),
-  onDrop: signal<[]>(),
-  onStateChange: signal<[ReturnType<typeof stateWith>]>(),
-  /** The world's fires and enemies, for a light's tile checks (#224). */
-  state: {
-    players: stateWith().players,
-    shelf: [],
-    shelfCounts: [],
-    fires: new Map<string, unknown>(),
-    enemies: new Map<string, { state: string; x: number; y: number }>(),
-  },
-});
+const fakeRoom = () => {
+  const connection = {
+    sessionId: "me",
+    messages: new Map<string, (payload: any) => void>(),
+    onMessage(type: string, handler: (payload: any) => void) {
+      this.messages.set(type, handler);
+    },
+    send: vi.fn(),
+    onReconnect: signal<[]>(),
+    onLeave: signal<[]>(),
+    onDrop: signal<[]>(),
+    onStateChange: signal<[ReturnType<typeof stateWith>]>(),
+    /** The world's fires and enemies, for a light's tile checks (#224). */
+    state: {
+      players: stateWith().players,
+      shelf: [],
+      shelfCounts: [],
+      fires: new Map<string, unknown>(),
+      enemies: new Map<string, { state: string; x: number; y: number }>(),
+    },
+  };
+  connection.onStateChange((state) => {
+    connection.state.players = state.players;
+  });
+  return connection;
+};
 const slot = (i = 0) => slotsBox.children[i]!;
 const shownFood = () => slot().dataset.item;
 const rightClick = (i = 0) =>
@@ -850,7 +861,6 @@ function drawCoinTurn(
     ["focusRune", 10],
   );
   state.players.get("me")!.shortcuts.abilitySlots = abilitySlots;
-  room.state.players = state.players;
   room.onStateChange.invoke(state);
   nextFrame();
 }
@@ -882,6 +892,137 @@ const coinTurn = () => el("utility-spells").children[1];
 const sellTray = () => el("store-sell").children;
 const menuAction = (label: string) =>
   menu.children.find((choice) => choice.textContent === label).onclick;
+
+test("the Spellbook can pick Air dart without runes while its shortcut waits for runes", () => {
+  drawCoinTurn(["airDart"]);
+  const airDart = el("spellbook").children[0];
+  expect(airDart.ariaDisabled).toBe("false");
+  expect(shortcut().ariaDisabled).toBe("true");
+  expect(shortcut().ariaLabel).toBe("1. Air dart. You have run out of runes.");
+
+  const chatCount = chatLines.children.length;
+  shortcut().onclick();
+  expect(room.send).not.toHaveBeenCalled();
+  airDart.onclick();
+  expect(room.send).toHaveBeenCalledExactlyOnceWith(SPELL_INTENT, "airDart");
+  expect(chatLines.children).toHaveLength(chatCount);
+
+  const state = stateHolding(["airRune", 1], ["focusRune", 1]);
+  const me = state.players.get("me")!;
+  me.combatSpell = "airDart";
+  me.shortcuts.abilitySlots = ["airDart"];
+  room.onStateChange.invoke(state);
+  expect([airDart.ariaPressed, shortcut().ariaPressed]).toEqual([
+    "true",
+    "true",
+  ]);
+  room.send.mockClear();
+  shortcut().onclick();
+  expect(room.send).toHaveBeenCalledExactlyOnceWith(SPELL_INTENT, "airDart");
+});
+
+test("spell shortcuts use the latest synced slot and runes even when their ARIA state is stale", () => {
+  const state = stateHolding(["airRune", 1], ["focusRune", 1]);
+  const me = state.players.get("me")!;
+  me.shortcuts.abilitySlots = ["airDart"];
+  room.onStateChange.invoke(state);
+
+  shortcut().ariaDisabled = "true";
+  shortcut().onclick();
+  expect(room.send).toHaveBeenCalledExactlyOnceWith(SPELL_INTENT, "airDart");
+
+  room.send.mockClear();
+  me.inventoryCounts[0] = 0;
+  shortcut().ariaDisabled = "false";
+  shortcut().onclick();
+  expect(room.send).not.toHaveBeenCalled();
+
+  me.shortcuts.abilitySlots[0] = "sureHand";
+  shortcut().onclick();
+  expect(room.send).toHaveBeenCalledExactlyOnceWith(PRAYER_INTENT, "sureHand");
+});
+
+test.each([
+  [0, "villageTeleport", "You don't have the runes to cast Village teleport."],
+  [1, "coinTurn", "You don't have the runes to cast Coin-turn."],
+  [
+    2,
+    "hollowTeleport",
+    "You must finish Hollis's quest to cast Hollow teleport.",
+  ],
+])(
+  "a refused utility spell at row %i speaks from the Spellbook and greys its shortcut",
+  (row, spell, refusal) => {
+    const state = stateHolding();
+    const me = state.players.get("me")!;
+    me.skills.magicXp = xpForLevel(28);
+    me.shortcuts.abilitySlots = [spell];
+    room.onStateChange.invoke(state);
+    const button = el("utility-spells").children[row];
+    expect(button.ariaDisabled).toBe("false");
+    expect(shortcut().ariaDisabled).toBe("true");
+    expect(shortcut().ariaLabel).toContain(refusal);
+
+    const chatCount = chatLines.children.length;
+    shortcut().onclick();
+    expect(chatLines.children).toHaveLength(chatCount);
+    button.onclick();
+    expect(chatLines.lastElementChild.children).toEqual([refusal]);
+    expect(room.send).not.toHaveBeenCalled();
+  },
+);
+
+test("both prayer controls toggle and explain zero points after a redraw", () => {
+  const drawPrayer = (points: number, prayers: string[]) => {
+    const state = stateHolding();
+    const me = state.players.get("me")!;
+    me.shortcuts.abilitySlots = ["sureHand"];
+    me.prayerPoints = points;
+    me.prayers = prayers;
+    room.onStateChange.invoke(state);
+  };
+  drawPrayer(10, []);
+  const row = el("prayers").children[0];
+  row.onclick();
+  shortcut().onclick();
+  expect(room.send.mock.calls).toEqual([
+    [PRAYER_INTENT, "sureHand"],
+    [PRAYER_INTENT, "sureHand"],
+  ]);
+
+  drawPrayer(0, ["sureHand"]);
+  expect([row.ariaPressed, shortcut().ariaPressed]).toEqual(["true", "true"]);
+  expect([row.ariaDisabled, shortcut().ariaDisabled]).toEqual([
+    "false",
+    "false",
+  ]);
+  room.send.mockClear();
+  shortcut().onclick();
+  row.onclick();
+  expect(room.send.mock.calls).toEqual([
+    [PRAYER_INTENT, "sureHand"],
+    [PRAYER_INTENT, "sureHand"],
+  ]);
+
+  drawPrayer(0, []);
+  expect([row.ariaPressed, shortcut().ariaPressed]).toEqual(["false", "false"]);
+  expect([row.ariaDisabled, shortcut().ariaDisabled]).toEqual([
+    "false",
+    "true",
+  ]);
+  room.send.mockClear();
+  const chatCount = chatLines.children.length;
+  row.onclick();
+  shortcut().onclick();
+  expect(
+    chatLines.children.slice(chatCount).map((line) => line.children),
+  ).toEqual(
+    Array(2).fill([
+      "You have no prayer points left. Pray at a shrine to refill them.",
+    ]),
+  );
+  expect(room.send).not.toHaveBeenCalled();
+});
 
 test("the Spellbook and every Coin-turn shortcut arm and cancel together across redraws", () => {
   drawCoinTurn(["coinTurn", "coinTurn"]);

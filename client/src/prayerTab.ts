@@ -1,14 +1,8 @@
-import {
-  levelFor,
-  maxPrayerPoints,
-  PRAYERS,
-  prayersInLevelOrder,
-} from "@runic/shared";
+import { maxPrayerPoints, PRAYERS, prayersInLevelOrder } from "@runic/shared";
 import type { SyncedPlayer } from "./characterSheet.ts";
-import type { WorldConnection } from "./players.ts";
 import type { AbilitySource } from "./abilityBar.ts";
 import { abilityEntryIcon } from "./abilityIcons.ts";
-import { usePrayer } from "./prayerToggle.ts";
+import type { SpellPrayerControls } from "./spellPrayerControls.ts";
 
 /**
  * The Prayer tab: the points as a bar and a number, then the twelve prayers in level order, each
@@ -17,11 +11,9 @@ import { usePrayer } from "./prayerToggle.ts";
  * (Prayer spec §6). Returns what draws the player's own points, level and active prayers.
  */
 export function showPrayerTab(
-  room: WorldConnection,
-  say: (line: string) => void,
+  controls: SpellPrayerControls,
   bindSource?: AbilitySource,
 ) {
-  let me: SyncedPlayer | undefined;
   const rows = prayersInLevelOrder().map((prayer) => {
     const { name, level, drain, effect } = PRAYERS[prayer];
     const row = document.createElement("button");
@@ -42,13 +34,10 @@ export function showPrayerTab(
       `${name}: Prayer ${level}, ${effect}, drains ${drain} points a minute`,
     );
     // Off by aria-disabled, not disabled, so a click still says why.
-    row.onclick = () => {
-      if (!me) return;
-      usePrayer(me, prayer, room.send.bind(room), say);
-    };
+    row.onclick = () => controls.activate(prayer, "tab");
     row.draggable = !!bindSource;
     bindSource?.(row, () => prayer);
-    return { prayer, level, row };
+    return { prayer, row };
   });
   document
     .getElementById("prayers")!
@@ -57,15 +46,15 @@ export function showPrayerTab(
   const bar = document.getElementById("prayer-tab-bar") as HTMLProgressElement;
 
   return (player: SyncedPlayer) => {
-    me = player;
     const max = maxPrayerPoints(player.skills.prayerXp);
     points.textContent = `Prayer points ${player.prayerPoints} / ${max}`;
     bar.max = max;
     bar.value = player.prayerPoints;
-    const level = levelFor(player.skills.prayerXp);
-    for (const { prayer, level: needs, row } of rows) {
-      row.setAttribute("aria-disabled", String(level < needs));
-      row.setAttribute("aria-pressed", String(player.prayers.includes(prayer)));
+    for (const { prayer, row } of rows) {
+      const state = controls.state(prayer, "tab");
+      if (!state) continue;
+      row.setAttribute("aria-disabled", String(state.disabled));
+      row.setAttribute("aria-pressed", String(state.pressed));
     }
   };
 }

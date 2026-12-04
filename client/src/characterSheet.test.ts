@@ -23,6 +23,7 @@ import {
 } from "./characterSheet.ts";
 import type { WorldConnection } from "./players.ts";
 import { createInventoryClicks } from "./slotTakeover.ts";
+import { createSpellPrayerControls } from "./spellPrayerControls.ts";
 import { hideTip } from "./tooltip.ts";
 
 class FakeInput {}
@@ -136,10 +137,11 @@ const TODAY = [
   "Mining",
 ];
 
-let room: { send: ReturnType<typeof vi.fn> };
+let room: { send: Mock<(message: string, payload?: unknown) => void> };
 let openMenu: Mock<OpenMenu>;
 let say: Mock<(line: string) => void>;
 let sheet: ReturnType<typeof showCharacterSheet>;
+let player: SyncedPlayer | undefined;
 const isOpen = () => !el("sheet").hidden;
 /** A row's children are its text, pin and progress bar. */
 const rows = () =>
@@ -167,11 +169,17 @@ beforeEach(() => {
   room = { send: vi.fn() };
   openMenu = vi.fn<OpenMenu>();
   say = vi.fn();
+  player = undefined;
+  const controls = createSpellPrayerControls(
+    () => player,
+    room.send,
+    say,
+    createInventoryClicks(openMenu),
+  );
   sheet = showCharacterSheet(
     room as unknown as WorldConnection,
     openMenu,
-    say,
-    createInventoryClicks(openMenu),
+    controls,
   );
 });
 
@@ -817,10 +825,16 @@ describe("the Skills tab", () => {
 
 describe("the Spellbook tab", () => {
   const spells = () => el("spellbook").children;
-  const drawn = (fields: object = {}) =>
-    sheet.drawSpellbook(
-      synced({ ...fieldsOf([]), combatSpell: "", ...fields }),
-    );
+  const drawn = (fields: object = {}) => {
+    player = synced({
+      ...fieldsOf([]),
+      combatSpell: "",
+      inventory: [],
+      inventoryCounts: [],
+      ...fields,
+    });
+    sheet.drawSpellbook();
+  };
   const labels = () =>
     spells().map((spell: any) => spell.attributes["aria-label"]);
 
@@ -902,19 +916,19 @@ describe("the Spellbook tab's utility spells", () => {
   const spells = () => el("utility-spells").children;
   const RUNES = ["airRune", "furyRune", "fireRune", "focusRune", "earthRune"];
   /** A player at Magic `level` with ten of every rune, then three of `more` in slot 5 and an empty slot. */
-  const drawn = (level: number, more = "oakLog", fields: object = {}) =>
-    sheet.drawSpellbook(
-      synced({
-        ...fieldsOf([]),
-        combatSpell: "",
-        magicXp: xpForLevel(level),
-        inventory: [...RUNES, more, ""],
-        inventoryCounts: [10, 10, 10, 10, 10, 3, 0],
-        quests: [],
-        questStages: [],
-        ...fields,
-      }),
-    );
+  const drawn = (level: number, more = "oakLog", fields: object = {}) => {
+    player = synced({
+      ...fieldsOf([]),
+      combatSpell: "",
+      magicXp: xpForLevel(level),
+      inventory: [...RUNES, more, ""],
+      inventoryCounts: [10, 10, 10, 10, 10, 3, 0],
+      quests: [],
+      questStages: [],
+      ...fields,
+    });
+    sheet.drawSpellbook();
+  };
   const labels = () =>
     spells().map((spell: any) => spell.attributes["aria-label"]);
 
@@ -969,16 +983,16 @@ describe("the Spellbook tab's utility spells", () => {
 
 describe("the Prayer tab", () => {
   const prayers = () => el("prayers").children;
-  const drawn = (fields: object = {}) =>
-    sheet.drawPrayers(
-      synced({
-        ...fieldsOf([]),
-        prayerXp: 0,
-        prayerPoints: 10,
-        prayers: [],
-        ...fields,
-      }),
-    );
+  const drawn = (fields: object = {}) => {
+    player = synced({
+      ...fieldsOf([]),
+      prayerXp: 0,
+      prayerPoints: 10,
+      prayers: [],
+      ...fields,
+    });
+    sheet.drawPrayers(player);
+  };
   const labels = () =>
     prayers().map((prayer: any) => prayer.attributes["aria-label"]);
 

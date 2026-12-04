@@ -2,28 +2,17 @@ import {
   ABILITY_BAR_INTENT,
   ABILITY_KEYS,
   abilityItemSupply,
-  COMBAT_SPELLS,
   EAT_INTENT,
-  flatPlayerOf,
-  hasRunesFor,
-  isCombatSpell,
-  isPrayer,
-  isUtilitySpell,
   itemName,
-  OUT_OF_RUNES_LINE,
-  PRAYERS,
-  spellPickRefusal,
-  UTILITY_SPELLS,
-  utilitySpellRefusal,
-  type CombatSpell,
-  type UtilitySpell,
 } from "@runic/shared";
 import { abilityIconUrl } from "./abilityIcons.ts";
 import type { SyncedPlayer } from "./characterSheet.ts";
 import { iconUrl } from "./itemIcons.ts";
 import type { WorldConnection } from "./players.ts";
-import { prayerToggleRefusal, usePrayer } from "./prayerToggle.ts";
-import type { InventoryClicks } from "./slotTakeover.ts";
+import {
+  isSpellOrPrayer,
+  type SpellPrayerControls,
+} from "./spellPrayerControls.ts";
 import { addTip, tipLine } from "./tooltip.ts";
 
 const ENTRY_DRAG_TYPE = "application/x-runic-ability";
@@ -37,11 +26,9 @@ export type AbilitySource = (
 export function showAbilityBar(
   group: HTMLElement,
   send: WorldConnection["send"],
-  useSpell: (spell: CombatSpell | UtilitySpell) => void,
-  say: (line: string) => void,
-  inventoryClicks: InventoryClicks,
+  playerOf: () => SyncedPlayer | undefined,
+  controls: SpellPrayerControls,
 ) {
-  let player: SyncedPlayer | undefined;
   let dragged: number | undefined;
   const descriptions: { name: string; count?: string; refusal?: string }[] = [];
   let lifted:
@@ -55,16 +42,11 @@ export function showAbilityBar(
     lifted = undefined;
   };
   const useSlot = (slot: number) => {
-    const button = buttons[slot]!;
-    if (!player) return;
-    const entry = button.dataset.entry!;
-    if (isPrayer(entry)) {
-      usePrayer(player, entry, send, say);
-      return;
-    }
-    if (button.ariaDisabled === "true") return;
-    if (isCombatSpell(entry) || isUtilitySpell(entry)) {
-      useSpell(entry);
+    const player = playerOf();
+    const entry = player?.shortcuts.abilitySlots[slot];
+    if (!player || !entry) return;
+    if (isSpellOrPrayer(entry)) {
+      controls.activate(entry, "shortcut");
     } else {
       const { first } = abilityItemSupply(player, entry);
       if (first >= 0) send(EAT_INTENT, first);
@@ -138,19 +120,13 @@ export function showAbilityBar(
     return button;
   });
   group.replaceChildren(...buttons);
-  const drawCoinTurn = (
-    button: HTMLButtonElement,
-    armed: boolean,
-    refusal: string | undefined,
-  ) => {
-    button.ariaPressed = String(armed);
-    button.ariaDisabled = String(!armed && !!refusal);
-  };
-  inventoryClicks.onCoinTurnChange((armed) => {
-    buttons.forEach((button, slot) => {
-      if (button.dataset.entry === "coinTurn")
-        drawCoinTurn(button, armed, descriptions[slot]?.refusal);
-    });
+  controls.onCoinTurnChange(() => {
+    const state = controls.state("coinTurn", "shortcut");
+    for (const button of buttons) {
+      if (button.dataset.entry !== "coinTurn") continue;
+      button.ariaPressed = String(state?.pressed ?? false);
+      if (state) button.ariaDisabled = String(state.disabled);
+    }
   });
 
   // Only a drop clears a slot. Escape or releasing outside the window cancels the drag.
@@ -218,42 +194,20 @@ export function showAbilityBar(
       useSlot(slot);
     },
     draw(me: SyncedPlayer) {
-      player = me;
-      const flat = flatPlayerOf(me);
       buttons.forEach((button, slot) => {
         const entry = me.shortcuts.abilitySlots[slot] ?? "";
-        const combat = isCombatSpell(entry);
-        const utility = isUtilitySpell(entry);
-        const spell = combat
-          ? COMBAT_SPELLS[entry]
-          : utility
-            ? UTILITY_SPELLS[entry]
-            : undefined;
-        const prayer = isPrayer(entry) ? entry : undefined;
-        const abilityId = prayer ?? (combat || utility ? entry : undefined);
-        const ability = prayer ? PRAYERS[prayer] : spell;
+        const abilityId = isSpellOrPrayer(entry) ? entry : undefined;
+        const ability = abilityId && controls.state(abilityId, "shortcut");
         const name = ability?.name ?? (entry ? itemName(entry) : "Empty slot");
         const supply =
-          entry && !ability ? abilityItemSupply(me, entry) : undefined;
-        const refusal = combat
-          ? (spellPickRefusal(me.skills, entry) ??
-            (hasRunesFor(me, entry) ? undefined : OUT_OF_RUNES_LINE))
-          : utility
-            ? utilitySpellRefusal(flat, entry)
-            : prayer
-              ? prayerToggleRefusal(me, prayer)
-              : undefined;
-        if (entry === "coinTurn") {
-          drawCoinTurn(button, inventoryClicks.coinTurnArmed(), refusal);
-        } else {
-          if (prayer) button.ariaPressed = String(me.prayers.includes(prayer));
-          else if (combat)
-            button.ariaPressed = String(me.combatSpell === entry);
-          else button.removeAttribute("aria-pressed");
-          button.ariaDisabled = String(
-            !entry || supply?.count === 0 || !!refusal,
-          );
-        }
+          entry && !abilityId ? abilityItemSupply(me, entry) : undefined;
+        const refusal = ability?.refusal;
+        const pressed = ability?.pressed;
+        if (pressed === undefined) button.removeAttribute("aria-pressed");
+        else button.ariaPressed = String(pressed);
+        button.ariaDisabled = String(
+          ability?.disabled ?? (!entry || supply?.count === 0),
+        );
         button.draggable = !!entry;
         button.dataset.entry = entry;
         button.dataset.count = supply ? String(supply.count) : "";
