@@ -34,14 +34,34 @@ test("a timer that has run out is forgotten, so the map doesn't grow without end
 
 test("a count goes up for its own player and thing only, and starts again from 0 once forgotten", () => {
   const counts = new PlayerCounts();
-  counts.add("ada", "drunk");
-  counts.add("ada", "drunk");
-  counts.add("bo", "drunk");
-  expect(counts.count("ada", "drunk")).toBe(2);
-  expect(counts.count("ada", "odo")).toBe(0);
-  expect(counts.count("bo", "drunk")).toBe(1);
+  counts.add("ada", "drunk", 10, 5);
+  counts.add("ada", "drunk", 11, 5);
+  counts.add("bo", "drunk", 11, 5);
+  expect(counts.count("ada", "drunk", 12)).toBe(2);
+  expect(counts.count("ada", "odo", 12)).toBe(0);
+  expect(counts.count("bo", "drunk", 12)).toBe(1);
 
   counts.forget("ada", "drunk");
-  expect(counts.count("ada", "drunk")).toBe(0);
+  expect(counts.count("ada", "drunk", 12)).toBe(0);
   expect(counts.size).toBe(1);
+});
+
+test("a count lasts its window from the last time it went up, then starts again from 0", () => {
+  const counts = new PlayerCounts();
+  counts.add("ada", "drunk", 10, 5);
+  counts.add("ada", "drunk", 14, 5);
+  expect(counts.count("ada", "drunk", 18)).toBe(2);
+  expect(counts.count("ada", "drunk", 19)).toBe(0);
+
+  counts.add("ada", "drunk", 19, 5);
+  expect(counts.count("ada", "drunk", 19)).toBe(1);
+});
+
+test("a count whose window has run out is forgotten, so the map holds only live counts", () => {
+  const counts = new PlayerCounts();
+  counts.add("ada", "drunk", 10, 5);
+  counts.add("bo", "drunk", 10, 50);
+  counts.forgetEnded(15);
+  expect(counts.size).toBe(1);
+  expect(counts.count("bo", "drunk", 15)).toBe(1);
 });

@@ -36,8 +36,9 @@ export class ThievingTargets {
   private strongboxes = new Map<StrongboxKind, Tile>();
   /** The strongboxes each player has emptied, by username (#253). Not saved: a restart refills them. */
   private strongboxesEmptied = new PlayerTimers();
-  /** The picks each player has taken from each target since its pockets last filled, and the targets whose pockets are empty for them, by username (#61). Not saved: a restart fills every pocket. */
+  /** The picks each player has taken from each target since its pockets last filled, by username (#61); a count is forgotten once no pick has paid for that target's `emptyTicks`. Not saved. */
   private picksTaken = new PlayerCounts();
+  /** The targets whose pockets are empty for each player, by username (#61). Not saved: a restart fills every pocket. */
   private pocketsEmptied = new PlayerTimers();
 
   constructor(
@@ -135,6 +136,7 @@ export class ThievingTargets {
     this.stallsClosed.forgetEnded(tick);
     this.strongboxesEmptied.forgetEnded(tick);
     this.pocketsEmptied.forgetEnded(tick);
+    this.picksTaken.forgetEnded(tick);
     for (const [id, unsynced] of this.world.unsyncedPlayers) {
       const { action } = unsynced;
       if (
@@ -172,8 +174,9 @@ export class ThievingTargets {
           ...world,
           health: player.health,
           emptied: this.pocketsEmptied.running(username, target, tick),
-          picksTaken: this.picksTaken.count(username, target),
-          countPick: () => this.picksTaken.add(username, target),
+          picksTaken: this.picksTaken.count(username, target, tick),
+          countPick: (ticks) =>
+            this.picksTaken.add(username, target, tick, ticks),
           empty: (ticks) => {
             this.picksTaken.forget(username, target);
             this.pocketsEmptied.start(username, target, tick, ticks);

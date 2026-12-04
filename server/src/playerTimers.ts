@@ -40,24 +40,36 @@ export class PlayerTimers {
 
 /**
  * Counts kept per player and per thing in the world, such as the picks a player has taken from one
- * target's pockets since they last filled (#61). Keyed by username, like `PlayerTimers`, and not saved.
+ * target's pockets since they last filled (#61). Each count lasts a window from the last time it
+ * went up, then starts again from 0. Keyed by username, like `PlayerTimers`, and not saved.
  */
 export class PlayerCounts {
-  private counts = new Map<string, number>();
+  /** Each count, and the tick its window ends on, by player and thing. */
+  private counts = new Map<string, { count: number; endTick: number }>();
 
-  /** How many `player` has counted on `thing`. */
-  count(player: string, thing: string) {
-    return this.counts.get(key(player, thing)) ?? 0;
+  /** How many `player` has counted on `thing` within its window, on `tick`. */
+  count(player: string, thing: string, tick: number) {
+    const kept = this.counts.get(key(player, thing));
+    return kept && tick < kept.endTick ? kept.count : 0;
   }
 
-  /** Counts one more for `player` on `thing`. */
-  add(player: string, thing: string) {
-    this.counts.set(key(player, thing), this.count(player, thing) + 1);
+  /** Counts one more for `player` on `thing` on `tick`, and keeps the count for `ticks` from then. */
+  add(player: string, thing: string, tick: number, ticks: number) {
+    this.counts.set(key(player, thing), {
+      count: this.count(player, thing, tick) + 1,
+      endTick: tick + ticks,
+    });
   }
 
   /** Forgets `player`'s count on `thing`, so it starts again from 0. */
   forget(player: string, thing: string) {
     this.counts.delete(key(player, thing));
+  }
+
+  /** Forgets every count whose window has ended by `tick`, so the map holds only live ones. */
+  forgetEnded(tick: number) {
+    for (const [k, { endTick }] of this.counts)
+      if (endTick <= tick) this.counts.delete(k);
   }
 
   /** How many counts are kept. */

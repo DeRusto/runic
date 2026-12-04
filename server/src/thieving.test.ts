@@ -444,6 +444,29 @@ describe("empty pockets", () => {
     expect(player(sim).skills.thievingXp).toBe(4 * xp);
   });
 
+  test("a partial count is forgotten once no pick has paid for as long as the pockets stay empty", () => {
+    const sim = thief(() => SUCCEED);
+    pickTimes(sim, PICKS_BEFORE_EMPTY - 1);
+    runTicks(sim, emptyTicks - PICKPOCKET_INTERVAL_TICKS);
+    pickTimes(sim, PICKS_BEFORE_EMPTY);
+    expect(player(sim).skills.thievingXp).toBe(
+      (2 * PICKS_BEFORE_EMPTY - 1) * xp,
+    );
+    expect(lines(pick(sim))).toEqual([
+      "Pell's pockets are empty. Come back later.",
+    ]);
+  });
+
+  test("a partial count still holds just before its quiet spell ends", () => {
+    const sim = thief(() => SUCCEED);
+    pickTimes(sim, PICKS_BEFORE_EMPTY - 1);
+    runTicks(sim, emptyTicks - PICKPOCKET_INTERVAL_TICKS - 1);
+    pick(sim);
+    expect(lines(pick(sim))).toEqual([
+      "Pell's pockets are empty. Come back later.",
+    ]);
+  });
+
   test("failures don't count toward the limit", () => {
     const sim = thief(rolls(SUCCEED, FAIL));
     pick(sim);

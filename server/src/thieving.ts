@@ -40,8 +40,8 @@ export type PickpocketWorld = ThievingWorld & {
   emptied: boolean;
   /** How many picks this player has taken from this target since its pockets last filled. */
   picksTaken: number;
-  /** Counts one more pick by this player from this target. */
-  countPick(): void;
+  /** Counts one more pick by this player from this target, kept for `ticks` unless another follows. */
+  countPick(ticks: number): void;
   /** Empties this target's pockets for this player alone, for `ticks`, and starts their picks again from 0. */
   empty(ticks: number): void;
 };
@@ -91,7 +91,9 @@ const capitalised = (words: string) => words[0]!.toUpperCase() + words.slice(1);
  * One attempt on a target the player stands beside and has the level for (#250). A success pays
  * its loot and experience; a failure hits, never fatally, then stuns. The target's pockets hold
  * `PICKS_BEFORE_EMPTY` successes for each player, then stay empty for that player alone for a
- * while (#61): an attempt on empty pockets doesn't roll and costs nothing.
+ * while (#61): an attempt on empty pockets doesn't roll and costs nothing. A partial count lasts
+ * as long as the pockets would stay empty, from the last success, so a player who comes back
+ * after a while finds them full.
  */
 export function pickpocket(target: PickpocketTarget, world: PickpocketWorld) {
   const { called, xp, failHit, emptyTicks } = PICKPOCKETS[target];
@@ -109,7 +111,7 @@ export function pickpocket(target: PickpocketTarget, world: PickpocketWorld) {
   world.earnXp(xp);
   const onGround = giveOrDrop(world, pickpocketLoot(target, world.random));
   if (world.picksTaken + 1 >= PICKS_BEFORE_EMPTY) world.empty(emptyTicks);
-  else world.countPick();
+  else world.countPick(emptyTicks);
   world.tell(`You pick ${called}'s pocket.${onGround ? ON_GROUND : ""}`);
 }
 
