@@ -3,6 +3,7 @@ import { xpForLevel } from "./skills.ts";
 import {
   FAIL_PERCENT_AT_REQUIREMENT,
   MARKS,
+  PICKS_BEFORE_EMPTY,
   PICKPOCKETS,
   SURE_HANDED_LEVELS,
   failPercent,
@@ -124,4 +125,18 @@ test("Marta, Odo and Hollis can be pickpocketed, and Aldous, the banker, never",
   expect(isPickpocketTarget("aldous")).toBe(false);
   expect(isPickpocketTarget("bram")).toBe(false);
   expect(isPickpocketTarget("toString")).toBe(false);
+});
+
+test("a target's pockets empty after 3 picks, for a minute at Pell up to 3 minutes at Hollis", () => {
+  expect(PICKS_BEFORE_EMPTY).toBe(3);
+  expect(PICKPOCKETS.drunk.emptyTicks).toBe(200);
+  expect(PICKPOCKETS.hollis.emptyTicks).toBe(600);
+});
+
+test("a harder target's pockets stay empty longer", () => {
+  const order = ["drunk", "pedlar", "marta", "odo", "hollis"] as const;
+  for (const [easier, harder] of order.slice(1).map((t, i) => [order[i]!, t]))
+    expect(PICKPOCKETS[harder].emptyTicks).toBeGreaterThan(
+      PICKPOCKETS[easier].emptyTicks,
+    );
 });

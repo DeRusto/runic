@@ -3,6 +3,7 @@ import {
   INVENTORY_SLOTS,
   PICKPOCKET_INTERVAL_TICKS,
   PICKPOCKETS,
+  PICKS_BEFORE_EMPTY,
   STACK_SIZE,
   STUN_TICKS,
   parseRegion,
@@ -34,22 +35,32 @@ const SUCCEED = 0.99;
 /** A player at (1,1) with 1,000 max health, `health` of it left, and these items from slot 0. */
 function thief(
   random: () => number,
-  { health = 1000, thievingXp = 0, items = [] as string[], tiles = TILES } = {},
+  {
+    health = 1000,
+    thievingXp = 0,
+    items = [] as string[],
+    tiles = TILES,
+    username = "ada",
+  } = {},
 ) {
   const sim = new Simulation(tiles, random);
   const inventory = Array<string>(INVENTORY_SLOTS).fill("");
   inventory.splice(0, items.length, ...items);
-  sim.addPlayer("a", {
-    x: 1,
-    y: 1,
-    defenseXp: 0,
-    herblawXp: 0,
-    hitpointsXp: 4050,
-    thievingXp,
-    health,
-    inventory,
-    inventoryCounts: items.map(() => STACK_SIZE),
-  });
+  sim.addPlayer(
+    "a",
+    {
+      x: 1,
+      y: 1,
+      defenseXp: 0,
+      herblawXp: 0,
+      hitpointsXp: 4050,
+      thievingXp,
+      health,
+      inventory,
+      inventoryCounts: items.map(() => STACK_SIZE),
+    },
+    username,
+  );
   return sim;
 }
 
@@ -364,6 +375,132 @@ describe("the villagers who aren't marks", () => {
     });
     sim.queuePickpocket("a", "marta");
     runTicks(sim, 1 + STUN_TICKS);
+    sim.queueVisit("a", "marta", "openStore");
+    expect(runTicks(sim, 1)).toContainEqual({
+      type: "storeOpened",
+      player: "a",
+    });
+  });
+});
+
+describe("empty pockets", () => {
+  const { emptyTicks, xp } = PICKPOCKETS.drunk;
+
+  /** Picks Pell once, from beside him, and waits out the attempt interval. */
+  function pick(sim: Simulation, id = "a") {
+    sim.queuePickpocket(id, "drunk");
+    return runTicks(sim, PICKPOCKET_INTERVAL_TICKS);
+  }
+
+  /** Picks Pell `times` times. */
+  function pickTimes(sim: Simulation, times: number) {
+    for (let i = 0; i < times; i++) pick(sim);
+  }
+
+  function addSecondThief(sim: Simulation, id: string, username: string) {
+    sim.addPlayer(
+      id,
+      {
+        x: 1,
+        y: 1,
+        defenseXp: 0,
+        herblawXp: 0,
+        hitpointsXp: 4050,
+        thievingXp: 0,
+        health: 1000,
+        inventory: Array<string>(INVENTORY_SLOTS).fill(""),
+        inventoryCounts: [],
+      },
+      username,
+    );
+  }
+
+  test("after 3 picks Pell's pockets are empty: an attempt doesn't roll, pays nothing and costs nothing", () => {
+    const random = rolls(FAIL, ...Array<number>(3 * 3).fill(SUCCEED));
+    const sim = thief(random);
+    pickTimes(sim, PICKS_BEFORE_EMPTY);
+    expect(player(sim).skills.thievingXp).toBe(3 * xp);
+    const coinsBefore = coins(sim);
+
+    const events = pick(sim);
+    expect(lines(events)).toEqual([
+      "Pell's pockets are empty. Come back later.",
+    ]);
+    expect(coins(sim)).toBe(coinsBefore);
+    expect(player(sim).skills.thievingXp).toBe(3 * xp);
+    expect(player(sim).health).toBe(1000);
+    expect(sim.isBusy("a")).toBe(false);
+  });
+
+  test("Pell's pockets fill again once the timer runs out", () => {
+    const sim = thief(() => SUCCEED);
+    pickTimes(sim, PICKS_BEFORE_EMPTY);
+    runTicks(sim, emptyTicks - PICKPOCKET_INTERVAL_TICKS - 1);
+    expect(lines(pick(sim))).toEqual([
+      "Pell's pockets are empty. Come back later.",
+    ]);
+
+    expect(lines(pick(sim))).toEqual(["You pick Pell's pocket."]);
+    expect(player(sim).skills.thievingXp).toBe(4 * xp);
+  });
+
+  test("a partial count is forgotten once no pick has paid for as long as the pockets stay empty", () => {
+    const sim = thief(() => SUCCEED);
+    pickTimes(sim, PICKS_BEFORE_EMPTY - 1);
+    runTicks(sim, emptyTicks - PICKPOCKET_INTERVAL_TICKS);
+    pickTimes(sim, PICKS_BEFORE_EMPTY);
+    expect(player(sim).skills.thievingXp).toBe(
+      (2 * PICKS_BEFORE_EMPTY - 1) * xp,
+    );
+    expect(lines(pick(sim))).toEqual([
+      "Pell's pockets are empty. Come back later.",
+    ]);
+  });
+
+  test("a partial count still holds just before its quiet spell ends", () => {
+    const sim = thief(() => SUCCEED);
+    pickTimes(sim, PICKS_BEFORE_EMPTY - 1);
+    runTicks(sim, emptyTicks - PICKPOCKET_INTERVAL_TICKS - 1);
+    pick(sim);
+    expect(lines(pick(sim))).toEqual([
+      "Pell's pockets are empty. Come back later.",
+    ]);
+  });
+
+  test("failures don't count toward the limit", () => {
+    const sim = thief(rolls(SUCCEED, FAIL));
+    pick(sim);
+    runTicks(sim, STUN_TICKS);
+    pickTimes(sim, PICKS_BEFORE_EMPTY);
+    expect(player(sim).skills.thievingXp).toBe(3 * xp);
+  });
+
+  test("empty pockets for one player leave Pell's pockets full for another", () => {
+    const sim = thief(() => SUCCEED);
+    addSecondThief(sim, "b", "bo");
+    pickTimes(sim, PICKS_BEFORE_EMPTY);
+    expect(lines(pick(sim, "b"))).toContain("You pick Pell's pocket.");
+  });
+
+  test("Pell's pockets stay empty for a player who leaves and comes back", () => {
+    const sim = thief(() => SUCCEED);
+    pickTimes(sim, PICKS_BEFORE_EMPTY);
+    sim.removePlayer("a");
+    addSecondThief(sim, "a2", "ada");
+    expect(lines(pick(sim, "a2"))).toEqual([
+      "Pell's pockets are empty. Come back later.",
+    ]);
+  });
+
+  test("a villager whose pockets are empty still talks and trades", () => {
+    const sim = thief(() => SUCCEED, {
+      tiles: regionWith("M"),
+      thievingXp: xpForLevel(20),
+    });
+    for (let i = 0; i <= PICKS_BEFORE_EMPTY; i++) {
+      sim.queuePickpocket("a", "marta");
+      runTicks(sim, PICKPOCKET_INTERVAL_TICKS);
+    }
     sim.queueVisit("a", "marta", "openStore");
     expect(runTicks(sim, 1)).toContainEqual({
       type: "storeOpened",
