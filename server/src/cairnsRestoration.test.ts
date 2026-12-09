@@ -144,19 +144,16 @@ test("progress, fragments and the reward survive a reload", () => {
   expect(finished.player.skills.prayerXp).toBe(100);
 });
 
-test("fragments arrive at least eight ticks apart, and a player who never reaches the mound gets none", () => {
+test("fragments arrive eight ticks apart, and a player who never reaches the mound gets none", () => {
   const game = loadAtTheCairns();
   game.talkTo(0, 0);
   game.sim.queueGatherMound("a", MOUND);
-  const arrivals: number[] = [];
-  for (let tick = 1; tick <= 60; tick++) {
-    if (tick === 30) game.sim.queueGatherMound("a", MOUND);
-    const before = game.fragments();
-    game.tick();
-    if (game.fragments() > before) arrivals.push(game.sim.state.tick);
-  }
-  expect(arrivals).toHaveLength(2);
-  expect(arrivals[1]! - arrivals[0]!).toBeGreaterThanOrEqual(8);
+  while (game.fragments() < 1) game.tick();
+  const first = game.sim.state.tick;
+  // Clicked again on the tick after the first award, the next waits out the interval.
+  game.sim.queueGatherMound("a", MOUND);
+  while (game.fragments() < 2) game.tick();
+  expect(game.sim.state.tick - first).toBe(8);
 
   const far = loadAtTheCairns();
   far.talkTo(0, 0);
