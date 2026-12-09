@@ -30,8 +30,12 @@ function payCoins(world: World, player: SyncedPlayer, coins: number) {
 }
 
 /** Awards a quest just finished: its points, what it teaches, its experience and its coins, each said once. */
-export function completeQuest(world: World, id: string, quest: Quest) {
-  const player = world.state.players.get(id)!;
+export function completeQuest(
+  world: World,
+  id: string,
+  player: SyncedPlayer,
+  quest: Quest,
+) {
   player.questPoints += quest.points;
   // Odo's teaching sets the flag at once, and every strange material the player holds,
   // bank included, turns with it (#232).

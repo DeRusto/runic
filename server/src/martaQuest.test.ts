@@ -132,7 +132,7 @@ test("with a full inventory Aldous keeps the parcel until the player makes room 
   expect(choose("aldous", "parcel", "I'll take it to Marta.")).toContainEqual(
     talk("aldous", "parcelGiven"),
   );
-  // A stale click on the old choice cannot hand over a second parcel.
+  // A click on the handover's index once the talk has moved on cannot hand over a second parcel.
   sim.choose("a", 0);
   sim.tick();
   expect([...player.inventory].filter((item) => item === "parcel")).toEqual([
@@ -179,7 +179,7 @@ test("a saved delivery resumes with the parcel and pays one quest point and 25 c
     { ...told("You earn 25 coins."), items: ["coins"] },
     talk("marta", "deliveryDone"),
   ]);
-  // A stale click on the old hand-in index cannot pay again.
+  // Clicking the hand-in's index again, now the store's choice, cannot pay twice.
   sim.choose("a", 0);
   sim.tick();
   expect([...player.inventory].slice(0, 2)).toEqual(["coins", EMPTY_SLOT]);

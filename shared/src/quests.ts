@@ -371,7 +371,7 @@ export type HasHoldings = HasInventory & {
 };
 
 /** How many of `item` the player holds in the inventory and the bank together. */
-const heldAnywhere = (item: string, player: HasHoldings) =>
+export const heldAnywhere = (item: string, player: HasHoldings) =>
   countOf(item, player) +
   countOf(item, {
     inventory: player.bank ?? [],

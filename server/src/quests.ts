@@ -2,6 +2,7 @@ import { ArraySchema } from "@colyseus/schema";
 import {
   addItems,
   collectStageOf,
+  heldAnywhere,
   aTool,
   countOf,
   currentQuestOf,
@@ -141,7 +142,7 @@ export class Quests {
     if (!waiting) return false;
     const { quest, stage } = waiting;
     const { item } = stage.collect!;
-    if (!countOf(item, player)) {
+    if (!heldAnywhere(item, player)) {
       const refusal = takeRefusal(item, player);
       if (refusal) {
         this.world.events.push({ type: "told", player: id, line: refusal });
@@ -173,7 +174,7 @@ export class Quests {
     if (next) progress.stage = next.id;
     else {
       progress.stage = QUEST_DONE;
-      completeQuest(this.world, id, quest);
+      completeQuest(this.world, id, player, quest);
     }
     this.syncQuests(id);
   }
