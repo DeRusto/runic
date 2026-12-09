@@ -47,6 +47,12 @@ After accepting, the player must help defeat three Cairn wardens. Each defeat co
 
 While the offering stage is current, the Cairns shrine shows **Offer heavy bone (quest)** alongside Pray and Offer bones. The quest action spends one heavy bone from the bag, including one the player held before accepting. After two ticks beside the shrine, it pays the usual 40 Prayer experience, then awards one quest point and another 100 Prayer experience for finishing. Only the usual offering experience earns a Mastery share.
 
+### Mending the Mound
+
+Once "Rest for the wardens" is done, Nessa offers "Mending the mound" with no quest point or skill requirement (#372). After accepting, the player clicks any burial mound in the Cairns to chip one cairnstone fragment from it, after walking beside it. A chip takes one attempt interval of 8 ticks, always succeeds, pays no experience and leaves the mound whole. Chipping stops once the player holds five.
+
+The player gives Nessa the five fragments, which she takes together. That restores the damaged burial mound at (72, 9), one of the Cairns' mounds. The mound looks restored to each player who finishes the quest, and stays damaged for those who have not. Finishing awards one quest point and 100 Prayer experience, once. The journal, the fragments held and the finished quest all survive saving and logging in.
+
 ## 5. Prayers
 
 A player turns prayers on and off from the Prayer tab. Nine boost prayers stand on three ladders of three steps each, and three wards each guard against one enemy style.

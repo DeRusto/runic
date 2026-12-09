@@ -30,7 +30,7 @@ _Avoid_: Graveyard, dungeon
 The field north-east of the village, above the Boneyard, where Cairn wardens roam among stone burial mounds (#302).
 
 **Burial mound**:
-A stone mound in the Cairns that blocks walking and counts as a tall tile for shots (#302).
+A stone mound in the Cairns that blocks walking and counts as a tall tile for shots (#302). Clicking one gives a cairnstone fragment while Nessa's second quest asks for them, and the mound stays whole (#372). One of them, the damaged burial mound, shows damaged until the player finishes that quest.
 
 **Runestone Hollow**:
 The ruined valley east of the Boneyard, floored with moss and set with broken columns and standing stones, where the altar stands. Its only way in is a gap in the trees behind the Emberite veins, so the walk there crosses the Boneyard. It is not part of the Boneyard.
@@ -129,7 +129,7 @@ Marta, the villager who runs the general store, and owns the stalls outside it. 
 _Avoid_: Shopkeeper, merchant, vendor
 
 **Shrine keeper**:
-Nessa, the villager beside the Cairns shrine. She offers "Rest for the wardens" with at least four quest points (#368).
+Nessa, the villager beside the Cairns shrine. She offers "Rest for the wardens" with at least four quest points (#368), then "Mending the mound" once that is done, at any skill level (#372).
 
 **Banker**:
 Aldous, the villager who runs the bank. While Marta's delivery waits on him, he hands the player her **parcel**.
@@ -233,7 +233,7 @@ _Avoid_: Frame, turn, cycle
 ### Quests
 
 **Quest**:
-Work a villager asks of a player, done one stage at a time. Odo's quests open his forge and teach essence identification. Hollis's offering opens the rune altar. Tamsin's supper asks for raw perch followed by cooked perch, and Bram's trail asks for birch logs followed by torches. Marta's delivery sends the player to Aldous for her parcel and back. Nessa's quest asks the player to help defeat three Cairn wardens after accepting, then offer one heavy bone at the Cairns shrine. Each quest has a row in the shared quests table, and the server tracks each player's progress. A villager's quests run as one chain in table order.
+Work a villager asks of a player, done one stage at a time. Odo's quests open his forge and teach essence identification. Hollis's offering opens the rune altar. Tamsin's supper asks for raw perch followed by cooked perch, and Bram's trail asks for birch logs followed by torches. Marta's delivery sends the player to Aldous for her parcel and back. Nessa's quest asks the player to help defeat three Cairn wardens after accepting, then offer one heavy bone at the Cairns shrine, and her second quest asks for five cairnstone fragments from the burial mounds. Each quest has a row in the shared quests table, and the server tracks each player's progress. A villager's quests run as one chain in table order.
 _Avoid_: Mission, task (that's the Action), errand
 
 **Stage**:
@@ -661,6 +661,9 @@ An inventory action that takes two ticks and consumes one bone on completion. Bo
 
 **Bones**:
 A stackable material left by Skeletons, Tarn Oxen, Bristlebacks and Fenwings. Each player who damaged the enemy has a two-in-three chance of finding one on its tile, separate from its other loot. Burying one gives 5 Prayer experience, and offering one at a shrine 15. Each bone has a store value of 4 coins and sells to the store for 1.
+
+**Cairnstone fragment**:
+A stackable quest item chipped from a burial mound, one per click every eight ticks, only while Nessa's "Mending the mound" asks for it and until the player holds five. Turning in five restores the damaged burial mound. Coin-turn never turns it, and a store pays one coin for it (#372).
 
 **Heavy bones**:
 A stackable material left by Skeleton Mages, Cinderhorns and Cairn wardens at the same chance as bones. Burying one gives 13 Prayer experience, and offering one at a shrine 40. Each heavy bone has a store value of 8 coins and sells to the store for 3.
