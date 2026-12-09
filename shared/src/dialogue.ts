@@ -276,16 +276,20 @@ export const VILLAGERS = {
           ),
         ],
         choices: [
-          { text: "I'll find it.", to: "parcelWait", action: "quest" },
+          { text: "I'll find it.", to: "deliveryAccepted", action: "quest" },
           openMartasStore,
           { text: "Bye.", to: "bye" },
         ],
       },
-      parcelWait: {
+      deliveryAccepted: {
         lines: [
-          villager("Any sign of my parcel?"),
-          villager("Try Aldous at the bank. Folk leave all sorts with him."),
+          you("I'll find it."),
+          villager("Bless you. Try Aldous at the bank first."),
+          villager("Folk leave all sorts with him."),
         ],
+      },
+      parcelWait: {
+        lines: [villager("Any sign of my parcel? Try Aldous at the bank.")],
         choices: [openMartasStore, { text: "Bye.", to: "bye" }],
       },
       parcelReturn: {

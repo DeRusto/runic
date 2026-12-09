@@ -78,7 +78,8 @@ test("a new player with no quest points takes the delivery, and the journal send
   const street = onTheStreet();
   const { player, journal } = street;
   expect(player.questPoints).toBe(0);
-  expect(acceptDelivery(street)).toEqual([talk("marta", "parcelWait")]);
+  expect(acceptDelivery(street)).toEqual([talk("marta", "deliveryAccepted")]);
+  expect(street.visit("marta")).toContainEqual(talk("marta", "parcelWait"));
   expect([...player.quests]).toEqual(["martaDelivery"]);
   expect([...player.questStages]).toEqual(["collect"]);
   expect(journal()).toMatch(/Aldous/);
