@@ -42,6 +42,7 @@ export const RAW_VALUES: Partial<Record<ItemId, number>> = {
   emberiteEssence: 1,
   hollowEssence: 1,
   boneSigil: 1,
+  parcel: 1,
   airRune: 8,
   waterRune: 12,
   earthRune: 18,
@@ -214,8 +215,12 @@ export function dealTotals({ buy, sell }: Deal) {
 }
 
 /** Why the store won't buy `item` at all, or undefined if it will. */
-export const sellRefusal = (item: string) =>
-  item === COINS ? "The store doesn't buy coins." : undefined;
+export function sellRefusal(item: string) {
+  if (item === COINS) return "The store doesn't buy coins.";
+  // Sold, it would sit on the shelf for anyone to buy, and the delivery would be lost.
+  if (item === "parcel") return "Marta won't buy back her own parcel.";
+  return undefined;
+}
 
 /**
  * Why `deal` can't go through, or undefined if it can. It is tried on a copy, sales first so

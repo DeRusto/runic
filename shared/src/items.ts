@@ -30,6 +30,8 @@ export const ITEMS = {
   /** Hollis's offering (Runestone Hollow spec §4): essence rocks give Hollow essence only while the quest asks for it, and a Skeleton Mage drops its bone sigil only to a player it's asked of. */
   hollowEssence: STACKS,
   boneSigil: STACKS,
+  /** Marta's missing delivery, which Aldous hands over while her quest asks for it. */
+  parcel: SINGLE,
   /** #232's four elemental runes, made from one rune essence each at the altar. */
   airRune: AMMO,
   waterRune: AMMO,

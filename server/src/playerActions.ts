@@ -1,5 +1,5 @@
 import type {
-  DialogueAction,
+  VisitAction,
   FireLog,
   GatheringSkill,
   MakeItem,
@@ -46,7 +46,7 @@ export type UnsyncedAction =
   | {
       kind: "visiting";
       villager: VillagerId;
-      then?: Exclude<DialogueAction, "quest">;
+      then?: VisitAction;
     }
   | { kind: "taking"; groundItem: string }
   | { kind: "following"; player: string }
@@ -82,7 +82,7 @@ export type QueuedAction =
   | {
       kind: "visiting";
       villager: VillagerId;
-      then?: Exclude<DialogueAction, "quest">;
+      then?: VisitAction;
     }
   | { kind: "making"; item: MakeItem; all: boolean; at?: Tile }
   | { kind: "lighting"; slot: number }
