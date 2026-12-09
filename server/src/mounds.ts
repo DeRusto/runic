@@ -2,13 +2,12 @@ import {
   moundGatherRefusal,
   addItems,
   CAIRNSTONE_FRAGMENT,
+  MOUND_GATHER_TICKS,
   type Tile,
 } from "@runic/shared";
+import { tilesNextTo } from "./pathfinding.ts";
 import type { QueuedAction } from "./playerActions.ts";
 import type { World } from "./worldContext.ts";
-
-/** Ticks between two fragments from the mounds, as long as a first-level gather's attempt. */
-const MOUND_GATHER_TICKS = 8;
 
 /** Players chipping cairnstone fragments from the burial mounds, which stay whole. */
 export class Mounds {
@@ -28,9 +27,18 @@ export class Mounds {
     for (const [id, unsynced] of this.world.unsyncedPlayers) {
       const { action } = unsynced;
       if (action?.kind !== "gatheringMound" || unsynced.path.length) continue;
+      const player = this.world.state.players.get(id)!;
+      // A walk that could not be replanned leaves the player where they stand.
+      if (
+        !tilesNextTo(this.world.tiles, action.mound).some(
+          ({ x, y }) => x === player.x && y === player.y,
+        )
+      ) {
+        unsynced.action = undefined;
+        continue;
+      }
       if (tick < unsynced.nextAttemptTick) continue;
       unsynced.action = undefined;
-      const player = this.world.state.players.get(id)!;
       const refusal = moundGatherRefusal(player);
       if (refusal) {
         this.world.tell(id, refusal);

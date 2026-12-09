@@ -533,7 +533,7 @@ export const VILLAGERS = {
         lines: [
           you("Is there more to do?"),
           villager(
-            "A mound near the wardens' ground has crumbled. Chip five cairnstone fragments from the other mounds; they won't mind.",
+            "A mound near the wardens' ground has crumbled. Chip five cairnstone fragments from the mounds; they won't mind.",
           ),
         ],
         choices: [
