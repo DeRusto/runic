@@ -1,5 +1,6 @@
 import {
   CROSS_INTENT,
+  GATHER_MOUND_INTENT,
   NO_SPELL_LINE,
   OUT_OF_ARROWS_LINE,
   parseRegion,
@@ -54,6 +55,7 @@ test("a click on a fire lit on an obstacle's tile cooks there instead of crossin
     vi.fn() as never,
     none as never,
     vi.fn(),
+    none as never,
   );
   const click = Object.assign(new Event("click"), {
     clientX: 400,
@@ -103,6 +105,7 @@ test("a click on an enemy with a bow and no arrows says why and sends no attack"
     none as never,
     none as never,
     vi.fn(),
+    none as never,
   );
   renderer.domElement.dispatchEvent(
     Object.assign(new Event("click"), { clientX: 400, clientY: 300 }),
@@ -151,6 +154,7 @@ test("a click on an enemy with a staff and no spell picked says why and sends no
     none as never,
     none as never,
     vi.fn(),
+    none as never,
   );
   renderer.domElement.dispatchEvent(
     Object.assign(new Event("click"), { clientX: 400, clientY: 300 }),
@@ -189,6 +193,7 @@ test("the Thornling's right-click menu names it and sends the selected attack", 
     vi.fn(),
     none,
     openMenu,
+    none,
   );
   renderer.domElement.dispatchEvent(
     Object.assign(new Event("contextmenu"), { clientX: 400, clientY: 300 }),
@@ -239,6 +244,7 @@ test("clicking the Cairns shrine opens its menu and offers the quest bone at tha
     vi.fn(),
     none,
     openMenu,
+    none,
   );
   renderer.domElement.dispatchEvent(
     Object.assign(new Event("click"), { clientX: 400, clientY: 300 }),
@@ -251,4 +257,45 @@ test("clicking the Cairns shrine opens its menu and offers the quest bone at tha
   ]);
   choices[2][1]();
   expect(send).toHaveBeenCalledWith(QUEST_OFFER_INTENT, { x: 2, y: 0 });
+});
+
+test("a click on a burial mound sends the gather intent while the quest asks, and says why when it doesn't", async () => {
+  const { printChatLine } = await import("./bottomBar.ts");
+  vi.stubGlobal("innerWidth", 800);
+  vi.stubGlobal("innerHeight", 600);
+  const send = vi.fn();
+  const quest = (stage: string) => ({
+    action: "",
+    skills: {},
+    quests: ["cairnsRestoration"],
+    questStages: [stage],
+    inventory: [""],
+    inventoryCounts: [0],
+  });
+  const players = new Map([["me", quest("fragments")]]);
+  const room = {
+    send,
+    sessionId: "me",
+    state: { players },
+    onLeave: vi.fn(),
+  } as unknown as WorldConnection;
+  const open = (event: Event) => renderer.domElement.dispatchEvent(event);
+  walkOnClick(
+    ...([
+      room,
+      [],
+      ...Array(14).fill(none),
+      () => ({ x: 72, y: 9 }),
+    ] as unknown as Parameters<typeof walkOnClick>),
+  );
+  const click = () =>
+    Object.assign(new Event("click"), { clientX: 400, clientY: 300 });
+  open(click());
+  expect(send).toHaveBeenCalledWith(GATHER_MOUND_INTENT, { x: 72, y: 9 });
+
+  send.mockClear();
+  players.set("me", quest("done"));
+  open(click());
+  expect(send).not.toHaveBeenCalled();
+  expect(printChatLine).toHaveBeenCalledWith("The mound gives you nothing.");
 });

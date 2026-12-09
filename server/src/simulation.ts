@@ -26,6 +26,7 @@ import { GeneralStore } from "./generalStore.ts";
 import { Inventory } from "./inventory.ts";
 import { Logouts } from "./logouts.ts";
 import { Making } from "./making.ts";
+import { Mounds } from "./mounds.ts";
 import { mixPotion } from "./mixing.ts";
 import { pinSkill } from "./pinning.ts";
 import type { QueuedAction } from "./playerActions.ts";
@@ -61,6 +62,7 @@ export class Simulation {
   private enemies: Enemies;
   private readonly sites: GatheringSites;
   private readonly gathering: Gathering;
+  private readonly mounds: Mounds;
   private readonly firemaking: Firemaking;
   private readonly making: Making;
   private readonly quests: Quests;
@@ -99,6 +101,7 @@ export class Simulation {
     this.taking = new Taking(this.world);
     this.sites = new GatheringSites(this.world);
     this.firemaking = new Firemaking(this.world);
+    this.mounds = new Mounds(this.world);
     this.making = new Making(this.world);
     this.gathering = new Gathering(this.world, this.sites, this.quests);
     this.enemies = new Enemies(
@@ -251,6 +254,11 @@ export class Simulation {
   /** `site` comes straight off the network; see `GatheringSites.gatherIntent`. */
   queueGather(id: string, skill: GatheringSkill, site: string) {
     this.queue(id, () => this.sites.gatherIntent(id, skill, site));
+  }
+
+  /** `at` comes straight off the network; see `Mounds.intent`. */
+  queueGatherMound(id: string, at: unknown) {
+    this.queue(id, () => this.mounds.intent(id, at));
   }
 
   /** Comes straight off the network; see `Making.makeIntent`. */
@@ -458,6 +466,7 @@ export class Simulation {
     this.walking.advance();
     this.agility.advance();
     for (const skill of GATHERING_SKILLS) this.gathering.advance(skill);
+    this.mounds.advance();
     this.firemaking.advanceFires();
     this.making.advance();
     this.firemaking.advanceLighting();

@@ -53,6 +53,7 @@ import {
   VISIT_INTENT,
   PICKPOCKET_INTENT,
   STEAL_INTENT,
+  GATHER_MOUND_INTENT,
   OPEN_INTENT,
   CROSS_INTENT,
   WALK_INTENT,
@@ -114,6 +115,8 @@ export class WorldRoom extends Room {
       this.sim.queueSteal(client.sessionId, stall),
     [CROSS_INTENT]: (client: Client, obstacle: unknown) =>
       this.sim.queueCross(client.sessionId, obstacle),
+    [GATHER_MOUND_INTENT]: (client: Client, mound: unknown) =>
+      this.sim.queueGatherMound(client.sessionId, mound),
     [OPEN_INTENT]: (client: Client, strongbox: unknown) =>
       this.sim.queueOpen(client.sessionId, strongbox),
     [CHOOSE_INTENT]: (client: Client, choice: number) =>

@@ -1,6 +1,7 @@
 import {
   GATHERING,
   GATHERING_SKILLS,
+  DAMAGED_MOUND,
   siteId,
   tileHash,
   type BushKind,
@@ -120,6 +121,9 @@ function rippleGeometry() {
     .rotateX(-Math.PI / 2)
     .translate(0, 0.01, 0);
 }
+/** How far the damaged mound leans, in radians, and how much of its height is left. */
+const DAMAGED_MOUND_LEAN = 0.3;
+const DAMAGED_MOUND_HEIGHT = 0.6;
 const KAYKIT_PROPS = {
   tree: { scale: 0.45, models: ["Tree_1_A", "Tree_2_A", "Tree_4_A"] },
   rock: { scale: 0.65, models: ["Rock_1_E", "Rock_2_C"] },
@@ -623,11 +627,23 @@ export async function addRegionMeshes(scene: THREE.Scene, tiles: TileKind[][]) {
       ),
     ),
   );
+  /** Every burial mound's model, by its tile's id, for clicks to find. */
+  const moundModels = new Map<string, THREE.Object3D>();
   for (const { prop, at } of texturedProps) {
     const model = texturedModels.get(prop)!.clone();
     model.position.add(at);
     scene.add(model);
+    if (prop === "burialMound")
+      moundModels.set(siteId({ x: at.x, y: at.z }), model);
   }
+  /** The damaged mound slumps and leans until the player restores it with Nessa's quest. */
+  const setMoundRestored = (restored: boolean) => {
+    const damaged = moundModels.get(siteId(DAMAGED_MOUND));
+    if (!damaged) return;
+    damaged.rotation.z = restored ? 0 : DAMAGED_MOUND_LEAN;
+    damaged.scale.y = restored ? 1 : DAMAGED_MOUND_HEIGHT;
+  };
+  setMoundRestored(false);
   // One model per station, at the middle of the tiles it covers.
   const placedStations: Partial<Record<FixedStation, THREE.Object3D>> = {};
   for (const [kind, tilesUnder] of Object.entries(footprints)) {
@@ -734,5 +750,11 @@ export async function addRegionMeshes(scene: THREE.Scene, tiles: TileKind[][]) {
         .map(({ geometry, slot }) => ({ mesh: meshes.get(geometry)!, slot })),
       () => fading.get(id) ?? [],
     );
-  return { setSiteLook: setLook, siteModel, stationModels: placedStations };
+  return {
+    setSiteLook: setLook,
+    siteModel,
+    stationModels: placedStations,
+    moundModels,
+    setMoundRestored,
+  };
 }

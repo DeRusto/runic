@@ -6,6 +6,8 @@ import {
   GATHERING,
   offers,
   gatherRefusal,
+  GATHER_MOUND_INTENT,
+  moundGatherRefusal,
   PICKPOCKET_INTENT,
   PICKPOCKETS,
   pickpocketRefusal,
@@ -31,6 +33,7 @@ import {
 } from "@runic/shared";
 import * as THREE from "three";
 import { printChatLine } from "./bottomBar.ts";
+import type { showMounds } from "./moundClicks.ts";
 import type { showGatheringSites } from "./gatheringSites.ts";
 import type { showGroundItems } from "./groundItemSacks.ts";
 import type { showPileWindow } from "./pileWindow.ts";
@@ -72,6 +75,7 @@ export function walkOnClick(
   openPileWindow: ReturnType<typeof showPileWindow>,
   otherPlayerUnder: ReturnType<typeof showPlayers>["otherPlayerUnder"],
   openMenu: OpenMenu,
+  moundUnder: ReturnType<typeof showMounds>,
 ) {
   const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0));
   const raycaster = new THREE.Raycaster();
@@ -278,6 +282,17 @@ export function walkOnClick(
       } else {
         showMarker(site.x, site.y);
         room.send(GATHERING[site.skill].intent, site.id);
+      }
+      return;
+    }
+    const mound = moundUnder(raycaster);
+    if (mound && me) {
+      const refusal = moundGatherRefusal(me);
+      if (refusal) {
+        printChatLine(refusal);
+      } else {
+        showMarker(mound.x, mound.y);
+        room.send(GATHER_MOUND_INTENT, mound);
       }
       return;
     }

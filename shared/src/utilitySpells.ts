@@ -102,13 +102,14 @@ export function utilitySpellRefusal(
 /** What Coin-turn says while it waits for an item, and to a click on an empty slot (Magic spec §9). */
 export const COIN_TURN_CHOOSE_LINE = "Choose an item to turn into coins.";
 
-/** Quest items, which Coin-turn never turns: Odo's proof essences, the Hollow essence, the bone sigil (Magic spec §9) and Marta's parcel. */
+/** Quest items, which Coin-turn never turns: Odo's proof essences, the Hollow essence, the bone sigil (Magic spec §9), the cairnstone fragment and Marta's parcel. */
 export const QUEST_ITEMS: ReadonlySet<string> = new Set<ItemId>([
   "copperEssence",
   "ironEssence",
   "emberiteEssence",
   "hollowEssence",
   "boneSigil",
+  "cairnstoneFragment",
   "parcel",
 ]);
 

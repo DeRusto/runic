@@ -42,6 +42,7 @@ export const RAW_VALUES: Partial<Record<ItemId, number>> = {
   emberiteEssence: 1,
   hollowEssence: 1,
   boneSigil: 1,
+  cairnstoneFragment: 1,
   parcel: 1,
   airRune: 8,
   waterRune: 12,
