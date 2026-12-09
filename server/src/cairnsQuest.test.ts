@@ -14,8 +14,12 @@ import { Simulation } from "./simulation.ts";
 const CAIRNS = parseRegion(`R._+......u.u.u.u.K
 p.................`);
 
-function loadAtTheCairns(save: PlayerSave, random = () => 0.25) {
-  const sim = new Simulation(CAIRNS, random);
+function loadAtTheCairns(
+  save: PlayerSave,
+  random = () => 0.25,
+  tiles = CAIRNS,
+) {
+  const sim = new Simulation(tiles, random);
   sim.addPlayer("a", save, "a");
   const player = sim.state.players.get("a")!;
   const tick = (count = 1) => {
@@ -158,6 +162,33 @@ test("a player who helps gets credit without a final blow or loot, and a witness
   expect(journal()).toMatch(/1\/3/);
   expect(sim.state.players.get("b")!.questStages.at(-1)).toBe("wardens1");
   expect(sim.state.players.get("witness")!.questStages.at(-1)).toBe("wardens0");
+});
+
+test("a hit before accepting gives no credit when another player later defeats the warden", () => {
+  const tiles = parseRegion("R._+..\n.u....");
+  const game = loadAtTheCairns(
+    { ...newSave({ x: 1, y: 0 }), questPoints: 4 },
+    () => 0.25,
+    tiles,
+  );
+  const { sim, tick, accept, journal } = game;
+  sim.addPlayer("b", newSave({ x: 2, y: 1 }), "b");
+  sim.queueTarget("a", "0");
+  expect(tick()).toContainEqual(
+    expect.objectContaining({
+      type: "playerSwing",
+      player: "a",
+      damage: expect.any(Number),
+    }),
+  );
+  const warden = sim.state.enemies.get("0")!;
+  expect(warden.health).toBeLessThan(warden.maxHealth);
+  accept();
+  warden.health = 1;
+  sim.queueTarget("b", "0");
+  tick();
+  expect(warden.state).toBe("dead");
+  expect(journal()).toMatch(/0\/3/);
 });
 
 const cairnsShrine = { x: 3, y: 0 };

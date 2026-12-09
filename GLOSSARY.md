@@ -126,10 +126,10 @@ _Avoid_: Fisherman, angler
 
 **Storekeeper**:
 Marta, the villager who runs the general store, and owns the stalls outside it. She offers the quest "Marta's missing delivery" from the first conversation.
+_Avoid_: Shopkeeper, merchant, vendor
 
 **Shrine keeper**:
-Nessa, the villager beside the Cairns shrine. She offers "Rest for the wardens" at a total of at least four quest points (#368).
-_Avoid_: Shopkeeper, merchant, vendor
+Nessa, the villager beside the Cairns shrine. She offers "Rest for the wardens" with at least four quest points (#368).
 
 **Banker**:
 Aldous, the villager who runs the bank. While Marta's delivery waits on him, he hands the player her **parcel**.
@@ -237,7 +237,7 @@ Work a villager asks of a player, done one stage at a time. Odo's quests open hi
 _Avoid_: Mission, task (that's the Action), errand
 
 **Stage**:
-One step of a quest. The journal shows the current objective. A stage can advance through dialogue, a turn-in, an item handoff, an enemy defeat, or a shrine offering. The server checks progress.
+One step of a quest. The journal describes the work for the current stage. A stage can advance through dialogue, a turn-in, an item handoff, an enemy defeat, or a shrine offering. The server checks progress.
 _Avoid_: Step, phase, objective
 
 **Parcel**:

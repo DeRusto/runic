@@ -35,6 +35,9 @@ import type { SyncedPlayer, World } from "./worldContext.ts";
 
 /** Villagers' quests and the tools they hand over: starting, turning in and finishing (#231, #232). Each player's progress lives on their unsynced side, and the synced arrays copy it. */
 export class Quests {
+  // Damage credit is session-only. The enemies forget a player when they leave.
+  private readonly acceptedAt = new WeakMap<QuestProgress, number>();
+
   constructor(private readonly world: World) {}
 
   giveTools(id: string, villager: VillagerId, given?: readonly Tool[]) {
@@ -105,9 +108,9 @@ export class Quests {
       this.world.events.push({ type: "told", player: id, line: needs.line });
       return false;
     }
-    this.world.unsyncedPlayers
-      .get(id)!
-      .quests.set(quest.id, { stage: quest.stages[0]!.id, turns: 0 });
+    const progress = { stage: quest.stages[0]!.id, turns: 0 };
+    this.world.unsynced(id).quests.set(quest.id, progress);
+    this.acceptedAt.set(progress, this.world.state.tick);
     if (quest.gives) this.giveTools(id, quest.villager, quest.gives);
     this.syncQuests(id);
     return true;
@@ -204,12 +207,14 @@ export class Quests {
     );
   }
 
-  /** Credits a defeated enemy to each damager's current quest stages. */
-  creditDefeat(id: string, enemy: EnemyKind) {
+  /** Credits a defeat when the player damaged the enemy after accepting the quest. */
+  creditDefeat(id: string, enemy: EnemyKind, lastDamageTick: number) {
     const player = this.world.state.players.get(id);
-    if (!player) return;
-    for (const [questId, progress] of this.world.unsyncedPlayers.get(id)!
-      .quests) {
+    const progresses = this.world.unsyncedPlayers.get(id)?.quests;
+    if (!player || !progresses) return;
+    for (const [questId, progress] of progresses) {
+      if (lastDamageTick <= (this.acceptedAt.get(progress) ?? -1)) continue;
+      if (!Object.hasOwn(QUESTS, questId)) continue;
       const quest = QUESTS[questId as QuestId];
       const stage = stageOf(quest, progress.stage);
       if (stage?.defeat === enemy)

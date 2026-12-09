@@ -13,6 +13,7 @@ export function finishEnemyDeath(
   { damagers, loot }: EnemyDefeat,
 ) {
   world.events.push({ type: "enemyDied", enemy: enemyId });
-  for (const id of damagers) quests.creditDefeat(id, enemy.kind);
+  for (const [id, lastDamageTick] of damagers)
+    quests.creditDefeat(id, enemy.kind, lastDamageTick);
   placeLootOf(world, quests, enemy, loot);
 }

@@ -508,9 +508,7 @@ export const VILLAGERS = {
       },
       wardensOffer: {
         lines: [
-          villager(
-            "Bring four quest points and I'll trust you with this rite.",
-          ),
+          villager("I trust this rite to folk with four quest points or more."),
           villager(
             "Help defeat three Cairn wardens, then offer one heavy bone at this shrine.",
           ),

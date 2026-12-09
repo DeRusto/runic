@@ -819,9 +819,14 @@ test("one shrine stands by the village square and one at the Cairns' edge, both 
   expect(region[y]![x]!.ground).toBe("cobble");
 });
 
+test("the shrine keeper stands beside the Cairns shrine and leaves its northern approach open", () => {
+  const [x, y] = tilesOf("cairnsShrine")[0]!;
+  expect(tilesOf("shrineKeeper")).toEqual([[x - 1, y - 1]]);
+  expect(blocks(x, y - 1)).toBe(false);
+});
+
 test("the Cairns shrine and every tile beside it lie beyond each Cairn warden's wander, notice range and leash", () => {
   const [[x, y]] = tilesOf("cairnsShrine") as [[number, number]];
-  expect(tilesOf("shrineKeeper")).toEqual([[x, y - 1]]);
   const { wanderTiles, noticeTiles, leashTiles } = ENEMIES.cairnWarden;
   const reach = wanderTiles + Math.max(noticeTiles!, leashTiles);
   const homes = tilesOf("cairnWarden");

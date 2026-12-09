@@ -53,7 +53,7 @@ export class Enemies {
           returnTick: 0,
           effects: new EnemyEffects(),
           leashOrigin: { x, y },
-          damagers: new Set(),
+          damagers: new Map(),
         });
         synced.set(
           id,
