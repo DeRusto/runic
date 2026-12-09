@@ -1,4 +1,4 @@
-import { ENEMIES, rollLoot } from "@runic/shared";
+import { ENEMIES, rollLoot, type LootWon } from "@runic/shared";
 import type { EnemyEffects } from "./enemyEffects.ts";
 import type { SyncedEnemy } from "./enemyState.ts";
 
@@ -6,10 +6,16 @@ import type { SyncedEnemy } from "./enemyState.ts";
 export type EnemyHealthMemory = {
   effects: EnemyEffects;
   returnTick: number;
-  damagers: Set<string>;
+  damagers: Map<string, number>;
 };
 
-/** Applies damage and rolls loot if the enemy dies. */
+/** The last damage tick for each damager, and the loot they rolled. */
+export type EnemyDefeat = {
+  damagers: ReadonlyMap<string, number>;
+  loot: LootWon[];
+};
+
+/** Applies damage and returns defeat credit and loot if the enemy dies. */
 export function applyEnemyDamage(
   tick: number,
   enemy: SyncedEnemy,
@@ -17,8 +23,8 @@ export function applyEnemyDamage(
   damage: number,
   random: () => number,
   playerId?: string,
-) {
-  if (damage && playerId !== undefined) memory.damagers.add(playerId);
+): EnemyDefeat | undefined {
+  if (damage && playerId !== undefined) memory.damagers.set(playerId, tick);
   enemy.health -= damage;
   if (enemy.health > 0) return;
   const { returnTicks, loot, bone } = ENEMIES[enemy.kind];
@@ -27,7 +33,10 @@ export function applyEnemyDamage(
   enemy.target = "";
   memory.returnTick = tick + returnTicks;
   // It starts over, as it can't be damaged until it returns.
-  const won = rollLoot(loot, memory.damagers, random, bone, enemy.elite);
-  memory.damagers.clear();
-  return won;
+  const damagers = memory.damagers;
+  memory.damagers = new Map();
+  return {
+    damagers,
+    loot: rollLoot(loot, damagers.keys(), random, bone, enemy.elite),
+  };
 }

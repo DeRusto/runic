@@ -7,11 +7,14 @@ import {
   type CombatSpell,
   tilesApart,
   WALK_TICKS_PER_TILE,
-  type LootWon,
   type Tile,
   type TileKind,
 } from "@runic/shared";
-import { applyEnemyDamage, type EnemyHealthMemory } from "./enemyHealth.ts";
+import {
+  applyEnemyDamage,
+  type EnemyDefeat,
+  type EnemyHealthMemory,
+} from "./enemyHealth.ts";
 import { EnemyEffects } from "./enemyEffects.ts";
 import { Enemy, type EnemyWorld, type SyncedEnemy } from "./enemyState.ts";
 import { findPath, legalSteps, nextTo, pathToFirst } from "./pathfinding.ts";
@@ -50,7 +53,7 @@ export class Enemies {
           returnTick: 0,
           effects: new EnemyEffects(),
           leashOrigin: { x, y },
-          damagers: new Set(),
+          damagers: new Map(),
         });
         synced.set(
           id,
@@ -68,7 +71,7 @@ export class Enemies {
 
   /**
    * A player's attack dealt `damage`, 0 for a miss. It renews the chase unless the enemy is
-   * docile (#238). Returns each damager's loot
+   * docile (#238). Returns defeat credit and loot
    * if this killed it, and undefined if it lives.
    */
   takeHit(
@@ -78,7 +81,7 @@ export class Enemies {
     damage: number,
     attacker: Tile,
     spell?: CombatSpell,
-  ): LootWon[] | undefined {
+  ): EnemyDefeat | undefined {
     const enemy = this.synced.get(enemyId)!;
     const memory = this.memories.get(enemyId)!;
     if (!ENEMIES[enemy.kind].docile) {
@@ -86,7 +89,7 @@ export class Enemies {
       enemy.target = playerId;
       memory.leashOrigin = { x: attacker.x, y: attacker.y };
     }
-    const lootWon = applyEnemyDamage(
+    const defeat = applyEnemyDamage(
       tick,
       enemy,
       memory,
@@ -104,7 +107,7 @@ export class Enemies {
         playerId,
         damage,
       );
-    return lootWon;
+    return defeat;
   }
 
   /** Burn hits use the damage and loot rules without renewing the chase. */
@@ -114,7 +117,7 @@ export class Enemies {
       const burn = memory.effects.advanceBurn(enemy, tick);
       if (!burn) continue;
       const damage = Math.min(enemy.health, burn.damage);
-      const loot = applyEnemyDamage(
+      const defeat = applyEnemyDamage(
         tick,
         enemy,
         memory,
@@ -122,7 +125,7 @@ export class Enemies {
         this.random,
         hasPlayer(burn.player) ? burn.player : undefined,
       );
-      yield { id, enemy, player: burn.player, damage, loot };
+      yield { id, enemy, player: burn.player, damage, defeat };
     }
   }
 

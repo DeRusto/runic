@@ -23,6 +23,7 @@ import {
   BURY_INTENT,
   PRAY_INTENT,
   OFFER_INTENT,
+  QUEST_OFFER_INTENT,
   EAT_INTENT,
   LIGHT_INTENT,
   MIX_INTENT,
@@ -126,6 +127,8 @@ export class WorldRoom extends Room {
       this.sim.queuePray(client.sessionId, at),
     [OFFER_INTENT]: (client: Client, at: Tile) =>
       this.sim.queueOfferBones(client.sessionId, at),
+    [QUEST_OFFER_INTENT]: (client: Client, at: Tile) =>
+      this.sim.queueOfferQuestBone(client.sessionId, at),
     [BURY_INTENT]: (client: Client, slot: number) =>
       this.sim.queueBury(client.sessionId, slot),
     [EAT_INTENT]: (client: Client, slot: number) =>

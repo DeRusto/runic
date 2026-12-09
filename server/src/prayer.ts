@@ -1,6 +1,7 @@
 import {
   BURY_TICKS,
   burialXp,
+  cairnsOfferingRefusal,
   EMPTY_SLOT,
   isShrine,
   maxPrayerPoints,
@@ -12,6 +13,7 @@ import {
   regeneratePrayerPoints,
 } from "@runic/shared";
 import { tilesNextTo } from "./pathfinding.ts";
+import type { Quests } from "./quests.ts";
 import { drainPrayers } from "./prayers.ts";
 import type {
   OfferingAction,
@@ -56,12 +58,19 @@ export function shrineIntent(
   id: string,
   kind: ShrineAction["kind"],
   at: Tile,
+  quest?: true,
 ): ShrineAction | undefined {
   if (!Number.isInteger(at?.x) || !Number.isInteger(at?.y)) return;
-  if (!isShrine(world.tiles[at.y]?.[at.x]?.station)) return;
-  const refusal = kind === "offering" && offeringRefusal(world.player(id));
+  const station = world.tiles[at.y]?.[at.x]?.station;
+  if (!isShrine(station) || (quest && station !== "cairnsShrine")) return;
+  const shrine = { x: at.x, y: at.y };
+  if (kind === "praying") return { kind, shrine };
+  const player = world.player(id);
+  const refusal = quest
+    ? cairnsOfferingRefusal(player)
+    : offeringRefusal(player);
   if (refusal) return void world.tell(id, refusal);
-  return { kind, shrine: { x: at.x, y: at.y } };
+  return { kind, shrine, quest };
 }
 
 /** Whether the player has finished walking to the shrine their action names. */
@@ -76,10 +85,19 @@ function atShrine(world: World, id: string, shrine: Tile) {
 }
 
 /** Takes one bone every `OFFER_TICKS` after arrival, in bag order, until none are left. */
-function offerNextBone(world: World, id: string, action: OfferingAction) {
+function offerNextBone(
+  world: World,
+  quests: Quests,
+  id: string,
+  action: OfferingAction,
+) {
   const { tick } = world.state;
   action.nextOfferTick ??= tick + OFFER_TICKS;
   if (tick < action.nextOfferTick) return;
+  if (action.quest) {
+    world.clearAction(id);
+    return quests.offerAtCairns(id);
+  }
   const player = world.player(id);
   const offering = nextOffering(player.inventory, player.inventoryCounts);
   if (offering) {
@@ -97,7 +115,7 @@ function takeOne(player: ReturnType<World["player"]>, slot: number) {
 }
 
 /** Drains active prayers, then refills a praying player, steps a living player's offering, or recovers points with no prayer on and completes a burial whose bone is still there. */
-export function advancePrayer(world: World, id: string) {
+export function advancePrayer(world: World, quests: Quests, id: string) {
   const player = world.player(id);
   const { tick } = world.state;
   const praying = drainPrayers(world, id);
@@ -122,7 +140,7 @@ export function advancePrayer(world: World, id: string) {
       tick,
     );
   if (shrineAction && action.kind === "offering")
-    return offerNextBone(world, id, action);
+    return offerNextBone(world, quests, id, action);
   if (player.dead) return;
   if (action?.kind !== "burying" || tick < action.doneTick) return;
 

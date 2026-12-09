@@ -25,10 +25,11 @@ type ApproachObstacle = CrossObstacle & { from: Tile };
 export type Crossing = { obstacle: ObstacleKind; from: Tile; landing: Tile };
 
 /** Praying or offering bones at the shrine on `shrine`, which the player walks next to first. */
-export type ShrineAction = { kind: "praying" | "offering"; shrine: Tile };
+export type ShrineAction =
+  | { kind: "praying"; shrine: Tile }
+  | { kind: "offering"; shrine: Tile; quest?: true };
 /** An offering under way: the next bone goes on `nextOfferTick`, set on arrival. */
-export type OfferingAction = ShrineAction & {
-  kind: "offering";
+export type OfferingAction = Extract<ShrineAction, { kind: "offering" }> & {
   nextOfferTick?: number;
 };
 

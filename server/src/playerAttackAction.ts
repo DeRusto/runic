@@ -18,13 +18,13 @@ import {
   rangedHit,
   rangedWeaponOf,
   SWING_INTERVAL_TICKS,
-  type LootWon,
   type Style,
   type Tile,
 } from "@runic/shared";
 import { attackBoostsOf } from "./boosts.ts";
 import { spendRunes } from "./casting.ts";
 import type { Enemies } from "./enemies.ts";
+import type { EnemyDefeat } from "./enemyHealth.ts";
 import { finishEnemyDeath } from "./enemyDeath.ts";
 import type { SyncedEnemy } from "./enemyState.ts";
 import { advanceBurns } from "./fireBurn.ts";
@@ -163,8 +163,8 @@ export class PlayerAttackAction {
 
   /** After the moves, so the first swing or shot lands on the tick the player arrives. */
   advance() {
-    advanceBurns(this.world, this.enemies, (id, enemy, loot) =>
-      this.finishEnemyDeath(id, enemy, loot),
+    advanceBurns(this.world, this.enemies, (id, enemy, defeat) =>
+      this.finishEnemyDeath(id, enemy, defeat),
     );
     for (const [id, unsynced] of this.world.unsyncedPlayers) {
       const { action } = unsynced;
@@ -274,7 +274,7 @@ export class PlayerAttackAction {
       spendRunes(this.world, id);
       this.stopForRefusal(id, player);
     }
-    const loot = this.enemies.takeHit(
+    const defeat = this.enemies.takeHit(
       this.world.state.tick,
       enemyId,
       id,
@@ -282,15 +282,15 @@ export class PlayerAttackAction {
       player,
       style === "magic" ? pickedSpellOf(player) : undefined,
     );
-    if (loot) this.finishEnemyDeath(enemyId, enemy, loot);
+    if (defeat) this.finishEnemyDeath(enemyId, enemy, defeat);
   }
 
   private finishEnemyDeath(
     enemyId: string,
     enemy: SyncedEnemy,
-    loot: LootWon[],
+    defeat: EnemyDefeat,
   ) {
-    finishEnemyDeath(this.world, this.quests, enemyId, enemy, loot);
+    finishEnemyDeath(this.world, this.quests, enemyId, enemy, defeat);
     for (const unsynced of this.world.unsyncedPlayers.values()) {
       const memory = this.memory.get(unsynced);
       if (memory?.ranDryAgainst === enemyId) memory.ranDryAgainst = undefined;

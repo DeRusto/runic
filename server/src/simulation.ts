@@ -283,6 +283,10 @@ export class Simulation {
     this.queue(id, () => shrineIntent(this.world, id, "offering", at));
   }
 
+  queueOfferQuestBone(id: string, at: Tile) {
+    this.queue(id, () => shrineIntent(this.world, id, "offering", at, true));
+  }
+
   /** Both come straight off the network; see `VillagerWindows.visitIntent`. */
   queueVisit(id: string, villager: string, then?: string) {
     this.queue(id, () => this.windows.visitIntent(villager, then));
@@ -463,7 +467,7 @@ export class Simulation {
     this.attacks.advance();
     this.walking.syncActions();
     this.fighting.advanceEnemies();
-    advancePlayerTimers(this.world, this.eating);
+    advancePlayerTimers(this.world, this.eating, this.quests);
     this.sites.advance();
     for (const enemy of this.enemies.returnDead(this.state.tick))
       this.events.push({ type: "enemyReturned", enemy });

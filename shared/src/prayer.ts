@@ -48,13 +48,16 @@ const OFFERING_XP = new Map([
   ["heavyBones", 40],
 ]);
 
+/** Prayer experience for offering one bone at any shrine (Prayer spec §4). */
+export const offeringXp = (item: string) => OFFERING_XP.get(item);
+
 /** The first bone in bag order and what offering it pays, or undefined with none left. */
 export function nextOffering(
   inventory: ArrayLike<string>,
   counts: ArrayLike<number>,
 ) {
   for (let slot = 0; slot < inventory.length; slot++) {
-    const xp = OFFERING_XP.get(inventory[slot]!);
+    const xp = offeringXp(inventory[slot]!);
     if (xp !== undefined && counts[slot]) return { slot, xp };
   }
 }

@@ -41,6 +41,8 @@ export const BURY_INTENT = "bury";
 export const PRAY_INTENT = "pray";
 /** The offer bones intent carries the clicked shrine's Tile. */
 export const OFFER_INTENT = "offerBones";
+/** The quest offering intent carries the clicked Cairns shrine's Tile. */
+export const QUEST_OFFER_INTENT = "offerQuestBone";
 
 /** The eat intent's message type; its payload is the clicked inventory slot's index. */
 export const EAT_INTENT = "eat";

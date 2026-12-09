@@ -2,7 +2,7 @@
 
 ## 1. The Skill
 
-Prayer appears between Blocking and Mastery in the skills list, with its level and experience. The combat level formula counts half its level, rounded down. Mastery receives 7% of the Prayer experience earned.
+Prayer appears between Blocking and Mastery in the skills list, with its level and experience. The combat level formula counts half its level, rounded down. Mastery receives 7% of Prayer experience earned from burying or offering bones. Quest experience earns no Mastery share.
 
 ## 2. Prayer Points
 
@@ -38,6 +38,14 @@ Two shrines stand on the region, each one tile of four stone columns under a car
 
 - **The village shrine**, on the south-east corner of the village square (21, 45). No new building stands with it.
 - **The Cairns shrine**, west of the Cairns field among its burial mounds (64, 9). Every tile beside it lies more than 8 tiles from each Cairn warden's home, past the 3 tiles it wanders plus the larger of its 4-tile notice range and 5-tile leash.
+
+### Rest for the Wardens
+
+Nessa keeps the Cairns shrine from the tile just north-west of it (63, 8). She offers "Rest for the wardens" with at least four quest points. Any quest points count, including Marta's (#368).
+
+After accepting, the player must help defeat three Cairn wardens. Each defeat counts for every player on this stage who damaged that warden after accepting the quest. The journal shows how many defeats count and keeps that progress across logins. After the third defeat, the journal directs the player to the Cairns shrine.
+
+While the offering stage is current, the Cairns shrine shows **Offer heavy bone (quest)** alongside Pray and Offer bones. The quest action spends one heavy bone from the bag, including one the player held before accepting. After two ticks beside the shrine, it pays the usual 40 Prayer experience, then awards one quest point and another 100 Prayer experience for finishing. Only the usual offering experience earns a Mastery share.
 
 ## 5. Prayers
 

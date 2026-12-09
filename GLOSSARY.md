@@ -128,6 +128,9 @@ _Avoid_: Fisherman, angler
 Marta, the villager who runs the general store, and owns the stalls outside it. She offers the quest "Marta's missing delivery" from the first conversation.
 _Avoid_: Shopkeeper, merchant, vendor
 
+**Shrine keeper**:
+Nessa, the villager beside the Cairns shrine. She offers "Rest for the wardens" with at least four quest points (#368).
+
 **Banker**:
 Aldous, the villager who runs the bank. While Marta's delivery waits on him, he hands the player her **parcel**.
 _Avoid_: Teller, clerk
@@ -230,11 +233,11 @@ _Avoid_: Frame, turn, cycle
 ### Quests
 
 **Quest**:
-Work a villager asks of a player, done one stage at a time. Odo's quests open his forge and teach essence identification. Hollis's offering opens the rune altar. Tamsin's supper asks for raw perch followed by cooked perch, and Bram's trail asks for birch logs followed by torches. Marta's delivery sends the player to Aldous for her parcel and back. Each quest has a row in the shared quests table, and the server tracks each player's progress. A villager's quests run as one chain in table order.
+Work a villager asks of a player, done one stage at a time. Odo's quests open his forge and teach essence identification. Hollis's offering opens the rune altar. Tamsin's supper asks for raw perch followed by cooked perch, and Bram's trail asks for birch logs followed by torches. Marta's delivery sends the player to Aldous for her parcel and back. Nessa's quest asks the player to help defeat three Cairn wardens after accepting, then offer one heavy bone at the Cairns shrine. Each quest has a row in the shared quests table, and the server tracks each player's progress. A villager's quests run as one chain in table order.
 _Avoid_: Mission, task (that's the Action), errand
 
 **Stage**:
-One step of a quest: what the journal says while it is current, and what finishes it — a turn-in, a choice in the villager's conversation, or another villager handing an item over, as Aldous hands over Marta's parcel. The server checks it; clients send choices as today.
+One step of a quest. The journal describes the work for the current stage. A stage can advance through dialogue, a turn-in, an item handoff, an enemy defeat, or a shrine offering. The server checks progress.
 _Avoid_: Step, phase, objective
 
 **Parcel**:
@@ -246,7 +249,7 @@ The items a stage's completion asks the player to hand over from their inventory
 _Avoid_: Delivery, hand-in
 
 **Quest points**:
-What finishing a quest awards, kept per player and shown in the journal. Marta's delivery needs none and pays one. Tamsin offers "Supper on the shore" at a total of two quest points, and Bram offers "Blazing the trail" at three.
+What finishing a quest awards, kept per player and shown in the journal. Marta's delivery needs none and pays one. Tamsin offers "Supper on the shore" at a total of two quest points, Bram offers "Blazing the trail" at three, and Nessa offers "Rest for the wardens" at four.
 _Avoid_: QP, quest score
 
 **Journal**:
