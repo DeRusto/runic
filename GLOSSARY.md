@@ -238,7 +238,7 @@ One step of a quest: what the journal says while it is current, and what finishe
 _Avoid_: Step, phase, objective
 
 **Parcel**:
-Marta's missing delivery, a quest item that Aldous hands over while her quest waits on him and that Marta takes back to finish it. One fills a slot. The store won't buy it and Coin-turn won't turn it.
+Marta's missing delivery, a quest item that Aldous hands over while her quest waits on him and that Marta takes back to finish it. One fills a slot. The store won't buy it, Coin-turn won't turn it, and a drop or a death loses it, so Aldous hands over another.
 _Avoid_: Package, delivery (that's the quest)
 
 **Turn-in**:

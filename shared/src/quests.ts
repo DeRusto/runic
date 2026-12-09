@@ -283,6 +283,19 @@ export const QUESTS = {
 } as const satisfies Record<string, Quest>;
 export type QuestId = keyof typeof QUESTS;
 
+/**
+ * The villager who hands over each item a quest stage collects. A drop or a death loses such an
+ * item rather than leaving it on the ground, so a lost one fetched again can never make a spare
+ * (village spec §10).
+ */
+export const COLLECTED_FROM: ReadonlyMap<string, VillagerId> = new Map(
+  Object.values(QUESTS).flatMap(({ stages }: Quest) =>
+    stages.flatMap(({ collect }) =>
+      collect ? [[collect.item, collect.villager] as const] : [],
+    ),
+  ),
+);
+
 /** A quest's stage string once it is finished. */
 export const QUEST_DONE = "done";
 
@@ -341,8 +354,8 @@ export const questDoneOf = (
 /** The node `villager`'s conversation opens with for a player at `progresses`: the node of a stage waiting on them to hand an item over, then the current quest's stage-appropriate node, or their own start when they give no quest or it isn't started (#231). While the current quest waits to be offered, the last quest before it that has progress opens with its done node (#232). */
 export function openingNodeOf(
   villager: VillagerId,
-  progresses?: ReadonlyMap<string, QuestProgress>,
-  player: HasHoldings = { inventory: [], inventoryCounts: [] },
+  progresses: ReadonlyMap<string, QuestProgress> | undefined,
+  player: HasHoldings,
 ): string {
   const collect = collectStageOf(villager, progresses, player);
   if (collect) return collect.stage.collect!.node;

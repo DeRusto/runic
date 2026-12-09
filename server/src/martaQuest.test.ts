@@ -55,7 +55,7 @@ function onTheStreet(...items: [string, number][]) {
   for (const [slot, [item]] of items.entries()) save.inventory[slot] = item;
   return loadOnTheStreet({
     ...save,
-    inventoryCounts: items.map(([, count]) => count),
+    inventoryCounts: save.inventory.map((_, slot) => items[slot]?.[1] ?? 0),
   });
 }
 
@@ -223,4 +223,26 @@ test("a lost parcel can be fetched again, but one in the bank or inventory stops
   expect([...player.inventory][0]).toBe("parcel");
   expect([...player.questStages]).toEqual(["return"]);
   expect(visit("aldous")).toContainEqual(talk("aldous", "greet"));
+});
+
+test("a dropped parcel is lost rather than left on the ground, so fetching another can't make a spare", () => {
+  const street = onTheStreet();
+  const { sim, player, visit } = street;
+  acceptDelivery(street);
+  collectParcel(street);
+
+  sim.queueDrop("a", 0, 1);
+  sim.tick();
+  expect(sim.events.splice(0)).toContainEqual({
+    ...told("The [Parcel] is lost. Aldous may have it back."),
+    items: ["parcel"],
+  });
+  expect([...player.inventory]).not.toContain("parcel");
+  expect([...sim.state.groundItems.values()]).toEqual([]);
+
+  collectParcel(street);
+  expect(visit("aldous")).toContainEqual(talk("aldous", "greet"));
+  expect([...player.inventory].filter((item) => item === "parcel")).toEqual([
+    "parcel",
+  ]);
 });
