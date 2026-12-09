@@ -2,12 +2,15 @@ import {
   CROSS_INTENT,
   NO_SPELL_LINE,
   OUT_OF_ARROWS_LINE,
+  parseRegion,
+  QUEST_OFFER_INTENT,
   TARGET_INTENT,
 } from "@runic/shared";
 import { expect, test, vi } from "vitest";
 import { walkOnClick } from "./clicks.ts";
 import type { WorldConnection } from "./players.ts";
 import { renderer } from "./scene.ts";
+import { addStations } from "./stations.ts";
 
 // The real scene starts a WebGL renderer; the canvas only has to take click listeners.
 vi.mock("./scene.ts", async () => {
@@ -196,4 +199,56 @@ test("the Thornling's right-click menu names it and sends the selected attack", 
   expect(send).not.toHaveBeenCalled();
   openMenu.mock.calls[0]![1][0][1]();
   expect(send).toHaveBeenCalledWith(TARGET_INTENT, "0");
+});
+
+test("clicking the Cairns shrine opens its menu and offers the quest bone at that tile", () => {
+  vi.stubGlobal("innerWidth", 800);
+  vi.stubGlobal("innerHeight", 600);
+  const send = vi.fn();
+  const openMenu = vi.fn();
+  const player = {
+    x: 1,
+    y: 0,
+    quests: ["cairnsOffering"],
+    questStages: ["shrineOffering"],
+    inventory: ["heavyBones"],
+    inventoryCounts: [1],
+  };
+  const room = {
+    send,
+    sessionId: "me",
+    state: { players: new Map([["me", player]]) },
+    onLeave: vi.fn(),
+  } as unknown as WorldConnection;
+  const tiles = parseRegion("R.+");
+  addStations(tiles, {});
+  walkOnClick(
+    room,
+    tiles,
+    none,
+    none,
+    () => "cairnsShrine",
+    none,
+    vi.fn(),
+    none,
+    none,
+    none,
+    none,
+    none,
+    none,
+    vi.fn(),
+    none,
+    openMenu,
+  );
+  renderer.domElement.dispatchEvent(
+    Object.assign(new Event("click"), { clientX: 400, clientY: 300 }),
+  );
+  const choices = openMenu.mock.calls[0]?.[1];
+  expect(choices?.map(([label]: [string, () => void]) => label)).toEqual([
+    "Pray",
+    "Offer bones",
+    "Offer heavy bone (quest)",
+  ]);
+  choices[2][1]();
+  expect(send).toHaveBeenCalledWith(QUEST_OFFER_INTENT, { x: 2, y: 0 });
 });

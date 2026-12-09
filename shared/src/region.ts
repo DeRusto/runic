@@ -118,6 +118,7 @@ export const TILE_KINDS = {
   M: { ground: "grass", villager: "marta", blocks: true },
   $: { ground: "grass", villager: "aldous", blocks: true },
   f: { ground: "thicket", villager: "bram", blocks: true },
+  _: { ground: "moss", villager: "shrineKeeper", blocks: true },
   Y: { ground: "grass", villager: "tamsin", blocks: true },
   U: { ground: "grass", mark: "drunk", blocks: true },
   J: { ground: "grass", mark: "pedlar", blocks: true },

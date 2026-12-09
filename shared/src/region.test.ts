@@ -84,6 +84,7 @@ const IS = {
   charwood: (tile) => tile.tree === "charwood",
   forester: (tile) => tile.villager === "bram",
   fisher: (tile) => tile.villager === "tamsin",
+  shrineKeeper: (tile) => tile.villager === "shrineKeeper",
   runekeeper: (tile) => tile.villager === "hollis",
   water: (tile) => tile.ground === "water",
   path: (tile) => tile.ground === "path",
@@ -208,7 +209,7 @@ describe("the region", () => {
     ["blacksmith", 1],
     ["forester", 1],
     ["fisher", 1],
-    ["villager", 6],
+    ["villager", 7],
     ["mark", 2],
   ] as const)("has the right number of %s", (kind, count) => {
     expect(tilesOf(kind)).toHaveLength(count);
@@ -820,6 +821,7 @@ test("one shrine stands by the village square and one at the Cairns' edge, both 
 
 test("the Cairns shrine and every tile beside it lie beyond each Cairn warden's wander, notice range and leash", () => {
   const [[x, y]] = tilesOf("cairnsShrine") as [[number, number]];
+  expect(tilesOf("shrineKeeper")).toEqual([[x, y - 1]]);
   const { wanderTiles, noticeTiles, leashTiles } = ENEMIES.cairnWarden;
   const reach = wanderTiles + Math.max(noticeTiles!, leashTiles);
   const homes = tilesOf("cairnWarden");

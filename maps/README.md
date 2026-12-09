@@ -34,7 +34,7 @@ An object's class is one of these:
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `respawn`   | Nothing. There's exactly one                                                                                                                                     |
 | `enemyHome` | An `enemy` string property: `spider`, `thornling`, `fenwing`, `gorger`, `cairnWarden`, `skeleton`, `skeletonMage`, `imp`, `tarnOx`, `bristleback`, `cinderhorn`  |
-| `npc`       | Its name: a villager id, `odo`, `marta`, `aldous`, `bram`, `tamsin`, `hollis`                                                                                    |
+| `npc`       | Its name: a villager id, `odo`, `marta`, `aldous`, `bram`, `tamsin`, `hollis`, `shrineKeeper`                                                                    |
 | `mark`      | Its name: a mark id, `drunk`, `pedlar`                                                                                                                           |
 | `sitePool`  | A rectangle with `site` (`vein`, `bush`, `fishingSpot`), `kind` and `active` (an int)                                                                            |
 | `siteSpot`  | A point inside a `sitePool`, on a tile that doesn't block, or on water for a fishing spot. Where pools overlap, its name is the `kind` of the pool it belongs to |

@@ -1,4 +1,5 @@
 import { VILLAGERS, type VillagerId } from "./dialogue.ts";
+import type { EnemyKind } from "./enemies.ts";
 import { itemName, type HasInventory, type ItemId } from "./items.ts";
 import { countOf } from "./making.ts";
 import type { VeinKind } from "./region.ts";
@@ -24,17 +25,21 @@ const turnInCount = (turnIn: QuestTurnIn, player: HasInventory) =>
 /** A quest item mining gives while its stage is current: each successful mine on a vein of `vein` has `chance` to give `item`, while the player holds fewer than the stage asks for. */
 export type QuestVeinFind = { vein: VeinKind; item: ItemId; chance: number };
 
-/** One step of a quest: the node its villager's conversation opens with, what the journal shows while it is current, and the turn-in that finishes it. */
+/** One step of a quest, with its dialogue, journal entry and any objective. */
 export type QuestStage = {
   id: string;
   /** The villager node whose choices this stage's conversation opens with. */
   node: string;
   /** What the journal shows while the player is on this stage. */
   journal: string;
-  /** What the player hands over to finish the stage, one item or several, all at once; a stage without one finishes when its choice is picked. */
+  /** One or more items the player hands over together to finish this stage. */
   turnIn?: QuestTurnIn | readonly QuestTurnIn[];
   /** The quest items mining gives while this stage is current. */
   veinFinds?: readonly QuestVeinFind[];
+  /** The enemy whose defeat advances this stage for players who damaged it. */
+  defeat?: EnemyKind;
+  /** A bone the player offers at the Cairns shrine to finish this stage. */
+  shrineOffering?: "heavyBones";
   /** Another villager who hands the player `item` from their own `node` while this stage is current; a stage without a turn-in then moves on, and one that turns the item in has it handed over again if lost (village spec §10). */
   collect?: QuestCollect;
 };
@@ -93,6 +98,8 @@ const MARTAS_PARCEL: QuestCollect = {
   node: "parcel",
   item: "parcel",
 };
+
+const CAIRN_WARDEN_DEFEATS = 3;
 
 /** Every quest, by id. Add one by adding a row (#231). */
 export const QUESTS = {
@@ -280,6 +287,36 @@ export const QUESTS = {
     ],
     doneNode: "trailDone",
   },
+  // Nessa keeps the Cairns shrine (Prayer spec §4).
+  cairnsOffering: {
+    id: "cairnsOffering",
+    title: "Rest for the wardens",
+    villager: "shrineKeeper",
+    points: 1,
+    rewards: [{ xpField: "prayerXp", xp: 100 }],
+    needs: {
+      points: 4,
+      line: "You need 4 quest points to help the shrine keeper.",
+    },
+    stages: [
+      ...Array.from(
+        { length: CAIRN_WARDEN_DEFEATS },
+        (_, defeated): QuestStage => ({
+          id: `wardens${defeated}`,
+          node: "wardens",
+          journal: `Help defeat three Cairn wardens (${defeated}/${CAIRN_WARDEN_DEFEATS}).`,
+          defeat: "cairnWarden",
+        }),
+      ),
+      {
+        id: "shrineOffering",
+        node: "shrineOffering",
+        journal: "Offer one heavy bone at the Cairns shrine.",
+        shrineOffering: "heavyBones",
+      },
+    ],
+    doneNode: "cairnsDone",
+  },
 } as const satisfies Record<string, Quest>;
 export type QuestId = keyof typeof QUESTS;
 
@@ -343,6 +380,25 @@ export function questStageOf(
   return at < 0
     ? undefined
     : ([...(player.questStages ?? [])][at] as string | undefined);
+}
+
+/** The Cairns quest stage that asks for an offering, if it is current. */
+export function cairnsOfferingOf(player: Parameters<typeof questStageOf>[0]) {
+  const stage = stageOf(
+    QUESTS.cairnsOffering,
+    questStageOf(player, "cairnsOffering"),
+  );
+  return stage?.shrineOffering ? stage : undefined;
+}
+
+/** Why the current Cairns quest offering cannot go ahead. */
+export function cairnsOfferingRefusal(
+  player: HasInventory & Parameters<typeof questStageOf>[0],
+) {
+  const bone = cairnsOfferingOf(player)?.shrineOffering;
+  if (!bone) return "You have no quest offering to make here.";
+  if (!countOf(bone, player))
+    return "You need one heavy bone for the quest offering.";
 }
 
 /** Whether this player has finished `quest`. */

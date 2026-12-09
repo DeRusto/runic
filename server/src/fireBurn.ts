@@ -1,4 +1,5 @@
-import { xpForDamage, type LootWon } from "@runic/shared";
+import { xpForDamage } from "@runic/shared";
+import type { EnemyDefeat } from "./enemyHealth.ts";
 import type { Enemies } from "./enemies.ts";
 import type { SyncedEnemy } from "./enemyState.ts";
 import type { World } from "./worldContext.ts";
@@ -7,7 +8,11 @@ import type { World } from "./worldContext.ts";
 export function advanceBurns(
   world: World,
   enemies: Enemies,
-  finishEnemyDeath: (id: string, enemy: SyncedEnemy, loot: LootWon[]) => void,
+  finishEnemyDeath: (
+    id: string,
+    enemy: SyncedEnemy,
+    defeat: EnemyDefeat,
+  ) => void,
 ) {
   const { tick, players } = world.state;
   for (const hit of enemies.advanceBurns(tick, (id) => players.has(id))) {
@@ -24,6 +29,6 @@ export function advanceBurns(
       player: hit.player,
       damage: hit.damage,
     });
-    if (hit.loot) finishEnemyDeath(hit.id, hit.enemy, hit.loot);
+    if (hit.defeat) finishEnemyDeath(hit.id, hit.enemy, hit.defeat);
   }
 }

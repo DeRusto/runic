@@ -936,6 +936,7 @@ const VILLAGER_MODELS: Record<
   bram: "Rogue_Hooded",
   tamsin: { file: "Tamsin", idle: "Idle_02" },
   // A robed hermit, in the KayKit Mage's robes.
+  shrineKeeper: "Mage",
   hollis: "Mage",
 };
 

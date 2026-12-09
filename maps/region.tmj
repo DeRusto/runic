@@ -2419,6 +2419,19 @@
                 }, 
                 {
                  "height":0,
+                 "id":219,
+                 "name":"shrineKeeper",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"npc",
+                 "visible":true,
+                 "width":0,
+                 "x":1024,
+                 "y":128
+                },
+                {
+                 "height":0,
                  "id":153,
                  "name":"",
                  "opacity":1,
@@ -3540,7 +3553,7 @@
          "y":0
         }],
  "nextlayerid":4,
- "nextobjectid":219,
+ "nextobjectid":220,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.2",

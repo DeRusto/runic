@@ -1,4 +1,4 @@
-import { ENEMIES, rollLoot } from "@runic/shared";
+import { ENEMIES, rollLoot, type LootWon } from "@runic/shared";
 import type { EnemyEffects } from "./enemyEffects.ts";
 import type { SyncedEnemy } from "./enemyState.ts";
 
@@ -9,7 +9,10 @@ export type EnemyHealthMemory = {
   damagers: Set<string>;
 };
 
-/** Applies damage and rolls loot if the enemy dies. */
+/** Everyone who damaged the defeated enemy, and the loot they rolled. */
+export type EnemyDefeat = { damagers: ReadonlySet<string>; loot: LootWon[] };
+
+/** Applies damage and returns defeat credit and loot if the enemy dies. */
 export function applyEnemyDamage(
   tick: number,
   enemy: SyncedEnemy,
@@ -17,7 +20,7 @@ export function applyEnemyDamage(
   damage: number,
   random: () => number,
   playerId?: string,
-) {
+): EnemyDefeat | undefined {
   if (damage && playerId !== undefined) memory.damagers.add(playerId);
   enemy.health -= damage;
   if (enemy.health > 0) return;
@@ -27,7 +30,10 @@ export function applyEnemyDamage(
   enemy.target = "";
   memory.returnTick = tick + returnTicks;
   // It starts over, as it can't be damaged until it returns.
-  const won = rollLoot(loot, memory.damagers, random, bone, enemy.elite);
-  memory.damagers.clear();
-  return won;
+  const damagers = memory.damagers;
+  memory.damagers = new Set();
+  return {
+    damagers,
+    loot: rollLoot(loot, damagers, random, bone, enemy.elite),
+  };
 }

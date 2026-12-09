@@ -1,7 +1,11 @@
 import {
+  cairnsOfferingOf,
+  cairnsOfferingRefusal,
   OFFER_INTENT,
   offeringRefusal,
   PRAY_INTENT,
+  QUEST_OFFER_INTENT,
+  type StationKind,
   type Tile,
 } from "@runic/shared";
 import { printChatLine } from "./bottomBar.ts";
@@ -11,9 +15,10 @@ import type { WorldConnection } from "./players.ts";
 export function shrineMenuChoices(
   room: WorldConnection,
   shrine: Tile,
+  station: StationKind,
 ): [string, () => void][] {
   const at = { x: shrine.x, y: shrine.y };
-  return [
+  const choices: [string, () => void][] = [
     ["Pray", () => room.send(PRAY_INTENT, at)],
     [
       "Offer bones",
@@ -26,4 +31,15 @@ export function shrineMenuChoices(
       },
     ],
   ];
+  const me = room.state.players.get(room.sessionId);
+  if (station === "cairnsShrine" && me && cairnsOfferingOf(me))
+    choices.push([
+      "Offer heavy bone (quest)",
+      () => {
+        const refusal = cairnsOfferingRefusal(me);
+        if (refusal) printChatLine(refusal);
+        else room.send(QUEST_OFFER_INTENT, at);
+      },
+    ]);
+  return choices;
 }

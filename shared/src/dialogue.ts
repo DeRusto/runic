@@ -495,6 +495,43 @@ export const VILLAGERS = {
       bye: { lines: [you("Bye."), villager("Tight lines.")] },
     },
   },
+  shrineKeeper: {
+    name: "Nessa",
+    role: "shrine keeper",
+    start: "greet",
+    nodes: {
+      greet: {
+        lines: [
+          villager("I'm Nessa. I tend this shrine and the graves beyond it."),
+        ],
+        choices: [{ text: "Can I help?", to: "wardensOffer" }],
+      },
+      wardensOffer: {
+        lines: [
+          villager(
+            "Bring four quest points and I'll trust you with this rite.",
+          ),
+          villager(
+            "Help defeat three Cairn wardens, then offer one heavy bone at this shrine.",
+          ),
+        ],
+        choices: [{ text: "I'll help.", to: "wardens", action: "quest" }],
+      },
+      wardens: {
+        lines: [
+          villager("The wardens roam east of here. Help put three to rest."),
+        ],
+      },
+      shrineOffering: {
+        lines: [
+          villager("Offer one heavy bone here. One you already have will do."),
+        ],
+      },
+      cairnsDone: {
+        lines: [villager("You've given the dead a little peace. Thank you.")],
+      },
+    },
+  },
   // Runestone Hollow's runekeeper (spec §3): an old hermit who tends the stones, quiet and
   // cryptic, whose quest opens the altar. The name is the owner's pick, after the Hollow.
   hollis: {

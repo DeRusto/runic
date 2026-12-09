@@ -122,7 +122,7 @@ describe("a Skeleton", () => {
     const { enemies, synced } = region(["K"], 0.1, MISS);
     enemies.takeHit(1, "0", "a", 100, at(1));
     enemies.takeHit(2, "0", "b", 100, at(1));
-    expect(enemies.takeHit(3, "0", "a", 2200, at(1))).toEqual([
+    expect(enemies.takeHit(3, "0", "a", 2200, at(1))?.loot).toEqual([
       { player: "a", item: "emberbone", count: 1 },
     ]);
     expect(synced.get("0")).toMatchObject({ state: "dead", target: "" });
@@ -165,7 +165,7 @@ describe("a docile creature (#238)", () => {
     const { enemies, synced } = region(["X.."]);
     enemies.takeHit(1, "0", "a", 100, at(1));
     expect(synced.get("0")).toMatchObject({ state: "idle", target: "" });
-    expect(enemies.takeHit(2, "0", "b", 100, at(1))).toEqual([
+    expect(enemies.takeHit(2, "0", "b", 100, at(1))?.loot).toEqual([
       { player: "a", item: "tarnHide", count: 1 },
       { player: "a", item: "rawTarnOx", count: 1 },
       { player: "b", item: "tarnHide", count: 1 },
@@ -186,7 +186,7 @@ test("a player who leaves wins no loot (spec D8)", () => {
   const { enemies } = region(["X"]);
   enemies.takeHit(1, "0", "a", 100, at(1));
   enemies.forget("a");
-  expect(enemies.takeHit(2, "0", "b", 100, at(1))).toEqual([
+  expect(enemies.takeHit(2, "0", "b", 100, at(1))?.loot).toEqual([
     { player: "b", item: "tarnHide", count: 1 },
     { player: "b", item: "rawTarnOx", count: 1 },
   ]);

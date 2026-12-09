@@ -15,6 +15,7 @@ import {
   strongboxRefusal,
   stationRefusal,
   isShrine,
+  type Tile,
   TAKE_INTENT,
   attackRefusal,
   TARGET_INTENT,
@@ -92,10 +93,15 @@ export function walkOnClick(
   };
 
   /** A shrine's Pray and Offer bones, each marking the shrine as it is chosen (Prayer spec §4). */
-  const openShrineMenu = (event: MouseEvent, at: { x: number; y: number }) =>
+  const openShrineMenu = (
+    event: MouseEvent,
+    shrine: "villageShrine" | "cairnsShrine",
+    near: Tile,
+  ) => {
+    const at = stationTile(shrine, near);
     openMenu(
       event,
-      shrineMenuChoices(room, at).map(([label, choose]) => [
+      shrineMenuChoices(room, at, shrine).map(([label, choose]) => [
         label,
         () => {
           showMarker(at.x, at.y);
@@ -103,6 +109,7 @@ export function walkOnClick(
         },
       ]),
     );
+  };
 
   /**
    * One Thieving attempt on a target at (x, y): `refusal` says why the rules refuse it, which the
@@ -219,7 +226,7 @@ export function walkOnClick(
     const shrine = stationUnder(raycaster);
     const me = room.state.players.get(room.sessionId);
     if (shrine && me && isShrine(shrine))
-      return openShrineMenu(event, stationTile(shrine, me));
+      return openShrineMenu(event, shrine, me);
     const stall = stallUnder(raycaster);
     if (stall)
       return openMenu(event, [
@@ -276,7 +283,7 @@ export function walkOnClick(
     }
     const station = stationUnder(raycaster);
     if (station && me && isShrine(station))
-      return openShrineMenu(event, stationTile(station, me));
+      return openShrineMenu(event, station, me);
     if (station && me) {
       const refusal = stationRefusal(station, me);
       if (refusal) {
