@@ -88,10 +88,9 @@ test("fragments come only while the quest asks for them, one per click, and the 
   game.gather();
   expect(game.fragments()).toBe(5);
 
-  expect(REGION[MOUND.y]![MOUND.x]).toMatchObject({
-    prop: "burialMound",
-    blocks: true,
-  });
+  game.sim.queueWalk("a", MOUND);
+  game.tick(WALK_TICKS);
+  expect(game.player).not.toMatchObject(MOUND);
 });
 
 test("a click that is not on a mound gathers nothing", () => {
@@ -143,4 +142,26 @@ test("progress, fragments and the reward survive a reload", () => {
   expect(finished.stage()).toBe(QUEST_DONE);
   expect(finished.player.questPoints).toBe(6);
   expect(finished.player.skills.prayerXp).toBe(100);
+});
+
+test("fragments arrive at least eight ticks apart, and a player who never reaches the mound gets none", () => {
+  const game = loadAtTheCairns();
+  game.talkTo(0, 0);
+  game.sim.queueGatherMound("a", MOUND);
+  const arrivals: number[] = [];
+  for (let tick = 1; tick <= 60; tick++) {
+    if (tick === 30) game.sim.queueGatherMound("a", MOUND);
+    const before = game.fragments();
+    game.tick();
+    if (game.fragments() > before) arrivals.push(game.sim.state.tick);
+  }
+  expect(arrivals).toHaveLength(2);
+  expect(arrivals[1]! - arrivals[0]!).toBeGreaterThanOrEqual(8);
+
+  const far = loadAtTheCairns();
+  far.talkTo(0, 0);
+  far.sim.queueGatherMound("a", MOUND);
+  far.sim.queueWalk("a", { x: 9, y: 1 });
+  far.tick(WALK_TICKS);
+  expect(far.fragments()).toBe(0);
 });

@@ -21,6 +21,7 @@ import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { BUILDING_LOOKS, HOUSE_MODELS, houseParts } from "./houseParts.ts";
 import { flameLook } from "./flame.ts";
+import { showMoundRestored } from "./moundLook.ts";
 import { instancesModel } from "./instancesModel.ts";
 import { STATION_LOOKS, type StationPart } from "./stationLooks.ts";
 
@@ -121,9 +122,6 @@ function rippleGeometry() {
     .rotateX(-Math.PI / 2)
     .translate(0, 0.01, 0);
 }
-/** How far the damaged mound leans, in radians, and how much of its height is left. */
-const DAMAGED_MOUND_LEAN = 0.3;
-const DAMAGED_MOUND_HEIGHT = 0.6;
 const KAYKIT_PROPS = {
   tree: { scale: 0.45, models: ["Tree_1_A", "Tree_2_A", "Tree_4_A"] },
   rock: { scale: 0.65, models: ["Rock_1_E", "Rock_2_C"] },
@@ -640,8 +638,7 @@ export async function addRegionMeshes(scene: THREE.Scene, tiles: TileKind[][]) {
   const setMoundRestored = (restored: boolean) => {
     const damaged = moundModels.get(siteId(DAMAGED_MOUND));
     if (!damaged) return;
-    damaged.rotation.z = restored ? 0 : DAMAGED_MOUND_LEAN;
-    damaged.scale.y = restored ? 1 : DAMAGED_MOUND_HEIGHT;
+    showMoundRestored(damaged, restored);
   };
   setMoundRestored(false);
   // One model per station, at the middle of the tiles it covers.
