@@ -169,6 +169,7 @@ describe("Coin-turn", () => {
     "emberiteEssence",
     "hollowEssence",
     "boneSigil",
+    "parcel",
   ])("refuses the quest item %s", (item) => {
     expect(coinTurnRefusal(caster(20, [...RUNES, [item, 1]]), 2)).toBe(
       "Coin-turn can't turn a quest item.",

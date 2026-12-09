@@ -102,13 +102,14 @@ export function utilitySpellRefusal(
 /** What Coin-turn says while it waits for an item, and to a click on an empty slot (Magic spec §9). */
 export const COIN_TURN_CHOOSE_LINE = "Choose an item to turn into coins.";
 
-/** Quest items, which Coin-turn never turns: Odo's proof essences, the Hollow essence and the bone sigil (Magic spec §9). */
+/** Quest items, which Coin-turn never turns: Odo's proof essences, the Hollow essence, the bone sigil (Magic spec §9) and Marta's parcel. */
 export const QUEST_ITEMS: ReadonlySet<string> = new Set<ItemId>([
   "copperEssence",
   "ironEssence",
   "emberiteEssence",
   "hollowEssence",
   "boneSigil",
+  "parcel",
 ]);
 
 /** What Coin-turn pays for one `item`: the general store's buy price, in coins (Magic spec §9). */
@@ -126,9 +127,9 @@ export function coinTurnRefusal(player: Caster, slot: number) {
   const counts = [...player.inventoryCounts];
   const item = items[slot] ?? EMPTY_SLOT;
   if (item === EMPTY_SLOT) return COIN_TURN_CHOOSE_LINE;
+  if (QUEST_ITEMS.has(item)) return "Coin-turn can't turn a quest item.";
   const notBought = sellRefusal(item);
   if (notBought) return notBought;
-  if (QUEST_ITEMS.has(item)) return "Coin-turn can't turn a quest item.";
   if (!coinTurnPrice(item)) return "The store doesn't buy that.";
   return turnToCoins(items, counts, slot);
 }

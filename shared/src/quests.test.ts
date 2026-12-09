@@ -105,13 +105,15 @@ describe("the quest engine", () => {
   });
 });
 
+const EMPTY_HANDS = { inventory: [], inventoryCounts: [] };
+
 describe("the villager's conversation opens by the player's progress", () => {
   const at = (progresses: [string, { stage: string; turns: number }][]) =>
-    openingNodeOf("odo", new Map(progresses));
+    openingNodeOf("odo", new Map(progresses), EMPTY_HANDS);
 
   test("not started, it opens with the villager's own start", () => {
     expect(at([])).toBe("greet");
-    expect(openingNodeOf("marta")).toBe("greet");
+    expect(openingNodeOf("marta", undefined, EMPTY_HANDS)).toBe("greet");
   });
 
   test("on a stage, it opens with that stage's node", () => {

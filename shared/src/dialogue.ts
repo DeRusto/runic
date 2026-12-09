@@ -3,12 +3,16 @@ import type { Tool } from "./tools.ts";
 /** A conversation's line, said by the villager or by the player, whose words the chosen choice puts in their mouth. */
 export type DialogueLine = { speaker: "villager" | "you"; text: string };
 
+/** The actions a choice runs without a check that can refuse it, which a visit's `then` may also run. */
+export type VisitAction = "giveTools" | "openStore" | "openBank";
+
 /**
  * What the server does when a choice is picked, once it has checked the player is still beside
  * the villager. `quest` runs the villager's own quest: it starts it, or takes the turn-in the
- * player's stage or its repeats ask for (#231).
+ * player's stage or its repeats ask for (#231). `collect` takes the item another villager's
+ * quest stage has this villager hand over, as Aldous hands over Marta's parcel.
  */
-export type DialogueAction = "giveTools" | "openStore" | "openBank" | "quest";
+export type DialogueAction = VisitAction | "quest" | "collect";
 
 /** `to` is the node the conversation moves to. */
 export type DialogueChoice = {
@@ -50,6 +54,18 @@ const askForRod = {
   text: "Can I have a rod?",
   to: "rod",
   action: "giveTools",
+} satisfies DialogueChoice;
+
+const openMartasStore = {
+  text: "What have you got?",
+  to: "store",
+  action: "openStore",
+} satisfies DialogueChoice;
+
+const seeMyBank = {
+  text: "I'd like to see my bank.",
+  to: "bank",
+  action: "openBank",
 } satisfies DialogueChoice;
 
 /** Every villager, by id. Add one by adding a row (village spec §2). */
@@ -234,6 +250,7 @@ export const VILLAGERS = {
       },
     },
   },
+  // Marta's delivery (village spec §10): her store stays open from every node of it.
   marta: {
     name: "Marta",
     role: "storekeeper",
@@ -245,9 +262,51 @@ export const VILLAGERS = {
           villager("If it's not nailed down, I'll buy it off you."),
         ],
         choices: [
-          { text: "What have you got?", to: "store", action: "openStore" },
+          openMartasStore,
+          { text: "Anything I can help with?", to: "deliveryOffer" },
           { text: "Bye.", to: "bye" },
         ],
+      },
+      deliveryOffer: {
+        lines: [
+          you("Anything I can help with?"),
+          villager("A delivery of mine never turned up. A whole parcel."),
+          villager(
+            "The carter swears he left it in the village. Will you find it?",
+          ),
+        ],
+        choices: [
+          { text: "I'll find it.", to: "deliveryAccepted", action: "quest" },
+          openMartasStore,
+          { text: "Bye.", to: "bye" },
+        ],
+      },
+      deliveryAccepted: {
+        lines: [
+          you("I'll find it."),
+          villager("Bless you. Try Aldous at the bank first."),
+          villager("Folk leave all sorts with him."),
+        ],
+      },
+      parcelWait: {
+        lines: [villager("Any sign of my parcel? Try Aldous at the bank.")],
+        choices: [openMartasStore, { text: "Bye.", to: "bye" }],
+      },
+      parcelReturn: {
+        lines: [villager("Is that my parcel you've found?")],
+        choices: [
+          {
+            text: "Here's your parcel.",
+            to: "deliveryDone",
+            action: "quest",
+          },
+          openMartasStore,
+          { text: "Bye.", to: "bye" },
+        ],
+      },
+      deliveryDone: {
+        lines: [villager("My parcel, safe and sound. I owe you one.")],
+        choices: [openMartasStore, { text: "Bye.", to: "bye" }],
       },
       // No lines, so the box closes as the store window opens.
       store: { lines: [] },
@@ -264,9 +323,28 @@ export const VILLAGERS = {
           villager("Aldous, banker. Whatever you leave with me stays put."),
           villager("Spiders don't rob banks. Not yet, anyway."),
         ],
+        choices: [seeMyBank, { text: "Bye.", to: "bye" }],
+      },
+      // While Marta's delivery wants the parcel (village spec §10).
+      parcel: {
+        lines: [
+          villager("You'll be after Marta's parcel. The carter left it here."),
+          villager("I've no idea why. I'm a bank, not a post office."),
+        ],
         choices: [
-          { text: "I'd like to see my bank.", to: "bank", action: "openBank" },
+          {
+            text: "I'll take it to Marta.",
+            to: "parcelGiven",
+            action: "collect",
+          },
+          seeMyBank,
           { text: "Bye.", to: "bye" },
+        ],
+      },
+      parcelGiven: {
+        lines: [
+          you("I'll take it to Marta."),
+          villager("Here. Mind you don't drop it in the well."),
         ],
       },
       // No lines, so the box closes as the bank window opens.

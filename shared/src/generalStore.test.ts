@@ -189,6 +189,17 @@ describe("a deal", () => {
     ).toBe("You don't have room for all that.");
   });
 
+  test("is refused for Marta's own parcel on the sell tray, so the delivery can't be sold off", () => {
+    const player = inventoryOf(["parcel", 1]);
+    expect(
+      dealRefusal(
+        deal({ sell: [{ item: "parcel", count: 1 }] }),
+        player,
+        SHELF,
+      ),
+    ).toBe("Marta won't buy back her own parcel.");
+  });
+
   test("is refused for coins on the sell tray, or more than the player holds", () => {
     const player = inventoryOf([COINS, 10], ["tin", 2]);
     expect(

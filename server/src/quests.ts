@@ -1,37 +1,33 @@
 import { ArraySchema } from "@colyseus/schema";
 import {
-  addXp,
+  addItems,
+  collectStageOf,
+  heldAnywhere,
   aTool,
   countOf,
   currentQuestOf,
-  identifyEssence,
   itemTag,
   openingNodeOf,
   QUEST_DONE,
   QUESTS,
   removeItems,
-  SKILLS,
   stageOf,
+  takeRefusal,
   turnInItems,
   turnInsOf,
   VILLAGERS,
   type ItemId,
   type Quest,
   type QuestId,
+  type QuestProgress,
+  type QuestStage,
   type QuestTurnIn,
   type Tool,
   type Villager,
   type VillagerId,
-  type XpField,
 } from "@runic/shared";
+import { awardQuestXp, completeQuest } from "./questRewards.ts";
 import type { SyncedPlayer, World } from "./worldContext.ts";
-
-/** Quest experience earns no Mastery share (glossary: Mastery). */
-function awardQuestXp(player: SyncedPlayer, field: XpField, xp: number) {
-  const before = player.skills[field];
-  player.skills[field] = addXp(before, xp);
-  return player.skills[field] - before;
-}
 
 /** Villagers' quests and the tools they hand over: starting, turning in and finishing (#231, #232). Each player's progress lives on their unsynced side, and the synced arrays copy it. */
 export class Quests {
@@ -130,36 +126,57 @@ export class Quests {
     }
     const stage = stageOf(quest, progress.stage)!;
     if (!this.takeTurnIn(id, player, ...turnInsOf(stage))) return false;
+    this.finishStage(id, player, quest, progress, stage);
+    return true;
+  }
+
+  /**
+   * Hands over the item a stage of another villager's quest waits on `villager` for, and moves
+   * that stage on. False, keeping the talk on the node, when no stage waits on them or the
+   * inventory has no room (village spec §10).
+   */
+  collect(id: string, villager: VillagerId) {
+    const progresses = this.world.unsyncedPlayers.get(id)!.quests;
+    const player = this.world.state.players.get(id)!;
+    const waiting = collectStageOf(villager, progresses, player);
+    if (!waiting) return false;
+    const { quest, stage } = waiting;
+    const { item } = stage.collect!;
+    if (!heldAnywhere(item, player)) {
+      const refusal = takeRefusal(item, player);
+      if (refusal) {
+        this.world.events.push({ type: "told", player: id, line: refusal });
+        return false;
+      }
+      addItems(player.inventory, player.inventoryCounts, item, 1);
+      const owner = VILLAGERS[quest.villager].name;
+      this.world.events.push({
+        type: "told",
+        player: id,
+        line: `${VILLAGERS[villager].name} hands you ${owner}'s ${itemTag(item)}.`,
+        items: [item],
+      });
+    }
+    if (!stage.turnIn)
+      this.finishStage(id, player, quest, progresses.get(quest.id)!, stage);
+    return true;
+  }
+
+  /** Moves the quest on from `stage`, its turn-in taken, and finishes it with its points and rewards after its last. */
+  private finishStage(
+    id: string,
+    player: SyncedPlayer,
+    quest: Quest,
+    progress: QuestProgress,
+    stage: QuestStage,
+  ) {
     const next = quest.stages[quest.stages.indexOf(stage) + 1];
     if (next) progress.stage = next.id;
     else {
       progress.stage = QUEST_DONE;
-      player.questPoints += quest.points;
-      // Odo's teaching sets the flag at once, and every strange material the player holds,
-      // bank included, turns with it (#232).
-      if (quest.teaches === "essence") {
-        player.identifiesEssence = true;
-        identifyEssence(player);
-      }
-      this.world.events.push({
-        type: "told",
-        player: id,
-        line: `You finish ${quest.title}. You earn ${quest.points} quest point${quest.points === 1 ? "" : "s"}.`,
-      });
-      const earned = (quest.rewards ?? []).flatMap(({ xpField, xp }) => {
-        const gained = awardQuestXp(player, xpField, xp);
-        const [skill] = SKILLS.find(([, field]) => field === xpField)!;
-        return gained ? [`${gained} ${skill} experience`] : [];
-      });
-      if (earned.length)
-        this.world.events.push({
-          type: "told",
-          player: id,
-          line: `You earn ${earned.join(" and ")}.`,
-        });
+      completeQuest(this.world, id, player, quest);
     }
     this.syncQuests(id);
-    return true;
   }
 
   /** Takes every turn-in out of the inventory together, or none and says the first that's missing. */
@@ -229,6 +246,10 @@ export class Quests {
 
   /** The node this villager's conversation opens with: the chain's current quest's stage-appropriate one, or their own start (#231, #232). */
   openingNode(id: string, villager: VillagerId) {
-    return openingNodeOf(villager, this.world.unsyncedPlayers.get(id)!.quests);
+    return openingNodeOf(
+      villager,
+      this.world.unsyncedPlayers.get(id)!.quests,
+      this.world.state.players.get(id)!,
+    );
   }
 }

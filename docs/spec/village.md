@@ -110,3 +110,11 @@ Bram offers "Blazing the trail" at the edge of the thicket once a player has ear
 First, Bram takes three birch logs for new trail markers, cut from the birch along the thicket. Then he takes two torches to light the route. He tells the player to make them at the workbench with Crafting level 5, each from a birch log and a rope of two spider silk. Either stage can use items the player already had. If the player is short, Bram takes nothing and the journal keeps the current stage. The repaired trail is story only: the map, stations and recipes do not change.
 
 Finishing the torch stage pays one quest point, 50 Woodcutting experience, and 50 Crafting experience. Quest experience earns no Mastery share, and Bram takes each turn-in once.
+
+## 10. Marta’s Missing Delivery
+
+Marta offers "Marta's missing delivery" at the general store from the first conversation, with no quest points, completed quests or skill levels needed. Her store stays open from every node of the conversation, before, during and after the quest. [Phase 11 map](https://github.com/DeRusto/runic/issues/91)
+
+First, the journal sends the player to Aldous at the bank. While the quest waits on him, his conversation opens with the parcel, and asking for it hands over one parcel and points the journal back to Marta. A player with a full inventory gets "Your inventory is full." and keeps the stage, so they can make room and ask again. Asking again cannot double the parcel: Aldous offers it again only while the player holds none in the inventory or the bank. A dropped parcel, or one carried into a death, is lost rather than left on the ground, so the player can fetch it once more without ending up with a spare. The bank stays open from his conversation throughout.
+
+Then Marta takes the parcel back. A player who comes without it in the inventory hears that they have none to hand over, and the quest stays on its stage. The store won't buy the parcel and Coin-turn won't turn it, so it can't be sold off. Handing it over pays one quest point and 25 coins, once.

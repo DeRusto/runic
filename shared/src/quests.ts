@@ -35,7 +35,12 @@ export type QuestStage = {
   turnIn?: QuestTurnIn | readonly QuestTurnIn[];
   /** The quest items mining gives while this stage is current. */
   veinFinds?: readonly QuestVeinFind[];
+  /** Another villager who hands the player `item` from their own `node` while this stage is current; a stage without a turn-in then moves on, and one that turns the item in has it handed over again if lost (village spec §10). */
+  collect?: QuestCollect;
 };
+
+/** An item another villager hands over for a quest stage, and the node their conversation opens with while it waits. */
+export type QuestCollect = { villager: VillagerId; node: string; item: ItemId };
 
 /** A stage's turn-in as a list, empty when it has none. */
 export const turnInsOf = ({ turnIn }: QuestStage): readonly QuestTurnIn[] =>
@@ -68,6 +73,8 @@ export type Quest = {
   points: number;
   /** The skill experience paid once on completion. */
   rewards?: readonly { xpField: XpField; xp: number }[];
+  /** The coins paid once on completion. */
+  coins?: number;
   /** The tools the villager hands over when the quest starts, for the work it asks. */
   gives?: readonly Tool[];
   /** What finishing the quest teaches at once, whose rule it turns on (#232): essence identification so far. */
@@ -78,6 +85,13 @@ export type Quest = {
   repeat?: QuestRepeat;
   /** The node the conversation opens with once the quest and its turn-ins are all done. */
   doneNode: string;
+};
+
+/** Aldous hands over Marta's parcel. */
+const MARTAS_PARCEL: QuestCollect = {
+  villager: "aldous",
+  node: "parcel",
+  item: "parcel",
 };
 
 /** Every quest, by id. Add one by adding a row (#231). */
@@ -180,6 +194,31 @@ export const QUESTS = {
     ],
     doneNode: "keeper",
   },
+  // Marta's delivery (village spec §10): Aldous hands over the parcel, and Marta takes it back.
+  martaDelivery: {
+    id: "martaDelivery",
+    title: "Marta's missing delivery",
+    villager: "marta",
+    points: 1,
+    coins: 25,
+    stages: [
+      {
+        id: "collect",
+        node: "parcelWait",
+        journal:
+          "Marta's delivery never reached her store. Ask Aldous at the bank whether he has it.",
+        collect: MARTAS_PARCEL,
+      },
+      {
+        id: "return",
+        node: "parcelReturn",
+        journal: "Take the parcel back to Marta at the general store.",
+        turnIn: { item: "parcel", count: 1 },
+        collect: MARTAS_PARCEL,
+      },
+    ],
+    doneNode: "deliveryDone",
+  },
   // Tamsin's Lake quest (village spec §8).
   tamsinSupper: {
     id: "tamsinSupper",
@@ -244,6 +283,19 @@ export const QUESTS = {
 } as const satisfies Record<string, Quest>;
 export type QuestId = keyof typeof QUESTS;
 
+/**
+ * The villager who hands over each item a quest stage collects. A drop or a death loses such an
+ * item rather than leaving it on the ground, so a lost one fetched again can never make a spare
+ * (village spec §10).
+ */
+export const COLLECTED_FROM: ReadonlyMap<string, VillagerId> = new Map(
+  Object.values(QUESTS).flatMap(({ stages }: Quest) =>
+    stages.flatMap(({ collect }) =>
+      collect ? [[collect.item, collect.villager] as const] : [],
+    ),
+  ),
+);
+
 /** A quest's stage string once it is finished. */
 export const QUEST_DONE = "done";
 
@@ -299,11 +351,14 @@ export const questDoneOf = (
   quest: QuestId,
 ) => questStageOf(player, quest) === QUEST_DONE;
 
-/** The node `villager`'s conversation opens with for a player at `progresses`: the current quest's stage-appropriate node, or their own start when they give no quest or it isn't started (#231). While the current quest waits to be offered, the last quest before it that has progress opens with its done node (#232). */
+/** The node `villager`'s conversation opens with for a player at `progresses`: the node of a stage waiting on them to hand an item over, then the current quest's stage-appropriate node, or their own start when they give no quest or it isn't started (#231). While the current quest waits to be offered, the last quest before it that has progress opens with its done node (#232). */
 export function openingNodeOf(
   villager: VillagerId,
-  progresses?: ReadonlyMap<string, QuestProgress>,
+  progresses: ReadonlyMap<string, QuestProgress> | undefined,
+  player: HasHoldings,
 ): string {
+  const collect = collectStageOf(villager, progresses, player);
+  if (collect) return collect.stage.collect!.node;
   const quest = currentQuestOf(villager, progresses);
   if (!quest) return VILLAGERS[villager].start;
   const progress = progresses?.get(quest.id);
@@ -320,6 +375,41 @@ export function openingNodeOf(
     .filter((quest) => progresses?.has(quest.id))
     .at(-1);
   return earlier?.doneNode ?? VILLAGERS[villager].start;
+}
+
+/** Where a player keeps items: the inventory, and the bank when it is known. */
+export type HasHoldings = HasInventory & {
+  bank?: Iterable<string>;
+  bankCounts?: Iterable<number>;
+};
+
+/** How many of `item` the player holds in the inventory and the bank together. */
+export const heldAnywhere = (item: string, player: HasHoldings) =>
+  countOf(item, player) +
+  countOf(item, {
+    inventory: player.bank ?? [],
+    inventoryCounts: player.bankCounts ?? [],
+  });
+
+/**
+ * The stage of a started quest that waits on `villager` to hand its item over, with its quest,
+ * or undefined when none does. A stage that turns the item in waits only while the player holds
+ * none anywhere, so a lost one can be fetched again and a kept one can't be doubled (village spec §10).
+ */
+export function collectStageOf(
+  villager: VillagerId,
+  progresses: ReadonlyMap<string, QuestProgress> | undefined,
+  player: HasHoldings,
+) {
+  for (const [id, { stage }] of progresses ?? []) {
+    const quest: Quest = QUESTS[id as QuestId];
+    const current = stageOf(quest, stage);
+    const collect = current?.collect;
+    if (collect?.villager !== villager) continue;
+    if (!current!.turnIn || !heldAnywhere(collect.item, player))
+      return { quest, stage: current! };
+  }
+  return undefined;
 }
 
 /** A stage's journal text, and for a stage of several turn-ins the ones the player doesn't carry yet (Runestone Hollow spec §4). */

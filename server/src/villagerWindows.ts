@@ -3,7 +3,7 @@ import {
   nodesOf,
   offers,
   VILLAGERS,
-  type DialogueAction,
+  type VisitAction,
   type VillagerId,
 } from "@runic/shared";
 import { tilesNextTo } from "./pathfinding.ts";
@@ -29,9 +29,9 @@ export class VillagerWindows {
     string,
     { kind: VillagerWindow; villager: VillagerId; node?: string }
   >();
-  /** What each choice's action but a quest's does, with the villager who offered it; the choice has already been checked. A quest's runs in `choose`, where it decides where the talk moves to (#231). */
+  /** What each choice's action but a quest's or a collect's does, with the villager who offered it; the choice has already been checked. Those two run in `choose`, where they decide where the talk moves to (#231). */
   private readonly dialogueActions: Record<
-    Exclude<DialogueAction, "quest">,
+    VisitAction,
     (id: string, villager: VillagerId) => void
   > = {
     giveTools: (id, villager) => this.quests.giveTools(id, villager),
@@ -56,7 +56,7 @@ export class VillagerWindows {
     } as const;
     if (then === undefined) return visit;
     if (!offers(visit.villager, then)) return undefined;
-    return { ...visit, then: then as Exclude<DialogueAction, "quest"> };
+    return { ...visit, then: then as VisitAction };
   }
 
   /** A hit shuts the window; a blocked swing still hits, and only a miss leaves it open. */
@@ -79,9 +79,13 @@ export class VillagerWindows {
     if (!talk?.node || !Number.isInteger(choice)) return;
     const picked = nodesOf(talk.villager)[talk.node]!.choices![choice];
     if (!picked || !this.beside(id, talk.villager)) return;
-    // A quest choice is the server's check: a turn-in it refuses keeps the node, which the box shows again from its first line (#231).
-    if (picked.action === "quest") {
-      if (!this.quests.advanceQuest(id, talk.villager)) {
+    // A quest or collect choice is the server's check: a turn-in or handover it refuses keeps the node, which the box shows again from its first line (#231).
+    if (picked.action === "quest" || picked.action === "collect") {
+      const run =
+        picked.action === "quest"
+          ? this.quests.advanceQuest(id, talk.villager)
+          : this.quests.collect(id, talk.villager);
+      if (!run) {
         this.moveTalk(id, talk.villager, talk.node);
         return;
       }
