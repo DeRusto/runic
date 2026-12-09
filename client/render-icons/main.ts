@@ -815,6 +815,25 @@ function tinderbox() {
   return group;
 }
 
+/** A box in brown paper tied with crossed twine and a knot on top: Marta's parcel, as no pack has one. */
+function parcel() {
+  const group = new THREE.Group();
+  const paper = new THREE.Mesh(
+    new THREE.BoxGeometry(1.6, 0.9, 1.2),
+    new THREE.MeshStandardMaterial({ color: 0xb08350, roughness: 0.9 }),
+  );
+  const twine = new THREE.MeshStandardMaterial({
+    color: 0xe6d6a8,
+    roughness: 0.8,
+  });
+  const across = new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.94, 0.1), twine);
+  const along = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.94, 1.24), twine);
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.12), twine);
+  knot.position.y = 0.47;
+  group.add(paper, across, along, knot);
+  return group;
+}
+
 /** A tapered pole with a cork grip and a reel: no pack has a fishing rod. */
 function rod() {
   const group = new THREE.Group();
@@ -952,6 +971,8 @@ draw(gem(0xd86a1e, 0x7a2a00), FLAT);
 pngs.set("cinderglass", await toPng(renderer.domElement));
 draw(gem(0xe83a10, 0xff4a10), FLAT);
 pngs.set("heartflame", await toPng(renderer.domElement));
+draw(parcel(), FLAT);
+pngs.set("parcel", await toPng(renderer.domElement));
 draw(rod(), LEAN);
 pngs.set("rod", await toPng(renderer.domElement));
 draw(tinderbox(), LEAN);
