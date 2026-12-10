@@ -527,6 +527,33 @@ export const VILLAGERS = {
       },
       cairnsDone: {
         lines: [villager("You've given the dead a little peace. Thank you.")],
+        choices: [{ text: "Is there more to do?", to: "restoreOffer" }],
+      },
+      restoreOffer: {
+        lines: [
+          you("Is there more to do?"),
+          villager(
+            "A mound near the wardens' ground has crumbled. Chip five cairnstone fragments from the mounds; they won't mind.",
+          ),
+        ],
+        choices: [
+          { text: "I'll gather them.", to: "fragments", action: "quest" },
+        ],
+      },
+      fragments: {
+        lines: [villager("Have you five cairnstone fragments for the mound?")],
+        choices: [
+          {
+            text: "Here are the fragments.",
+            to: "restoredDone",
+            action: "quest",
+          },
+        ],
+      },
+      restoredDone: {
+        lines: [
+          villager("The mound stands whole again. Rest well, all of you."),
+        ],
       },
     },
   },

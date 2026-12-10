@@ -130,3 +130,7 @@ focusRune.png, furyRune.png
 leafTunic.png, brownPants.png, burlapBoots.png
     Rendered from three clothing models made for Runic by DeRusto with Meshy.
     The same terms as the runes.
+
+cairnstoneFragment.png
+    Drawn procedurally for Runic as a grey stone chip. No pack and no model
+    behind it.

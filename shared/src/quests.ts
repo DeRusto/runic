@@ -1,8 +1,13 @@
 import { VILLAGERS, type VillagerId } from "./dialogue.ts";
 import type { EnemyKind } from "./enemies.ts";
-import { itemName, type HasInventory, type ItemId } from "./items.ts";
+import {
+  itemName,
+  takeRefusal,
+  type HasInventory,
+  type ItemId,
+} from "./items.ts";
 import { countOf } from "./making.ts";
-import type { VeinKind } from "./region.ts";
+import type { Tile, VeinKind } from "./region.ts";
 import type { XpField } from "./skills.ts";
 import type { Tool } from "./tools.ts";
 
@@ -36,6 +41,8 @@ export type QuestStage = {
   turnIn?: QuestTurnIn | readonly QuestTurnIn[];
   /** The quest items mining gives while this stage is current. */
   veinFinds?: readonly QuestVeinFind[];
+  /** The quest item a click on a burial mound gives while this stage is current, until the player holds as many as the turn-in asks. */
+  moundFind?: ItemId;
   /** The enemy whose defeat advances this stage for players who damaged it. */
   defeat?: EnemyKind;
   /** A bone the player offers at the Cairns shrine to finish this stage. */
@@ -100,6 +107,13 @@ const MARTAS_PARCEL: QuestCollect = {
 };
 
 const CAIRN_WARDEN_DEFEATS = 3;
+
+/** The cairnstone fragment Nessa asks for, chipped from the burial mounds. */
+export const CAIRNSTONE_FRAGMENT = "cairnstoneFragment";
+const FRAGMENTS_ASKED = 5;
+
+/** The damaged burial mound in the Cairns, one of its mounds, which Nessa's second quest restores for the player who finishes it. */
+export const DAMAGED_MOUND: Tile = { x: 72, y: 9 };
 
 /** Every quest, by id. Add one by adding a row (#231). */
 export const QUESTS = {
@@ -317,6 +331,28 @@ export const QUESTS = {
     ],
     doneNode: "cairnsDone",
   },
+  // Nessa's second quest: fragments from the mounds mend the damaged one (#372).
+  cairnsRestoration: {
+    id: "cairnsRestoration",
+    title: "Mending the mound",
+    villager: "shrineKeeper",
+    points: 1,
+    rewards: [{ xpField: "prayerXp", xp: 100 }],
+    needs: {
+      quest: "cairnsOffering",
+      line: "Finish resting the wardens before you help mend the mound.",
+    },
+    stages: [
+      {
+        id: "fragments",
+        node: "fragments",
+        journal: `Gather ${FRAGMENTS_ASKED} cairnstone fragments from the burial mounds in the Cairns and bring them to Nessa.`,
+        turnIn: { item: CAIRNSTONE_FRAGMENT, count: FRAGMENTS_ASKED },
+        moundFind: CAIRNSTONE_FRAGMENT,
+      },
+    ],
+    doneNode: "restoredDone",
+  },
 } as const satisfies Record<string, Quest>;
 export type QuestId = keyof typeof QUESTS;
 
@@ -400,6 +436,25 @@ export function cairnsOfferingRefusal(
   if (!countOf(bone, player))
     return "You need one heavy bone for the quest offering.";
 }
+
+/** Why a click on a burial mound gives this player no fragment, or undefined when it gives one. */
+export function moundGatherRefusal(
+  player: HasInventory & Parameters<typeof questStageOf>[0],
+) {
+  const stage = stageOf(
+    QUESTS.cairnsRestoration,
+    questStageOf(player, "cairnsRestoration"),
+  );
+  const item = stage?.moundFind;
+  if (!item) return "The mound gives you nothing.";
+  if (countOf(item, player) >= turnInsOf(stage)[0]!.count)
+    return "You already have all the fragments Nessa asked for.";
+  return takeRefusal(item, player);
+}
+
+/** Whether the damaged mound stands restored for this player, who finished Nessa's second quest. */
+export const moundRestored = (player: Parameters<typeof questStageOf>[0]) =>
+  questStageOf(player, "cairnsRestoration") === QUEST_DONE;
 
 /** Whether this player has finished `quest`. */
 export const questDoneOf = (

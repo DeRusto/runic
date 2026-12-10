@@ -17,6 +17,12 @@ export const CHOP_INTENT = "chop";
 /** The fish intent's message type; its payload is the clicked fishing spot's id in state. */
 export const FISH_INTENT = "fish";
 
+/** The gather-mound intent's message type; its payload is the clicked burial mound's tile. */
+export const GATHER_MOUND_INTENT = "gatherMound";
+
+/** Ticks between two fragments chipped from the burial mounds in Mending the Mound (Prayer spec §4), as long as a first-level gather's attempt. */
+export const MOUND_GATHER_TICKS = 8;
+
 /** One find a site can give on a successful gather: `chance` it rolls, and the one item it gives — `item`, or one of `split` by share. Each find rolls on its own, so one success can give several. */
 export type FindRoll =
   | { chance: number; item: ItemId }

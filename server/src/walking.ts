@@ -66,6 +66,7 @@ export class Walking {
       case "pickpocketing":
       case "stealing":
       case "opening":
+      case "gatheringMound":
         goNextTo(intent);
         break;
       case "approachingObstacle": {
@@ -111,6 +112,7 @@ export class Walking {
       return action.shrine;
     if (action?.kind === "visiting")
       return this.world.villagers.get(action.villager);
+    if (action?.kind === "gatheringMound") return action.mound;
     const target = action && this.thieving.nextToOf(action);
     if (target) return target;
     if (action && "site" in action) return this.sites.get(action.site);
@@ -182,6 +184,7 @@ export class Walking {
             action.kind !== "pickpocketing" &&
             action.kind !== "stealing" &&
             action.kind !== "opening" &&
+            action.kind !== "gatheringMound" &&
             action.kind !== "approachingObstacle"
           ? action.kind
           : path.length

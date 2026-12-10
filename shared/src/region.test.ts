@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it, test } from "vitest";
 import {
   crossingFrom,
+  DAMAGED_MOUND,
   ENEMIES,
   OBSTACLES,
   loadRegion,
@@ -798,6 +799,16 @@ test("four reachable Cairn warden homes stand above the Boneyard among burial mo
   expect([...homes, ...mounds].every(inCairns)).toBe(true);
   for (const [x, y] of homes) expect(reachable.has(key(x, y))).toBe(true);
   for (const [x, y] of mounds) expect(blocks(x, y)).toBe(true);
+});
+
+test("the damaged burial mound is one of the Cairns' mounds, and within reach of the shrine", () => {
+  const { x, y } = DAMAGED_MOUND;
+  expect(region[y]![x]!.prop).toBe("burialMound");
+  expect(inCairns([x, y])).toBe(true);
+  const [[shrineX, shrineY]] = tilesOf("cairnsShrine") as [[number, number]];
+  expect(tilesApart({ x, y }, { x: shrineX, y: shrineY })).toBeLessThanOrEqual(
+    10,
+  );
 });
 
 test("one shrine stands by the village square and one at the Cairns' edge, both reachable and neither stopping shots", () => {

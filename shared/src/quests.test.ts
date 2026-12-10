@@ -1,5 +1,7 @@
 import {
   currentQuestOf,
+  moundGatherRefusal,
+  moundRestored,
   ITEMS,
   journalLine,
   nodesOf,
@@ -209,5 +211,34 @@ describe("the journal", () => {
         carrying("copperEssence", "ironEssence", "emberiteEssence"),
       ),
     ).toBe(`${proof.journal} You have them all.`);
+  });
+});
+
+describe("Nessa's burial mound restoration", () => {
+  test("it follows her first quest in the chain, which it needs done, with no skill or point requirement", () => {
+    expect(questsOfVillager("shrineKeeper").map(({ id }) => id)).toEqual([
+      "cairnsOffering",
+      "cairnsRestoration",
+    ]);
+    expect(QUESTS.cairnsRestoration.needs).toMatchObject({
+      quest: "cairnsOffering",
+    });
+  });
+
+  test("mounds give fragments only while the stage is current and fewer than five are held", () => {
+    const at = (stage: string, held: number) => ({
+      quests: ["cairnsRestoration"],
+      questStages: [stage],
+      inventory: ["cairnstoneFragment"],
+      inventoryCounts: [held],
+    });
+    expect(moundGatherRefusal(at("fragments", 4))).toBeUndefined();
+    expect(moundGatherRefusal(at("fragments", 5))).toMatch(/all the fragments/);
+    expect(moundGatherRefusal(at(QUEST_DONE, 0))).toMatch(/nothing/);
+    expect(moundGatherRefusal({ inventory: [], inventoryCounts: [] })).toMatch(
+      /nothing/,
+    );
+    expect(moundRestored(at(QUEST_DONE, 0))).toBe(true);
+    expect(moundRestored(at("fragments", 0))).toBe(false);
   });
 });

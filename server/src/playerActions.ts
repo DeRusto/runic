@@ -57,6 +57,8 @@ export type UnsyncedAction =
   | { kind: "stealing"; stall: StallKind }
   /** One attempt on arrival, once the attempt interval allows (#253). */
   | { kind: "opening"; strongbox: StrongboxKind }
+  /** One fragment chipped from the burial mound on arrival, once the attempt interval allows. */
+  | { kind: "gatheringMound"; mound: Tile }
   /**
    * `item` is a recipe's product or an augmentation (#225), `all` for Make all, and `at` names
    * the fire a range recipe cooks at (#224). `doneTick` stays unset until arrival starts the
@@ -92,6 +94,7 @@ export type QueuedAction =
   | { kind: "pickpocketing"; target: PickpocketTarget }
   | { kind: "stealing"; stall: StallKind }
   | { kind: "opening"; strongbox: StrongboxKind }
+  | { kind: "gatheringMound"; mound: Tile }
   /** A utility spell, cast on the tick it applies; `slot` is Coin-turn's item (Magic spec §9). */
   | { kind: "casting"; spell: UtilitySpell; slot: number };
 

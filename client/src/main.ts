@@ -26,6 +26,7 @@ import { showFires } from "./fires.ts";
 import { showFights } from "./fights.ts";
 import { showGatheringSites } from "./gatheringSites.ts";
 import { showGroundItems } from "./groundItemSacks.ts";
+import { showMounds } from "./moundClicks.ts";
 import { showJournal } from "./journal.ts";
 import { forgetToken, joinWorld } from "./login.ts";
 import { refreshTip } from "./tooltip.ts";
@@ -83,7 +84,8 @@ const [newFigure, newEnemy, regionMeshes, villagerUnder, markUnder, stalls] =
 for (const id of spots) regionMeshes.setSiteLook(id, "gone");
 // The splash stays behind the login form until the first join settles.
 loading.remove();
-const { setSiteLook, siteModel, stationModels } = regionMeshes;
+const { setSiteLook, siteModel, stationModels, moundModels, setMoundRestored } =
+  regionMeshes;
 const stationUnder = addStations(tiles, stationModels);
 watchPanels();
 
@@ -117,6 +119,7 @@ function enterWorld(room: WorldConnection) {
     showPileWindow(room, () => ({ x: innerWidth / 2, y: innerHeight / 2 })),
     otherPlayerUnder,
     openMenu,
+    showMounds(room, moundModels, setMoundRestored),
   );
   showSocialPanel(room);
   showJournal(room);
