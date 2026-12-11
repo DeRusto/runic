@@ -181,7 +181,7 @@ test("the range lists every cooking recipe under one Cooking section (#221)", ()
   open("range");
   expect(byId.get("smithing-title")!.textContent).toBe("Range");
   expect(headers()).toEqual([["Cooking", "", true]]);
-  expect(shownRows()).toHaveLength(19);
+  expect(shownRows()).toHaveLength(22);
   expect(texts(shownRows()[0]).slice(1, 2)).toEqual(["Cooked perch"]);
   expect(line(rowNamed("Berry perch"))).toEqual([
     "Berry perch",

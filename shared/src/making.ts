@@ -525,6 +525,28 @@ export const RECIPES = {
     ticks: 6,
     xp: 100,
   },
+  /** #396's sea fish, one plain recipe each at the range. */
+  cookedMullet: {
+    skill: "Cooking",
+    level: 25,
+    costs: { mullet: 1 },
+    ticks: 6,
+    xp: 70,
+  },
+  cookedSeaBass: {
+    skill: "Cooking",
+    level: 30,
+    costs: { seaBass: 1 },
+    ticks: 6,
+    xp: 95,
+  },
+  cookedConger: {
+    skill: "Cooking",
+    level: 40,
+    costs: { conger: 1 },
+    ticks: 6,
+    xp: 140,
+  },
   /** The Cooking spec pairs each raw cut with a plain recipe and a dish using Marta's ingredients. */
   cookedFenwing: {
     skill: "Cooking",

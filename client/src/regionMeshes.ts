@@ -37,6 +37,8 @@ const GROUND: Record<GroundKind, { color: number; top: number }> = {
   path: { color: 0xa77b4f, top: -0.05 },
   ashen: { color: 0x6e6862, top: -0.01 },
   water: { color: 0x3b78b0, top: -0.12 },
+  // The sea is deeper and greener than the Lake.
+  sea: { color: 0x2a5f86, top: -0.14 },
   moss: { color: 0x4f5e4a, top: -0.01 },
   // Under the cobbles, the road's dirt, which their own dirt is painted in too.
   cobble: { color: 0xa77b4f, top: -0.05 },

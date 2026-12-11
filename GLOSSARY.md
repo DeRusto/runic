@@ -707,7 +707,7 @@ The wood a player takes from a tree: birch, oak, charwood or greypine logs. A su
 _Avoid_: Wood, lumber, timber
 
 **Fish**:
-What a player catches at a fishing spot with a rod: **Perch** (Fishing 1), **Trout** (10) or **Pike** (20) at the Lake, and three sea fish (25, 30 and 40, named at build) at a sea spot (#380). Every lake spot can give any of the lake fish, and every sea spot any of the sea fish. A catch is the spot's lowest fish unless the player's level lets a better fish come up instead. Fish are caught raw, so they are a material, not food, and can't be eaten until the range cooks them. A successful catch gives 1, and fish stack like ore.
+What a player catches at a fishing spot with a rod: **Perch** (Fishing 1), **Trout** (10) or **Pike** (20) at the Lake, and **Mullet** (25), **Sea bass** (30) or **Conger** (40) at a sea spot (#380, #396). Every lake spot can give any of the lake fish, and every sea spot any of the sea fish. The range cooks each sea fish into its own food. A catch is the spot's lowest fish unless the player's level lets a better fish come up instead. Fish are caught raw, so they are a material, not food, and can't be eaten until the range cooks them. A successful catch gives 1, and fish stack like ore.
 _Avoid_: Raw fish
 
 **Find**:

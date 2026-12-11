@@ -8,7 +8,7 @@ Open `region.tmj` in Tiled to paint it, or edit it through the `tiled` MCP serve
 
 | Layer        | Type    | Holds                                                                                | Rule                            |
 | ------------ | ------- | ------------------------------------------------------------------------------------ | ------------------------------- |
-| `ground`     | Tiles   | grass, thicket, path, cobble, ashen, water, moss                                     | Every cell is filled            |
+| `ground`     | Tiles   | grass, thicket, path, cobble, ashen, water, sea, moss                                | Every cell is filled            |
 | `features`   | Tiles   | props, trees, stations, stalls, strongboxes, house walls and doors                   | At most one per tile            |
 | `placements` | Objects | the respawn, enemy homes, NPCs, marks, stops, site pools, spots and Wilderness bands | Points snap to individual tiles |
 
@@ -19,6 +19,8 @@ A pooled site has no tile in `features`: its spot is plain ground, and the serve
 The south wall's double gate at x 18–19, row 63, is open: the town's south road runs through it and on as a 2-wide road along y 64–65 to x 94, then south to the Grimfells (#386). The gate is the only way into the south third. The eastbound road reaches the Grimfells outside the Wilderness. The Grimfells, about 32×24 tiles in the south-east corner of the south third (x 95–126, y 71–94), is hills of thicket and ashen scree with rock outcrops, holding the Duskite vein pool. Pickstead's room is the clear ground at x 97–108, y 72–79. Inside the room, on cobble, the furnace (2×2, x 99–100, y 73–74) and anvil (x 102, y 74) stand beside Brannoc (x 104, y 74) and Wenna (x 106, y 76); Pickstead has no bank and no store (#389). A counter of two barrels and a crate (x 105–107, y 77) makes Wenna's stall. Six Greypine trees stand on the east scree at x 119–121, y 81–89 (#388).
 
 The Wilderness fills x 2–33 in the south-west, with its shallow band at y 71–82 and its deep band at y 83–94. The road continues south through its standing stones. The `wildernessBand` rectangles mark which tiles count as inside, and walkable standing stones mark the outer border. Each band has ten fixed trees and a vein pool with eight active veins across twelve spots. The deep band also holds the one `bloodthornBush` pool, with two active bushes across four spots on small thicket patches in its west half (#393).
+
+The map is 160×96. The Saltfen (#396) fills the strip east of column 127, about 32×32 tiles: marsh of thicket and grass at x 128–152, y 52–83, with the sea (`sea` ground, which blocks like water) around it. The town's south road reaches it along y 64–65 through the two-tile gap in the east wall at (127, 64) and (127, 65), outside the Wilderness. The sea's bank tiles are all spots of one `sea` fishing pool.
 
 Fishing spots are the one pooled site on water: a `fishingSpot` pool's spots must be water tiles, fished from the bank beside them. Every water tile at the Lake's bank is a spot.
 

@@ -46,11 +46,31 @@ const holding = (
   inventoryCounts: held.map(([, count]) => count),
 });
 
+const SEA_DISHES = ["cookedMullet", "cookedSeaBass", "cookedConger"];
+
+test("each sea fish cooks into its own food at the range, at its catch level", () => {
+  expect(
+    SEA_DISHES.map((dish) => [dish, RECIPES[dish as "cookedMullet"].level]),
+  ).toEqual([
+    ["cookedMullet", 25],
+    ["cookedSeaBass", 30],
+    ["cookedConger", 40],
+  ]);
+  for (const [fish, dish] of [
+    ["mullet", "cookedMullet"],
+    ["seaBass", "cookedSeaBass"],
+    ["conger", "cookedConger"],
+  ] as const)
+    expect(RECIPES[dish].costs).toEqual({ [fish]: 1 });
+});
+
 test("the recipes are the rebalance spec §3's Making table, #221's range, #225's Crafting and #228's Fletching at the workbench, #232's four elemental runes at the altar, and #238's Leatherworking and Jewelsmithing after it", () => {
   const earlierRecipes = Object.fromEntries(
     Object.entries(RECIPES).filter(
       ([item]) =>
-        !item.startsWith("brightember") && !item.startsWith("duskite"),
+        !item.startsWith("brightember") &&
+        !item.startsWith("duskite") &&
+        !SEA_DISHES.includes(item),
     ),
   );
   expect(earlierRecipes).toEqual({
