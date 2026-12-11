@@ -48,6 +48,10 @@ _Avoid_: Keeper (alone), hermit
 The hills in the south-east of the region, the safe area for levels 25 to 35, where Duskite veins, Greypine trees and Scree Rams are found, with Pickstead among them. Players reach it from the current land without crossing the Wilderness (#379).
 _Avoid_: Quarry Hills (its working name), mountains
 
+**Wilderness**:
+The area along the region's south edge, south-west of the Grimfells, where players may fight each other and anyone who dies drops everything but the Toolbelt. A line of standing stones marks its border. It deepens southward in two bands, shallow (levels 20 to 30) and deep (30 to 40), each with denser veins and trees than the safe areas, and the deep band holds the outlaws' ruined camp and a herb found nowhere else (#378).
+_Avoid_: Wild, PvP zone, field
+
 **Pickstead**:
 The small mining town in the Grimfells, with a furnace and an anvil but no bank. Brannoc and Wenna live there, and Jory visits on his rounds (#379).
 _Avoid_: Village (that is where players spawn), camp
@@ -245,6 +249,10 @@ _Avoid_: Ox of ash, fire beast
 **Scree Ram**:
 The hide creature that grazes in herds in the Grimfells, away from Pickstead, the hide band 30's. Like the Cinderhorn, it bites back only once hit and chases only 2 tiles, and it has an elite form (#379).
 _Avoid_: Goat, mountain ram
+
+**Outlaw**:
+The enemy of the Wilderness's deep band, band 30: an armed person, mostly melee with some bows, who attacks every player on sight whatever their level. Outlaws carry coins and food, and the elite outlaw's row gives Duskite gear (#378).
+_Avoid_: Bandit, brigand, player killer
 
 **Hide**:
 The skin a hide creature leaves with each of its killers, one to a player, every kill. It stacks like ore, and Leatherworking works two of a band's hides into its pieces.
