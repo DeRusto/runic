@@ -1,5 +1,5 @@
 import { EMPTY_SLOT } from "./index.ts";
-import { gearOf } from "./gear.ts";
+import { canBeImproved, gearOf } from "./gear.ts";
 import { gossamerItem, improvedItem } from "./virtues.ts";
 import {
   addItems,
