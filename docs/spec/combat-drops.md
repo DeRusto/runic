@@ -27,7 +27,7 @@ Each player who damaged an enemy rolls its loot table and then independently rol
 | Cinderhorn | Heavy bones | 2 in 3 | Cinder hide and raw cinderhorn (every kill) |
 | Fenwing | Bones | 2 in 3 | 3 to 6 feathers and raw fenwing (every kill) |
 | Spider | None | | Spider silk and one raw spider leg (every kill) |
-| Imp | None | | Coins (1 in 3, see §4) |
+| Imp | None | | Coins (1 in 3, see §4) and curios (#382) |
 
 Both stack to 20 in the inventory and can be banked. Their store values are 4 coins for bones and 8 for heavy bones. Marta pays 1 and 3 coins respectively. Phase 9 adds their use in Prayer.
 
@@ -37,7 +37,7 @@ Every damager earns one raw cut from a Fenwing, Tarn Ox, Spider, Bristleback or 
 
 ## 4. Coins and elemental runes
 
-Each damager has a one-in-three chance to win coins from a carrier (#383). Both ends of each range sit below the comparable strongbox's range. The Gorger can still leave coins from its bag.
+Each damager has a one-in-three chance to win coins from a carrier (#383). Both ends of each range sit below the comparable strongbox's range. The four carriers have dedicated coin rows. The Gorger's coins come from its bag.
 
 | Carrier       | Coins    | Strongbox        |
 | ------------- | -------- | ---------------- |
@@ -46,4 +46,4 @@ Each damager has a one-in-three chance to win coins from a carrier (#383). Both 
 | Skeleton Mage | 10 to 25 | Runestone Hollow |
 | Cairn warden  | 20 to 50 | Boneyard         |
 
-Each Skeleton Mage damager also has a one-in-two chance to win 1 to 3 runes of one element. Air, water, earth and fire have equal weight. Enemies leave only elemental runes, and beasts leave neither coins nor runes. Elites roll each coin and rune row twice per damager.
+Each Skeleton Mage damager also has a one-in-two chance to win 1 to 3 runes of one element. Air, water, earth and fire have equal weight. Only casters have rune rows, and these give elemental runes. Elites roll each coin and rune row twice per damager.
