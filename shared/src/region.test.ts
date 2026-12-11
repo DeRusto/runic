@@ -621,7 +621,7 @@ describe("the region", () => {
 
   it("draws the furnace on a 2×2 footprint", () => {
     const [[x, y]] = tilesOf("furnace") as [[number, number]];
-    expect(tilesOf("furnace").slice(0, 4)).toEqual([
+    expect(tilesOf("furnace").filter(([fx]) => fx < 60)).toEqual([
       [x, y],
       [x + 1, y],
       [x, y + 1],

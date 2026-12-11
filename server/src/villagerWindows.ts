@@ -42,7 +42,6 @@ export class VillagerWindows {
     giveTools: (id, villager) => this.quests.giveTools(id, villager),
     openStore: (id, villager) => this.openWindow(id, "store", villager),
     openBank: (id, villager) => this.openWindow(id, "bank", villager),
-    buyDrink: (id) => this.buyDrink(id),
   };
 
   constructor(
@@ -85,6 +84,12 @@ export class VillagerWindows {
     if (!talk?.node || !Number.isInteger(choice)) return;
     const picked = nodesOf(talk.villager)[talk.node]!.choices![choice];
     if (!picked || !this.beside(id, talk.villager)) return;
+    // Like a quest, a refused purchase keeps the node, so Wenna never hands over a drink the player did not get (#389).
+    if (picked.action === "buyDrink") {
+      const bought = this.buyDrink(id);
+      this.moveTalk(id, talk.villager, bought ? picked.to : talk.node);
+      return;
+    }
     // A quest or collect choice is the server's check: a turn-in or handover it refuses keeps the node, which the box shows again from its first line (#231).
     if (picked.action === "quest" || picked.action === "collect") {
       const run =
@@ -117,25 +122,32 @@ export class VillagerWindows {
   }
 
   /** Wenna's one drink (#389): one cider for its price in coins, refused with a line if the player is short or has no slot for it. */
-  private buyDrink(id: string) {
+  private buyDrink(id: string): boolean {
     const player = this.world.state.players.get(id)!;
     const price = valueOf("cider");
-    const tell = (line: string) =>
+    const refuse = (line: string) => {
       this.world.events.push({ type: "told", player: id, line });
+      return false;
+    };
     const short =
       price - heldCount(player.inventory, player.inventoryCounts, COINS);
     if (short > 0)
-      return tell(`You need ${short} more coin${short === 1 ? "" : "s"}.`);
+      return refuse(`You need ${short} more coin${short === 1 ? "" : "s"}.`);
     const items = [...player.inventory];
     const counts = [...player.inventoryCounts];
     removeItems(items, counts, COINS, price);
     if (addItems(items, counts, "cider", 1))
-      return tell("You don't have room for that.");
+      return refuse("You don't have room for that.");
     removeItems(player.inventory, player.inventoryCounts, COINS, price);
     addItems(player.inventory, player.inventoryCounts, "cider", 1);
     this.world.queuedDrops.delete(id);
     this.world.queuedEats.delete(id);
-    tell(`You pay ${price} coins for a cider.`);
+    this.world.events.push({
+      type: "told",
+      player: id,
+      line: `You pay ${price} coins for a cider.`,
+    });
+    return true;
   }
 
   /** Opens a store or bank window. */

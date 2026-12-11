@@ -8,7 +8,7 @@ import {
 import { beforeEach, describe, expect, test } from "vitest";
 import { Simulation } from "./simulation.ts";
 
-/** Brannoc stands at (6, 1) and Wenna at (2, 3); the player starts by neither. */
+/** Brannoc stands at (7, 1) and Wenna at (1, 3); the player starts by neither. */
 const TILES = parseRegion(
   ["TTTTTTTTT", "TR.....{T", "T.......T", "T}......T", "TTTTTTTTT"].join("\n"),
 );
@@ -111,6 +111,8 @@ describe("Wenna", () => {
     ticks(1);
     expect(held("cider")).toBe(0);
     expect(told.join(" ")).toMatch(/coin/);
+    // She does not say "Here you are": the talk stays on her greeting.
+    expect(talks.at(-1)).toMatchObject({ node: "greet" });
   });
 
   test("she sells no meals and opens no store or bank", () => {
