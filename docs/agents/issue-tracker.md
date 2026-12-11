@@ -33,6 +33,9 @@ branch is ready: push the branch, open a PR (`gh pr create`), and let reviews la
 Fix any findings, push the fixes to the same branch, and merge only after the review
 is done. The session driving the work opens the PR; the owner reviews and merges.
 
+The one exception: a change that edits only `GLOSSARY.md` is committed and pushed straight
+to `main`, with no branch or PR.
+
 ## When a skill says "publish to the issue tracker"
 
 Create a GitHub issue.
