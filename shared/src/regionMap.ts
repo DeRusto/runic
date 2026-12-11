@@ -9,7 +9,7 @@ import { VILLAGERS } from "./dialogue.ts";
 import { MARKS } from "./thieving.ts";
 import { STALLS } from "./stalls.ts";
 import { STRONGBOXES } from "./strongboxes.ts";
-import { ENEMIES } from "./enemies.ts";
+import { BRIARWOLF_PACK_SIZE, ENEMIES } from "./enemies.ts";
 import { FISHING_SPOTS } from "./fishing.ts";
 import { BUSHES } from "./herblaw.ts";
 import {
@@ -53,7 +53,7 @@ type TiledTileset = {
   tiles?: { id: number; properties?: TiledProperty[] }[];
 };
 type TileProperties = Partial<
-  Omit<TileKind, "enemy" | "villager" | "obstacle" | "wilderness">
+  Omit<TileKind, "enemy" | "enemyPack" | "villager" | "obstacle" | "wilderness">
 >;
 
 const LAYERS = ["ground", "features", "placements"];
@@ -153,10 +153,17 @@ function place(tile: TileKind, object: TiledObject) {
   if (tile.blocks) fail(`"${object.type}" stands on a blocking tile`);
   if (object.type === "respawn") tile.respawn = true;
   else if (object.type === "enemyHome") {
-    const { enemy } = propertiesOf(object);
-    if (!Object.hasOwn(ENEMIES, String(enemy)))
+    const { enemy, pack } = propertiesOf(object);
+    if (typeof enemy !== "string" || !Object.hasOwn(ENEMIES, enemy))
       fail(`unknown enemy "${String(enemy)}"`);
     tile.enemy = enemy as TileKind["enemy"];
+    if (enemy === "briarwolf") {
+      if (typeof pack !== "string" || !pack.trim())
+        return fail("a Briarwolf home needs a pack name");
+      tile.enemyPack = pack.trim();
+    } else if (pack !== undefined) {
+      fail("only Briarwolf homes can name a pack");
+    }
   } else if (object.type === "npc") {
     if (!Object.hasOwn(VILLAGERS, String(object.name)))
       fail(`unknown NPC "${String(object.name)}"`);
@@ -356,6 +363,17 @@ export function loadRegion(
   const poolSpots = new Set(
     pools.flatMap(({ spots }) => spots.map(({ x, y }) => `${x},${y}`)),
   );
+  const packSizes = new Map<string, number>();
+  for (const row of tiles)
+    for (const { enemyPack, wilderness } of row) {
+      if (enemyPack === undefined) continue;
+      if (wilderness !== "shallow")
+        fail(`Briarwolf pack "${enemyPack}" needs homes in the shallow band`);
+      packSizes.set(enemyPack, (packSizes.get(enemyPack) ?? 0) + 1);
+    }
+  for (const [pack, size] of packSizes)
+    if (size !== BRIARWOLF_PACK_SIZE)
+      fail(`Briarwolf pack "${pack}" needs ${BRIARWOLF_PACK_SIZE} homes`);
   for (const [name, { x, y }] of obstacles) {
     const landing = tiles[y]?.[x];
     if (landing?.blocks !== false || poolSpots.has(`${x},${y}`))

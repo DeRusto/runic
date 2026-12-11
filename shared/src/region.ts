@@ -78,6 +78,8 @@ export type TileKind = {
   obstacleEnd?: ObstacleKind;
   house?: "wall" | "door";
   enemy?: EnemyKind;
+  /** The pack this Briarwolf home belongs to. */
+  enemyPack?: string;
   respawn?: true;
   blocks: boolean;
 };

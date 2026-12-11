@@ -20,6 +20,8 @@ The south wall's double gate at x 18–19, row 63, is open: the town's south roa
 
 The Wilderness fills x 2–33 in the south-west, with its shallow band at y 71–82 and its deep band at y 83–94. The road continues south through its standing stones. The `wildernessBand` rectangles mark which tiles count as inside, and walkable standing stones mark the outer border. Each band has ten fixed trees and a vein pool with eight active veins across twelve spots. The deep band also holds the one `bloodthornBush` pool, with two active bushes across four spots on small thicket patches in its west half (#393).
 
+Briarwolves roam the shallow band in three packs. Place each pack as three `enemyHome` points with `enemy: briarwolf` and the same `pack` string. Leave room for all three to take a step together (#394).
+
 Fishing spots are the one pooled site on water: a `fishingSpot` pool's spots must be water tiles, fished from the bank beside them. Every water tile at the Lake's bank is a spot.
 
 Trees are fixed sites: a Birch, Oak, Charwood or Greypine tile in `features` always stands there, shows a stump while it's run out, and grows back in place. A `tree` prop is scenery and can't be chopped. The loader refuses a `tree` pool.

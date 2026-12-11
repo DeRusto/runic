@@ -14,6 +14,7 @@ export type EnemyKind =
   | "bristleback"
   | "cinderhorn"
   | "screeRam"
+  | "briarwolf"
   | "skeletonMage"
   | "cairnWarden"
   | "imp";
@@ -50,6 +51,9 @@ const BONE_DROP_CHANCE = 2 / 3;
 
 /** How often an enemy leaves one of its curios, unless tuned (#382). */
 const CURIO_CHANCE = 1 / 10;
+
+/** The number of homes in each Briarwolf pack (#394). */
+export const BRIARWOLF_PACK_SIZE = 3;
 
 /** An enemy's curio row: its own curios with their weights, commonest first, so the last and funniest is the rarest (#382). */
 const curioRow = (
@@ -482,6 +486,32 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
       ]),
     ],
   },
+  // Phase 13 world content, #394. Each member hits a little lighter than a Cinderhorn.
+  briarwolf: {
+    level: 20,
+    beast: true,
+    elitePieces: ["ring", "amulet"],
+    health: 2200,
+    hitChance: 0.5,
+    accuracy: 0,
+    style: "melee",
+    maxDamage: 350,
+    swingIntervalTicks: 8,
+    firstSwingDelayTicks: 4,
+    returnTicks: 200,
+    wanderChance: 0.15,
+    wanderTiles: 2,
+    noticeTiles: 3,
+    leashTiles: 4,
+    bone: { item: "bones", chance: BONE_DROP_CHANCE },
+    loot: [
+      { category: "material", chance: 1, items: [{ item: "briarwolfHide" }] },
+      curioRow([
+        ["gnawedBuckle", 4],
+        ["chewedWarningSign", 1],
+      ]),
+    ],
+  },
 };
 
 /**
@@ -500,4 +530,5 @@ export const AREA_TIER_LEVEL: Record<EnemyKind, number> = {
   imp: 20,
   cinderhorn: 20,
   screeRam: 30,
+  briarwolf: 20,
 };

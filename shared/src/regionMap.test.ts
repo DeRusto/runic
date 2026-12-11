@@ -85,6 +85,21 @@ const lake = (objects: object[], ground = [2, 1, 1, 1, 6, 1]) =>
   mapWith(withLayer("ground", ground, mapWith({}, objects)));
 
 describe("loadRegion", () => {
+  it.each([
+    { pack: undefined, band: "shallow", message: "needs a pack name" },
+    { pack: "west", band: "deep", message: "needs homes in the shallow band" },
+    { pack: "west", band: "shallow", message: "needs 3 homes" },
+  ])("refuses a Briarwolf home that $message", ({ pack, band, message }) => {
+    const home = {
+      type: "enemyHome",
+      ...at(1, 1),
+      properties: [property("enemy", "briarwolf"), property("pack", pack)],
+    };
+    expect(() =>
+      load(mapWith({}, [respawn, home, wildernessBand(band, 1, 1)])),
+    ).toThrow(message);
+  });
+
   it("paints Wilderness bands over existing ground and features", () => {
     const { tiles } = load(
       mapWith({}, [

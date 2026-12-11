@@ -115,6 +115,7 @@ const RECOLOURED: { id: string; url: string; look: Look; mix?: number }[] = [
   { id: "charwoodLog", url: icon(DWARF, 35), look: { tint: 0x6a3a30 } },
   // Greypine (#388): the same log and staff, in the grey of its bark.
   { id: "greypineLog", url: icon(DWARF, 35), look: { tint: 0x8c8f99 } },
+  { id: "briarwolfHide", url: icon(DWARF, 50), look: { tint: 0x9da8b6 } },
   {
     id: "greypineBow",
     url: icon("bow-and-crossbow-rpg-icons", 17),

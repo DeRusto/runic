@@ -80,6 +80,7 @@ const IS = {
   tarnOx: (tile) => tile.enemy === "tarnOx",
   bristleback: (tile) => tile.enemy === "bristleback",
   cinderhorn: (tile) => tile.enemy === "cinderhorn",
+  briarwolf: (tile) => tile.enemy === "briarwolf",
   copper: (tile) => tile.vein === "copper",
   iron: (tile) => tile.vein === "iron",
   emberite: (tile) => tile.vein === "emberite",
@@ -258,6 +259,18 @@ describe("the region", () => {
   );
 
   describe("the Wilderness (#392)", () => {
+    it("places reachable Briarwolf homes in three packs of three in the shallow band", () => {
+      const packs = new Map<string, number>();
+      for (const [x, y] of tilesOf("briarwolf")) {
+        const { enemyPack, wilderness } = region[y]![x]!;
+        expect(wilderness).toBe("shallow");
+        expect(reachable.has(key(x, y))).toBe(true);
+        expect(enemyPack).toBeTruthy();
+        packs.set(enemyPack!, (packs.get(enemyPack!) ?? 0) + 1);
+      }
+      expect([...packs.values()]).toEqual([3, 3, 3]);
+    });
+
     it.each([
       ["shallow", 71],
       ["deep", 83],
