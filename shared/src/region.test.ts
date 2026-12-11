@@ -299,6 +299,16 @@ describe("the region", () => {
         );
       });
 
+      it("builds Wenna's stall as a counter of barrels and a crate on the tiles in front of her", () => {
+        const [wx, wy] = tilesOf("barkeep")[0]!;
+        expect([105, 106, 107].map((x) => region[wy + 1]![x]!.prop)).toEqual([
+          "barrel",
+          "crate",
+          "barrel",
+        ]);
+        expect(wx).toBe(106);
+      });
+
       it("lets a player walk from the respawn tile next to the furnace, the anvil, Brannoc and Wenna without entering the Wilderness", () => {
         expect(
           tilesOf(...stands)
