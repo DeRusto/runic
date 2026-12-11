@@ -337,6 +337,22 @@ export const ENEMY_LOOKS: Record<EnemyKind, EnemyLook> = {
     death: "dead",
     returns: "reappear",
   },
+  briarwolf: {
+    name: "Briarwolf",
+    file: "Briarwolf.glb",
+    fit: { width: 1.2 },
+    clips: "own",
+    gait: {
+      idle: "AnimalArmature|Idle",
+      move: "AnimalArmature|Walk",
+      moveSpeed: 1.5,
+      fight: "AnimalArmature|Idle_2_HeadLow",
+    },
+    swing: () => ({ clip: "AnimalArmature|Attack", contactMs: 450 }),
+    hit: "AnimalArmature|Idle_HitReact_Left",
+    death: "AnimalArmature|Death",
+    returns: "reappear",
+  },
 };
 
 /** Gives every elite a name, including kinds that have no ordinary pointer label. */

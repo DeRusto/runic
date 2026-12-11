@@ -17,17 +17,27 @@ import {
 } from "./enemyHealth.ts";
 import { EnemyEffects } from "./enemyEffects.ts";
 import { Enemy, type EnemyWorld, type SyncedEnemy } from "./enemyState.ts";
-import { findPath, legalSteps, nextTo, pathToFirst } from "./pathfinding.ts";
+import {
+  findPath,
+  legalSteps,
+  nextTo,
+  pathToFirst,
+  pathToNearest,
+  tilesNextTo,
+} from "./pathfinding.ts";
 
 export { Enemy, type EnemyWorld } from "./enemyState.ts";
 
 /** What an enemy remembers that clients don't: its home tile, timers and who has damaged it. */
 type Memory = EnemyHealthMemory & {
   home: Tile;
+  pack?: string;
   nextStepTick: number;
   nextSwingTick: number;
   leashOrigin: Tile;
 };
+
+type PackMember = { enemy: SyncedEnemy; memory: Memory };
 
 /**
  * Every enemy in the region, from its tile in the map: its synced entry in `synced`, and what it
@@ -36,6 +46,7 @@ type Memory = EnemyHealthMemory & {
  */
 export class Enemies {
   private memories = new Map<string, Memory>();
+  private packs = new Map<string, PackMember[]>();
 
   constructor(
     private tiles: TileKind[][],
@@ -43,28 +54,33 @@ export class Enemies {
     private random: () => number,
   ) {
     tiles.forEach((row, y) =>
-      row.forEach(({ enemy }, x) => {
+      row.forEach(({ enemy, enemyPack }, x) => {
         if (!enemy) return;
         const id = String(this.memories.size);
-        this.memories.set(id, {
+        const memory: Memory = {
           home: { x, y },
+          pack: enemyPack,
           nextStepTick: 0,
           nextSwingTick: 0,
           returnTick: 0,
           effects: new EnemyEffects(),
           leashOrigin: { x, y },
           damagers: new Map(),
+        };
+        const figure = Object.assign(new Enemy(), {
+          x,
+          y,
+          kind: enemy,
+          health: ENEMIES[enemy].health,
+          maxHealth: ENEMIES[enemy].health,
         });
-        synced.set(
-          id,
-          Object.assign(new Enemy(), {
-            x,
-            y,
-            kind: enemy,
-            health: ENEMIES[enemy].health,
-            maxHealth: ENEMIES[enemy].health,
-          }),
-        );
+        this.memories.set(id, memory);
+        synced.set(id, figure);
+        if (enemyPack !== undefined) {
+          const members = this.packs.get(enemyPack) ?? [];
+          members.push({ enemy: figure, memory });
+          this.packs.set(enemyPack, members);
+        }
       }),
     );
   }
@@ -144,7 +160,12 @@ export class Enemies {
       // A docile creature stands: no noticing, wandering or fighting, dead or alive (#238).
       if (stats.docile) continue;
       if (enemy.state === "idle" && stats.noticeTiles !== undefined) {
-        const noticed = this.noticedBy(enemy, stats.noticeTiles, world);
+        const noticed = this.noticedBy(
+          enemy,
+          stats.noticeTiles,
+          world,
+          memory.pack,
+        );
         if (noticed !== undefined) {
           this.startFight(tick, enemy, memory);
           enemy.target = noticed;
@@ -182,7 +203,12 @@ export class Enemies {
         }
         continue;
       }
-      if (enemy.state !== "idle" || enemy.earth || tick < memory.nextStepTick)
+      if (
+        memory.pack !== undefined ||
+        enemy.state !== "idle" ||
+        enemy.earth ||
+        tick < memory.nextStepTick
+      )
         continue;
       if (this.random() >= stats.wanderChance) continue;
       const steps = legalSteps(this.tiles, enemy).filter(
@@ -191,6 +217,59 @@ export class Enemies {
       Object.assign(enemy, steps[Math.floor(this.random() * steps.length)]);
       memory.nextStepTick = tick + WALK_TICKS_PER_TILE;
     }
+    for (const members of this.packs.values()) this.roamPack(tick, members);
+  }
+
+  private roamPack(tick: number, members: PackMember[]) {
+    // A pack roams only as a whole, so the others wait while one fights or lies dead.
+    if (members.some(({ enemy }) => enemy.state !== "idle")) return;
+    const { enemy: first, memory: firstMemory } = members[0]!;
+    const dx = first.x - firstMemory.home.x;
+    const dy = first.y - firstMemory.home.y;
+    // Chases split the formation. Once the whole pack is back, regroup at its homes.
+    if (
+      members.some(
+        ({ enemy, memory }) =>
+          enemy.x - memory.home.x !== dx || enemy.y - memory.home.y !== dy,
+      )
+    ) {
+      for (const { enemy, memory } of members) this.goHome(tick, enemy, memory);
+      return;
+    }
+    if (
+      members.some(
+        ({ enemy, memory }) => enemy.earth || tick < memory.nextStepTick,
+      )
+    )
+      return;
+    const { wanderChance, wanderTiles } = ENEMIES[first.kind];
+    if (this.random() >= wanderChance) return;
+    const routes = members.map(({ enemy, memory }) =>
+      legalSteps(this.tiles, enemy).filter(
+        (step) =>
+          this.tiles[step.y]![step.x]!.wilderness ===
+            this.tiles[memory.home.y]![memory.home.x]!.wilderness &&
+          tilesApart(step, memory.home) <= wanderTiles,
+      ),
+    );
+    const steps = routes[0]!.filter(({ x, y }) =>
+      members.every(({ enemy }, index) =>
+        routes[index]!.some(
+          (step) =>
+            step.x - enemy.x === x - first.x &&
+            step.y - enemy.y === y - first.y,
+        ),
+      ),
+    );
+    if (!steps.length) return;
+    const next = steps[Math.floor(this.random() * steps.length)]!;
+    const stepX = next.x - first.x;
+    const stepY = next.y - first.y;
+    for (const { enemy, memory } of members)
+      this.step(tick, enemy, memory, {
+        x: enemy.x + stepX,
+        y: enemy.y + stepY,
+      });
   }
 
   /** Brings back, at home and full health, every dead enemy whose time is up. Returns their ids. */
@@ -230,18 +309,22 @@ export class Enemies {
     );
   }
 
-  /** The nearest live, connected player in range that no other enemy of its kind is after (spec §4). */
+  /** The nearest reachable player in range that no other enemy of its kind is after (spec §4). Members of one pack can share a target (#394). */
   private noticedBy(
     enemy: SyncedEnemy,
     noticeTiles: number,
     world: EnemyWorld,
+    pack: string | undefined,
   ) {
     const chased = new Set(
-      [...this.synced.values()]
+      [...this.synced]
         .filter(
-          ({ kind, state }) => kind === enemy.kind && state === "fighting",
+          ([id, { kind, state }]) =>
+            kind === enemy.kind &&
+            state === "fighting" &&
+            (pack === undefined || this.memories.get(id)?.pack !== pack),
         )
-        .map(({ target }) => target),
+        .map(([, { target }]) => target),
     );
     let nearest: string | undefined;
     let nearestTiles = noticeTiles + 1;
@@ -286,10 +369,31 @@ export class Enemies {
       this.canAttack(enemy, target)
     )
       return true;
-    const path = this.pathToTarget(enemy, target);
+    const pack =
+      memory.pack === undefined ? undefined : this.packs.get(memory.pack);
+    const path =
+      (pack && this.pathAroundTarget(enemy, target, pack)) ??
+      this.pathToTarget(enemy, target);
     if (!path) return false;
     if (path.length) this.step(tick, enemy, memory, path[0]!);
     return true;
+  }
+
+  /** Give each member room to attack when a target has more than one approach. */
+  private pathAroundTarget(
+    enemy: SyncedEnemy,
+    target: Tile,
+    pack: PackMember[],
+  ) {
+    const approaches = tilesNextTo(this.tiles, target).filter((tile) =>
+      pack.every(
+        ({ enemy: other }) =>
+          other === enemy ||
+          other.state === "dead" ||
+          tilesApart(other, tile) !== 0,
+      ),
+    );
+    if (approaches.length) return pathToNearest(this.tiles, enemy, approaches);
   }
 
   private goHome(tick: number, enemy: SyncedEnemy, memory: Memory) {

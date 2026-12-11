@@ -403,6 +403,32 @@ test("an elite Cinderhorn's Emberite piece lands as a hoard", () => {
   );
 });
 
+test("a Briarwolf leaves hide, bones and a curio when the rolls land", () => {
+  const { sim, add, kill } = encounter("j", "briarwolf");
+  add("a", 1, { attackXp: 400_000, strengthXp: 400_000 });
+  kill("a");
+  expect(
+    [...sim.state.groundItems.values()].map(({ item, count, owner }) => [
+      item,
+      count,
+      owner,
+    ]),
+  ).toEqual([
+    ["briarwolfHide", 1, "a"],
+    ["gnawedBuckle", 1, "a"],
+    ["bones", 1, "a"],
+  ]);
+});
+
+test("each damager can find Emberite jewellery in an elite Briarwolf's hoard", () => {
+  const { drops, told } = eliteLoot("briarwolf", 0, ["a", "b"]);
+  expect(drops).toContainEqual(["a", "emberiteRing:rare:fortitude"]);
+  expect(drops).toContainEqual(["b", "emberiteRing:rare:fortitude"]);
+  expect(told).toContain(
+    "From its hoard, you find [Emberite ring of Fortitude]. It is on the ground.",
+  );
+});
+
 test("an ordinary Skeleton never rolls the elite row", () => {
   const { sim, add, kill } = encounter("j", "skeleton");
   add("a");

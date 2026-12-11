@@ -79,6 +79,8 @@ export type TileKind = {
   obstacleEnd?: ObstacleKind;
   house?: "wall" | "door";
   enemy?: EnemyKind;
+  /** The pack this home belongs to, for an enemy that lives in packs. */
+  enemyPack?: string;
   respawn?: true;
   blocks: boolean;
 };

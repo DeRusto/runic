@@ -9,7 +9,7 @@ import { VILLAGERS } from "./dialogue.ts";
 import { MARKS } from "./thieving.ts";
 import { STALLS } from "./stalls.ts";
 import { STRONGBOXES } from "./strongboxes.ts";
-import { ENEMIES } from "./enemies.ts";
+import { ENEMIES, type EnemyKind } from "./enemies.ts";
 import { FISHING_SPOTS } from "./fishing.ts";
 import { BUSHES } from "./herblaw.ts";
 import {
@@ -53,7 +53,7 @@ type TiledTileset = {
   tiles?: { id: number; properties?: TiledProperty[] }[];
 };
 type TileProperties = Partial<
-  Omit<TileKind, "enemy" | "villager" | "obstacle" | "wilderness">
+  Omit<TileKind, "enemy" | "enemyPack" | "villager" | "obstacle" | "wilderness">
 >;
 
 const LAYERS = ["ground", "features", "placements"];
@@ -154,10 +154,18 @@ function place(tile: TileKind, object: TiledObject) {
   if (tile.blocks) fail(`"${object.type}" stands on a blocking tile`);
   if (object.type === "respawn") tile.respawn = true;
   else if (object.type === "enemyHome") {
-    const { enemy } = propertiesOf(object);
-    if (!Object.hasOwn(ENEMIES, String(enemy)))
+    const { enemy, pack } = propertiesOf(object);
+    if (typeof enemy !== "string" || !Object.hasOwn(ENEMIES, enemy))
       fail(`unknown enemy "${String(enemy)}"`);
-    tile.enemy = enemy as TileKind["enemy"];
+    const kind = enemy as EnemyKind;
+    tile.enemy = kind;
+    if (ENEMIES[kind].packSize !== undefined) {
+      if (typeof pack !== "string" || !pack.trim())
+        return fail(`a "${kind}" home needs a pack name`);
+      tile.enemyPack = pack.trim();
+    } else if (pack !== undefined) {
+      fail(`"${kind}" does not live in packs, so its home cannot name a pack`);
+    }
   } else if (object.type === "npc") {
     if (!Object.hasOwn(VILLAGERS, String(object.name)))
       fail(`unknown NPC "${String(object.name)}"`);
@@ -357,6 +365,18 @@ export function loadRegion(
   const poolSpots = new Set(
     pools.flatMap(({ spots }) => spots.map(({ x, y }) => `${x},${y}`)),
   );
+  const packs = new Map<string, { kind: EnemyKind; homes: number }>();
+  for (const row of tiles)
+    for (const { enemy, enemyPack } of row) {
+      if (enemy === undefined || enemyPack === undefined) continue;
+      const pack = packs.get(enemyPack) ?? { kind: enemy, homes: 0 };
+      pack.homes++;
+      packs.set(enemyPack, pack);
+    }
+  for (const [name, { kind, homes }] of packs) {
+    const size = ENEMIES[kind].packSize;
+    if (homes !== size) fail(`pack "${name}" needs ${size} homes`);
+  }
   for (const [name, { x, y }] of obstacles) {
     const landing = tiles[y]?.[x];
     if (landing?.blocks !== false || poolSpots.has(`${x},${y}`))

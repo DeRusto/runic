@@ -164,6 +164,15 @@ export const CURIOS = {
     description: "Signed at the bottom with a hoofprint. You signed nothing.",
     value: 13,
   },
+  // Briarwolf
+  gnawedBuckle: {
+    description: "The belt came off first.",
+    value: 5,
+  },
+  chewedWarningSign: {
+    description: "Only the words 'Do not feed' are left.",
+    value: 13,
+  },
 } as const satisfies Record<string, Curio>;
 export type CurioId = keyof typeof CURIOS;
 

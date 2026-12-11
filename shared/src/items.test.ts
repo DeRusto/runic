@@ -75,13 +75,15 @@ describe("ITEMS", () => {
     // The Bloodthorn and its potion (#393).
     // The Scree Ram adds its hide, its cut and three curios (#390).
     // The sea fish and their cooked forms (#396).
-    expect(Object.keys(ITEMS)).toHaveLength(251);
+    // The Briarwolf's hide and two curios (#394).
+    expect(Object.keys(ITEMS)).toHaveLength(254);
   });
 
   test("the hides stack to 20, and a hands, feet, neck or ring piece takes a whole slot (#238)", () => {
     expect(ITEMS.tarnHide.stack).toBe(20);
     expect(ITEMS.bristleHide.stack).toBe(20);
     expect(ITEMS.cinderHide.stack).toBe(20);
+    expect(ITEMS.briarwolfHide.stack).toBe(20);
     expect(ITEMS.copperGloves.stack).toBe(1);
     expect(ITEMS.emberiteBoots.stack).toBe(1);
     expect(ITEMS.steelAmulet.stack).toBe(1);

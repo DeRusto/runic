@@ -14,6 +14,7 @@ export type EnemyKind =
   | "bristleback"
   | "cinderhorn"
   | "screeRam"
+  | "briarwolf"
   | "skeletonMage"
   | "cairnWarden"
   | "imp";
@@ -93,6 +94,8 @@ type EnemyStats = {
   wanderChance: number;
   wanderTiles: number;
   leashTiles: number;
+  /** Only an enemy with this lives in packs: the number of homes each pack has in the map (#394). */
+  packSize?: number;
   /** Only an enemy with this attacks first. */
   noticeTiles?: number;
   /** Set on #238's docile creatures: they never fight back, never leash and never wander — they stand where they are while they are hit. */
@@ -482,6 +485,33 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
       ]),
     ],
   },
+  // Phase 13 world content, #394. Each member hits a little lighter than a Cinderhorn.
+  briarwolf: {
+    level: 20,
+    beast: true,
+    elitePieces: ["ring", "amulet"],
+    health: 2200,
+    hitChance: 0.5,
+    accuracy: 0,
+    style: "melee",
+    maxDamage: 350,
+    swingIntervalTicks: 8,
+    firstSwingDelayTicks: 4,
+    returnTicks: 200,
+    wanderChance: 0.15,
+    wanderTiles: 2,
+    noticeTiles: 3,
+    leashTiles: 4,
+    packSize: 3,
+    bone: { item: "bones", chance: BONE_DROP_CHANCE },
+    loot: [
+      { category: "material", chance: 1, items: [{ item: "briarwolfHide" }] },
+      curioRow([
+        ["gnawedBuckle", 4],
+        ["chewedWarningSign", 1],
+      ]),
+    ],
+  },
 };
 
 /**
@@ -500,4 +530,5 @@ export const AREA_TIER_LEVEL: Record<EnemyKind, number> = {
   imp: 20,
   cinderhorn: 20,
   screeRam: 30,
+  briarwolf: 20,
 };

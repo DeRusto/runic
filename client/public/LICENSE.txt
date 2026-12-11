@@ -87,6 +87,10 @@ models/
         The Bull from Quaternius's Ultimate Animated Animals (quaternius.com),
         kept to the four clips the game plays. CC0: see
         models/LICENSE-Quaternius-Ultimate-Animated-Animals.txt.
+    Briarwolf.glb
+        The Wolf from Quaternius's Ultimate Animated Animals, converted to GLB
+        in trebeljahr/quaternius-showcase. CC0: see
+        models/LICENSE-Quaternius-Ultimate-Animated-Animals.txt.
     Odo.glb, Marta.glb, Tamsin.glb, Aldous.glb
         Made for Runic by DeRusto with Meshy: the blacksmith, shopowner,
         fisherman and banker villagers, converted to GLB with their own clips.

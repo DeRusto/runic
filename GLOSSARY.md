@@ -221,6 +221,7 @@ An item an enemy leaves that has no use beyond its description and a few coins a
 - Bristleback: Bristle brush, Acorn hoard, Tusk polish.
 - Cinderhorn: Charred horn tip, Smoke ring.
 - Scree Ram: Horn shaving, Gravel pouch, Headbutt waiver.
+- Briarwolf: Gnawed buckle, Chewed warning sign.
 
 _Avoid_: Flavour item, trinket, junk
 
@@ -259,7 +260,7 @@ _Avoid_: Combat level (a player's)
 The loot row only an elite rolls, after its doubled ordinary loot and its bones. Each damager gets a piece 1 time in 4, at the highest metal tier whose gate is at or below the enemy level. A piece is improved 40% of the time, and one improved piece in five is rare. Each enemy sets which pieces it gives, such as rings and amulets for the Skeleton Mage; one that sets none gives swords, bows, chestplates and helmets. Arrows are never on it (#377, #385).
 
 **Beast**:
-An enemy that is a creature rather than an armed person or caster: the Spider, Thornling, Fenwing, Gorger and the four hide creatures, the Tarn Ox included. It leaves what it is made of, and never something it would have to use, such as runes or a sword in its hand (#376).
+An enemy that is a creature rather than an armed person or caster: the Spider, Thornling, Fenwing, Gorger, Briarwolf and the four hide creatures, the Tarn Ox included. It leaves what it is made of, and never something it would have to use, such as runes or a sword in its hand (#376).
 
 **Hoard**:
 Something a beast swallowed or got caught in its hide, web or thorns. An elite beast's elite row piece lands as one, and its finder is told it came from the beast's hoard (#377).
@@ -307,6 +308,13 @@ _Avoid_: Goat, mountain ram
 **Outlaw**:
 The enemy of the Wilderness's deep band, band 30: an armed person, mostly melee with some bows, who attacks every player on sight whatever their level. Outlaws carry coins and food, and the elite outlaw's row gives Duskite gear (#378).
 _Avoid_: Bandit, brigand, player killer
+
+**Briarwolf**:
+A band-20 beast that roams the Wilderness's shallow band in packs of three. It attacks any player within notice range, whatever their level. It leaves Briarwolf hide, bones and curios, and an elite can leave an Emberite piece from its hoard (#394).
+
+**Pack**:
+A group of enemies of one kind whose homes share a pack name in the map. Its members roam together, inside the Wilderness band of their homes, and can fight the same player, while no other pack of that kind joins in. The enemy's stats set how many homes each pack has.
+_Avoid_: Group, herd
 
 **Hide**:
 The skin a hide creature leaves with each of its killers, one to a player, every kill. It stacks like ore, and Leatherworking works two of a band's hides into its pieces.

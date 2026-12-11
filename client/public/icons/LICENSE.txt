@@ -30,7 +30,8 @@ the sources for regeneration. The file's number in its pack is in brackets.
     spiderSilk.png (5), mightPotion.png (33), avoidancePotion.png (41),
     rawSpiderLeg.png (17)
 "RPG Dwarf Loot Icons"
-    axe.png (12), hammer.png (21), bristleHide.png (50), tarnHide.png (37);
+    axe.png (12), hammer.png (21), bristleHide.png (50), tarnHide.png (37),
+    and briarwolfHide recoloured from bristleHide;
     oakLog.png (35), and birchLog, charwoodLog and greypineLog recoloured from it; the five
     bars (28), recoloured by tier
 "RPG Kobold Loot Icons"
