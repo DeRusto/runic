@@ -45,7 +45,7 @@ test("a miner at Mining 30 mines Duskite ore from the vein", () => {
 });
 
 /** How many of each find `MINES` successes on a fresh, full vein gave. */
-const mineMany = () => {
+const mineManyOnce = () => {
   const random = seededRandom(12345);
   const finds = new Map<string, number>();
   for (let i = 0; i < MINES; i++) {
@@ -65,6 +65,9 @@ const mineMany = () => {
   }
   return finds;
 };
+
+let sampled: Map<string, number> | undefined;
+const mineMany = () => (sampled ??= mineManyOnce());
 
 test("over many mines a Duskite vein gives bluestone half the time, a gem 1 in 20 and the essence find", () => {
   const finds = mineMany();

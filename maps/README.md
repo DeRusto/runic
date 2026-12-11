@@ -16,7 +16,7 @@ If it's just what stands on a tile, it's a tile in `features`. If it has a name,
 
 A pooled site has no tile in `features`: its spot is plain ground, and the server puts a site on `active` of a pool's spots at random. When one runs out it disappears, and after its regrow time a full one comes back at a free spot of the same pool. The loader refuses a spot outside every pool and a pool with fewer spots than `active`.
 
-The Grimfells (#386), about 32×24 tiles in the south-east corner of the south third (x 95–126, y 71–94), is hills of thicket and ashen scree with rock outcrops, holding the Duskite vein pool. The south wall has a gap at x 60–62 on row 63, the one way into the south third besides the locked gate, so the Grimfells is reached without crossing the south-west corner that the Wilderness will take. Pickstead's room is the clear ground at x 97–108, y 72–79.
+The south wall's double gate at x 18–19, row 63, is open: the town's south road runs through it and on as a 2-wide road along y 64–65 to x 94, then south to the Grimfells (#386). It is the only way into the south third, so the road keeps the Grimfells clear of the south-west corner (x up to 33, y from 67) that the Wilderness will take. The Grimfells, about 32×24 tiles in the south-east corner of the south third (x 95–126, y 71–94), is hills of thicket and ashen scree with rock outcrops, holding the Duskite vein pool. Pickstead's room is the clear ground at x 97–108, y 72–79.
 
 Fishing spots are the one pooled site on water: a `fishingSpot` pool's spots must be water tiles, fished from the bank beside them. Every water tile at the Lake's bank is a spot.
 

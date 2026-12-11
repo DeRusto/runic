@@ -243,8 +243,8 @@ describe("the region", () => {
   describe("the Grimfells (#386)", () => {
     /** The painted hills: about 32×24 tiles in the south-east corner of the south third. */
     const GRIMFELLS = { left: 95, right: 126, top: 71, bottom: 94 };
-    /** The south-west corner of the south third, the ground the Wilderness will take (spec: about 32 tiles across), with the border ring. */
-    const inWilderness = (x: number, y: number) => x <= 33 && y >= 64;
+    /** The south-west of the south third, the ground the Wilderness will take (spec: about 32 tiles across), south of the road from the gate that runs along its north edge (y 64–65). */
+    const inWilderness = (x: number, y: number) => x <= 33 && y >= 67;
     const inGrimfells = ([x, y]: readonly [number, number]) =>
       x >= GRIMFELLS.left &&
       x <= GRIMFELLS.right &&
@@ -725,24 +725,26 @@ describe("the region", () => {
     ).toHaveLength(7);
   });
 
-  it("runs the town's south road to a locked double gate, and the only way past the south wall is the gap east of it (#386)", () => {
+  it("runs the town's south road through an open gateway in the south wall, the only way into the south third (#386)", () => {
     expect([region[63]![18]!.prop, region[63]![19]!.prop]).toEqual([
-      "gate",
-      "gate",
+      undefined,
+      undefined,
     ]);
-    expect([blocks(18, 63), blocks(19, 63)]).toEqual([true, true]);
-    for (let y = 57; y <= 62; y++)
+    expect([blocks(18, 63), blocks(19, 63)]).toEqual([false, false]);
+    expect([IS.path(region[63]![18]!), IS.path(region[63]![19]!)]).toEqual([
+      true,
+      true,
+    ]);
+    for (let y = 57; y <= 64; y++)
       expect([IS.path(region[y]![18]!), IS.path(region[y]![19]!)]).toEqual([
         true,
         true,
       ]);
-    expect(reachable.has(key(18, 62))).toBe(true);
-    const gap = [60, 61, 62].map((x) => key(x, 63));
-    expect(gap.filter((at) => !reachable.has(at))).toEqual([]);
-    // Shut the gap and nothing south of the wall is reachable.
+    expect(reachable.has(key(18, 64))).toBe(true);
+    // Shut the gateway and nothing south of the wall is reachable.
     const shut = stepsFrom(
       respawn,
-      (x, y) => blocks(x, y) || (y === 63 && x >= 60 && x <= 62),
+      (x, y) => blocks(x, y) || (y === 63 && (x === 18 || x === 19)),
     );
     expect([...shut.keys()].filter((k) => +k.split(",")[1]! > 63)).toEqual([]);
   });
