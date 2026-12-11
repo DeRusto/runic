@@ -10,9 +10,10 @@ const LOSE = 0.25;
 /** The hit roll, the damage roll and the crit roll of a swing doing 100 damage. */
 const SWING = [HIT, HIT, MISS];
 
-/** One damager's Emberbone roll followed by losing rolls for the Skeleton's curio and bones. */
+/** One damager's Emberbone roll followed by losing rolls for their curio, coins and bones. */
 const skeletonLootRolls = (emberboneRoll: number) => [
   emberboneRoll,
+  MISS,
   MISS,
   MISS,
 ];

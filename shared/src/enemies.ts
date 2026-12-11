@@ -17,8 +17,9 @@ export type EnemyKind =
   | "imp";
 export type EnemyState = "idle" | "fighting" | "going home" | "dead";
 
-/** What a loot category is for. A quest category gives only to players on its quest; a curio category holds an enemy's own curios (#382). */
-export type LootCategory = "gear" | "material" | "quest" | "curio";
+/** What a loot category gives. A quest category gives only to players on its quest. */
+export type LootCategory =
+  "gear" | "material" | "quest" | "curio" | "coin" | "rune";
 
 /** One item a loot category can give: its weight against the category's others, and how many, fixed or a range. */
 export type LootItem = {
@@ -56,6 +57,13 @@ const curioRow = (
   category: "curio",
   chance,
   items: curios.map(([item, weight]) => ({ item, weight })),
+});
+
+/** One coin pick for a carrier. Its range stays below the strongbox's at the same band (#383). */
+const coinRow = (fewest: number, most: number): LootCategoryRow => ({
+  category: "coin",
+  chance: 1 / 3,
+  items: [{ item: "coins", count: [fewest, most] }],
 });
 
 /** Hit chances are 0..1. Damage on a hit is any whole number from 100 to maxDamage. */
@@ -227,6 +235,7 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
         ["rustedKey", 3],
         ["funnyBone", 1],
       ]),
+      coinRow(5, 15),
     ],
   },
   // Runestone Hollow spec §5 and Enemy Expansion spec §2. The Mage casts from five tiles,
@@ -255,6 +264,17 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
         ["crackedMonocle", 3],
         ["misspelledScroll", 1],
       ]),
+      coinRow(10, 25),
+      {
+        category: "rune",
+        chance: 1 / 2,
+        items: [
+          { item: "airRune", count: [1, 3] },
+          { item: "waterRune", count: [1, 3] },
+          { item: "earthRune", count: [1, 3] },
+          { item: "fireRune", count: [1, 3] },
+        ],
+      },
     ],
   },
   // Enemy Expansion spec §6. Timing and wander match the Skeleton Mage.
@@ -272,7 +292,7 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     noticeTiles: 4,
     leashTiles: 5,
     bone: { item: "heavyBones", chance: BONE_DROP_CHANCE },
-    // The toughest enemy, and it leaves nothing else, so its curios come more often (#382).
+    // The toughest enemy leaves its curios more often (#382).
     loot: [
       curioRow(
         [
@@ -282,6 +302,7 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
         ],
         3 / 20,
       ),
+      coinRow(20, 50),
     ],
   },
   imp: {
@@ -303,6 +324,7 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
         ["spentMatch", 3],
         ["prankList", 1],
       ]),
+      coinRow(3, 8),
     ],
   },
   // #238's three hide creatures, on the hide bands 1/10/20. The Tarn Ox is docile: it never

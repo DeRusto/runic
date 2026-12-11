@@ -218,7 +218,7 @@ function pick(items: readonly LootItem[], random: () => number) {
  * table order. Each of a category's picks rolls its chance, then an item by weight, then a count
  * from its range. A certain outcome (a chance of 1, one item, a fixed count) takes no roll, so
  * tables that change nothing replay the same rolls. Each damager then rolls for the enemy's
- * bone, if any. For elites, gear, material and curio rows get twice the picks and bone drops are guaranteed.
+ * bone, if any. Elites double the picks on every ordinary loot row except quest rows, and always leave their bone if they have one.
  */
 export function rollLoot(
   table: readonly LootCategoryRow[],

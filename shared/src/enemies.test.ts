@@ -1,5 +1,67 @@
 import { expect, test } from "vitest";
 import { ENEMIES } from "./enemies.ts";
+import { RUNES } from "./runecrafting.ts";
+import { STRONGBOXES } from "./strongboxes.ts";
+
+const COIN_CARRIERS = [
+  ["imp", [3, 8], "boneyard"],
+  ["skeleton", [5, 15], "boneyard"],
+  ["skeletonMage", [10, 25], "hollow"],
+  ["cairnWarden", [20, 50], "boneyard"],
+] as const;
+
+test.each(COIN_CARRIERS)(
+  "%s has one coin row with a smaller range than its strongbox",
+  (kind, count, box) => {
+    const rows = ENEMIES[kind].loot.filter(
+      ({ category }) => category === "coin",
+    );
+    expect(rows).toEqual([
+      { category: "coin", chance: 1 / 3, items: [{ item: "coins", count }] },
+    ]);
+    expect(count[0]).toBeLessThan(STRONGBOXES[box].coins.fewest);
+    expect(count[1]).toBeLessThan(STRONGBOXES[box].coins.most);
+  },
+);
+
+test("the Skeleton Mage has one rune row with small counts of all four elemental runes", () => {
+  const rows = ENEMIES.skeletonMage.loot.filter(
+    ({ category }) => category === "rune",
+  );
+  expect(rows).toEqual([
+    {
+      category: "rune",
+      chance: 1 / 2,
+      items: ["airRune", "waterRune", "earthRune", "fireRune"].map((item) => ({
+        item,
+        count: [1, 3],
+      })),
+    },
+  ]);
+});
+
+test("only carriers and the Gorger's bag list coins, and only the Mage lists runes, all elemental", () => {
+  const carriers = new Set<string>(COIN_CARRIERS.map(([kind]) => kind));
+  for (const [kind, { loot }] of Object.entries(ENEMIES)) {
+    for (const { category, items } of loot) {
+      for (const { item } of items) {
+        expect(item, kind).not.toBe("focusRune");
+        expect(item, kind).not.toBe("furyRune");
+        if (RUNES.some((rune) => rune === item)) {
+          expect(kind).toBe("skeletonMage");
+          expect(category).toBe("rune");
+        }
+        if (item === "coins") {
+          if (kind === "gorger") expect(category).toBe("material");
+          else {
+            expect(carriers.has(kind), kind).toBe(true);
+            expect(category).toBe("coin");
+          }
+        }
+      }
+    }
+  }
+});
 
 test("a Spider keeps its combat stats and drops silk and a leg", () => {
   expect(ENEMIES.spider).toEqual({
@@ -99,6 +161,11 @@ test("a Skeleton's numbers are spec §5's, and otherwise a Spider's", () => {
           { item: "rustedKey", weight: 3 },
           { item: "funnyBone", weight: 1 },
         ],
+      },
+      {
+        category: "coin",
+        chance: 1 / 3,
+        items: [{ item: "coins", count: [5, 15] }],
       },
     ],
   });

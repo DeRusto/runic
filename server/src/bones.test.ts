@@ -44,29 +44,56 @@ function fight(kind: EnemyKind, players: number, lootRolls: number[]) {
 
 const groundItems = (s: Simulation) => [...s.state.groundItems.values()];
 
+test("a Skeleton Mage's seeded coin and rune rolls land on its tile for its damager", () => {
+  const s = fight("skeletonMage", 1, [
+    MISS,
+    NO_CURIO,
+    0,
+    0.5,
+    0,
+    0.6,
+    0.99,
+    MISS,
+  ]);
+  expect(groundItems(s)).toMatchObject([
+    { item: "coins", count: 18, owner: "a", x: 8, y: 1 },
+    { item: "earthRune", count: 3, owner: "a", x: 8, y: 1 },
+  ]);
+  expect(s.events.filter((event) => event.type === "told")).toMatchObject([
+    { player: "a", items: ["coins"] },
+    { player: "a", items: ["earthRune"] },
+  ]);
+});
+
 test.each([
-  ["Skeleton", "skeleton", "bones", ["emberbone"], [0]],
-  ["Skeleton Mage", "skeletonMage", "heavyBones", [], [0]],
-  ["Tarn Ox", "tarnOx", "bones", ["tarnHide", "rawTarnOx"], []],
+  ["Skeleton", "skeleton", "bones", ["emberbone"], [0, NO_CURIO, MISS]],
+  [
+    "Skeleton Mage",
+    "skeletonMage",
+    "heavyBones",
+    [],
+    [0, NO_CURIO, MISS, MISS],
+  ],
+  ["Tarn Ox", "tarnOx", "bones", ["tarnHide", "rawTarnOx"], [NO_CURIO]],
   [
     "Bristleback",
     "bristleback",
     "bones",
     ["bristleHide", "rawBristleback"],
-    [],
+    [NO_CURIO],
   ],
   [
     "Cinderhorn",
     "cinderhorn",
     "heavyBones",
     ["cinderHide", "rawCinderhorn"],
-    [],
+    [NO_CURIO],
   ],
 ] as const)(
   "%s leaves its bone kind with a two-in-three chance",
   (_, tile, bone, other, rolls) => {
     for (const boneRoll of [2 / 3 - 0.0001, 2 / 3]) {
-      const s = fight(tile, 1, [...rolls, NO_CURIO, boneRoll]);
+      const s = fight(tile, 1, [...rolls, boneRoll]);
       const expected = [...other, ...(boneRoll < 2 / 3 ? [bone] : [])].map(
         (item) => ({ item, count: 1, owner: "a", x: 8, y: 1 }),
       );
@@ -88,7 +115,16 @@ test("each damager rolls for their own bones and only the winner sees the drop f
     [0, MISS, "a", "b"],
     [MISS, 0, "b", "a"],
   ] as const) {
-    const s = fight("skeleton", 2, [MISS, NO_CURIO, a, MISS, NO_CURIO, b]);
+    const s = fight("skeleton", 2, [
+      MISS,
+      NO_CURIO,
+      MISS,
+      a,
+      MISS,
+      NO_CURIO,
+      MISS,
+      b,
+    ]);
     expect(groundItems(s)).toEqual([
       expect.objectContaining({
         item: "bones",
@@ -176,7 +212,7 @@ test.each(["a", "b"])(
 
 test.each([
   ["spider", [0, NO_CURIO, 0], ["spiderSilk", "rawSpiderLeg"]],
-  ["imp", [NO_CURIO, 0], []],
+  ["imp", [NO_CURIO, MISS, 0], []],
   ["thornling", [NO_CURIO, 0], []],
 ] as const)(
   "%s leaves no bones even on a winning roll",
