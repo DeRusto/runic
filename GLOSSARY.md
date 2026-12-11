@@ -44,6 +44,22 @@ _Avoid_: Stone circle, shrine
 The runekeeper: an old hermit who tends the stones of Runestone Hollow, standing just inside its gap. Their quest, after Odo's essence quest, asks for five Hollow essence and a Skeleton Mage's **bone sigil**, and opens the altar.
 _Avoid_: Keeper (alone), hermit
 
+**The Grimfells**:
+The hills in the south-east of the region, the safe area for levels 25 to 35, where Duskite veins, Greypine trees and Scree Rams are found, with Pickstead among them. Players reach it from the current land without crossing the Wilderness (#379).
+_Avoid_: Quarry Hills (its working name), mountains
+
+**Pickstead**:
+The small mining town in the Grimfells, with a furnace and an anvil but no bank. Brannoc and Wenna live there, and Jory visits on his rounds (#379).
+_Avoid_: Village (that is where players spawn), camp
+
+**Brannoc**:
+The foreman, the villager in Pickstead who explains the Grimfells' veins to players (#379).
+_Avoid_: Miner, overseer
+
+**Wenna**:
+The barkeep, the villager in Pickstead who sells a drink that heals a little and passes on rumours about the Wilderness and the areas beyond (#379).
+_Avoid_: Innkeeper (the Inn is the village's building), tavern keeper
+
 **Inn**:
 The village's south-west building, with the range outside its door.
 _Avoid_: Tavern, pub
@@ -109,7 +125,7 @@ A furnace, an anvil, a range, a workbench or an altar: a fixed place where a pla
 _Avoid_: Workstation, crafting table
 
 **Villager**:
-A named person who stands on one tile and talks to players: most in the village, some at their work outside it, such as the Forester at the edge of the thicket. Each has one job they offer while talking. Never an enemy, and can't be attacked.
+A named person who stands on one tile and talks to players: most in the village, some at their work outside it, such as the Forester at the edge of the thicket. Jory alone travels, standing on one of two tiles at a time. Each has one job they offer while talking. Never an enemy, and can't be attacked.
 _Avoid_: NPC, townsfolk, character
 
 **Blacksmith**:
@@ -225,6 +241,10 @@ _Avoid_: Boar, pig
 **Cinderhorn**:
 The hide creature that grazes at the Boneyard's edge, the hide band 20's: its cinder hide works into the Emberite pieces. Like the Bristleback, it bites back only once hit, at its band's strength, and chases only 2 tiles.
 _Avoid_: Ox of ash, fire beast
+
+**Scree Ram**:
+The hide creature that grazes in herds in the Grimfells, away from Pickstead, the hide band 30's. Like the Cinderhorn, it bites back only once hit and chases only 2 tiles, and it has an elite form (#379).
+_Avoid_: Goat, mountain ram
 
 **Hide**:
 The skin a hide creature leaves with each of its killers, one to a player, every kill. It stacks like ore, and Leatherworking works two of a band's hides into its pieces.
@@ -437,7 +457,7 @@ Stealing from a person, a villager or a mark, mostly for coins, now and then for
 _Avoid_: Steal from, rob
 
 **Mark**:
-A person who stands in the region only to be pickpocketed, with no job to offer, such as the drunk outside the inn or the pedlar in the square. A mark is not a villager.
+A person who stands in the region only to be pickpocketed, with no job to offer, such as the drunk outside the inn. A mark is not a villager.
 _Avoid_: Victim, target (alone), NPC
 
 **Pell**:
@@ -445,8 +465,12 @@ The drunk, the first mark, who stands outside the inn's door. Pickpocketing him 
 _Avoid_: Drunkard, the sot
 
 **Jory**:
-The travelling pedlar, the second mark, who stands in the village square with his pack. Pickpocketing him needs Thieving 10 and pays coins, and now and then a rope as well (#251).
+The travelling pedlar, a villager who travels on a fixed round between the village square and Pickstead with his pack, and barters with players wherever he stands (#379). Like Marta and Odo he can also be pickpocketed: that needs Thieving 10 and pays coins, and now and then a rope as well (#251).
 _Avoid_: Peddler, trader, merchant
+
+**Barter**:
+Jory's job: a short list of swaps, one item for another with no coins, that changes each time he arrives somewhere. A barter never gives current-tier bars or gear (#379).
+_Avoid_: Trade (that is between players), deal, exchange
 
 **Stun**:
 A few ticks after a failed pickpocket when the player can't act or move and clicks are ignored. Enemies can still hit them.
@@ -856,7 +880,7 @@ The panel a player opens with O or the Social button on the bottom bar. It has t
 _Avoid_: Friends panel, friends window
 
 **Tier**:
-One of the five metals, from lowest to highest: Copper (1), Bronze (5), Iron (10), Steel (15) and Emberite (20). A tier's bars and gear, and its ore where it has veins, all share its level gate. Only Copper, Iron and Emberite have veins; Bronze and Steel bars are smelted from another tier's ore and a find.
+One of the metals, from lowest to highest: Copper (1), Bronze (5), Iron (10), Steel (15) and Emberite (20), with Brightember (25) and Duskite (30) to come with the Grimfells (#379). A tier's bars and gear, and its ore where it has veins, all share its level gate. Only Copper, Iron, Emberite and Duskite have veins; Bronze, Steel and Brightember bars are smelted from another tier's ore and a find (Brightember from Emberite ore and bluestone, a Duskite vein's find).
 _Avoid_: Grade, rank
 
 **Tinderbox**:
