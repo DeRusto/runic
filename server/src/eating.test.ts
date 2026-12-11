@@ -871,9 +871,9 @@ describe("a Virtue potion's buff (#222)", () => {
     const drunkAt = sim.state.tick;
     while (sim.state.tick < 402) sim.tick();
     expect(player(sim).maxHealth).toBe(1400);
-    while (sim.state.tick < drunkAt + 398) sim.tick();
+    while (sim.state.tick < drunkAt + 399) sim.tick();
     expect(player(sim).maxHealth).toBe(1400);
-    while (sim.state.tick < drunkAt + 403) sim.tick();
+    while (sim.state.tick < drunkAt + 401) sim.tick();
     expect(player(sim).maxHealth).toBe(1000);
   });
 

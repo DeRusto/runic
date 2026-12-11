@@ -55,7 +55,7 @@ the sources for regeneration. The file's number in its pack is in brackets.
     cinderHide.png (7)
 "RPG Flower Game Icons"
     dewpetal.png (1), nightbloom.png (25), emberbloom.png (13);
-    brinewort.png recoloured from bloodthorn.png
+    brinewort.png recoloured from emberbloom.png (13) by way of bloodthorn.png
 "RPG Elixir Icons"
     fortitudePotion.png (23); strongFortitudePotion.png recoloured and brightened from it
 "RPG Sea Loot Icons"
