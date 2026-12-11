@@ -23,7 +23,7 @@ export const PICKSTEAD_VILLAGERS = {
       greet: {
         lines: [
           villager("Brannoc. I run the diggings, such as they are."),
-          villager("Newcomer? Ask about the veins before you swing at one."),
+          villager("New here? Ask about the veins before you swing at one."),
         ],
         choices: [
           { text: "What's in these hills?", to: "veins" },
@@ -35,10 +35,10 @@ export const PICKSTEAD_VILLAGERS = {
         lines: [
           you("What's in these hills?"),
           villager(
-            "Duskite, a dark ore that wants Mining 30. The veins hold three mines each and fill again in time.",
+            "Duskite, mostly. Dark ore, stubborn, and it takes a practised arm. Work a vein dry and give it a while: it fills back in.",
           ),
           villager(
-            "Half the mines give a lump of bluestone as well. Now and then a gem: Murkstone, Gloamglass, or a Nightheart if you're lucky.",
+            "Bluestone turns up in the seams often enough, and now and then a gem. I've seen a Murkstone, a Gloamglass, and one Nightheart in all my years.",
           ),
         ],
         then: "greet",
@@ -47,7 +47,7 @@ export const PICKSTEAD_VILLAGERS = {
         lines: [
           you("Where do I smelt it?"),
           villager(
-            "The furnace and the anvil by the road are free to use. Bring a hammer. Emberite and bluestone make Brightember; Duskite ore makes Duskite.",
+            "Furnace and anvil by the road, help yourself. Duskite goes in as it comes. Bluestone and Emberite together give a brighter metal, if you've the knack.",
           ),
         ],
         then: "greet",
@@ -79,10 +79,10 @@ export const PICKSTEAD_VILLAGERS = {
         lines: [
           you("Heard any rumours?"),
           villager(
-            "South-west of the road, the Wilderness. Outlaws there attack on sight, and anyone who falls drops everything but their toolbelt.",
+            "South-west of the road lies the Wilderness. Outlaws out there, and no law. Folk who fall in it don't get their things back.",
           ),
           villager(
-            "Past the Grimfells, east, folk speak of the Saltfen: a salt marsh, and the sea beyond it. I haven't been.",
+            "East of here they talk of the Saltfen: salt marsh, and the sea past it. I haven't been.",
           ),
         ],
         then: "greet",
