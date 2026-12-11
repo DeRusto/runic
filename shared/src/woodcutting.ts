@@ -9,5 +9,13 @@ export const TREES = {
     xp: 32,
     item: "charwoodLog",
   },
+  /** The Grimfells' tree (#388): Woodcutting 30, on the 10-level step Birch, Oak and Charwood keep. */
+  greypine: {
+    level: 30,
+    holds: 3,
+    regrowTicks: 700,
+    xp: 48,
+    item: "greypineLog",
+  },
 } as const;
 export type TreeKind = keyof typeof TREES;

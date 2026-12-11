@@ -8,7 +8,7 @@ import { itemParts, type Virtue } from "./items.ts";
 import { TIERS } from "./region.ts";
 
 /** Each wood's tier number, at the metal tier its bow's gate matches (#228). */
-const WOOD_TIERS = { birch: 1, oak: 3, charwood: 5 } as const;
+const WOOD_TIERS = { birch: 1, oak: 3, charwood: 5, greypine: 7 } as const;
 
 /** Each Virtue's unit, its size on an uncommon Copper piece (spec §3), and what the Gear tab says it does at a size (spec §5). Fortitude is in health, Might in the sword bonus's units, and Avoidance in tenths of a point. */
 const VIRTUE_EFFECTS: Record<

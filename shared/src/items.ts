@@ -102,6 +102,8 @@ export const ITEMS = {
   birchLog: STACKS,
   oakLog: STACKS,
   charwoodLog: STACKS,
+  /** The Grimfells' Greypine tree's log (#388). */
+  greypineLog: STACKS,
   /** The Herblaw potion plants (#222), each from its own bush. The base herb is Cooking material, not a potion plant. */
   dewpetal: STACKS,
   nightbloom: STACKS,
@@ -172,10 +174,12 @@ export const ITEMS = {
   birchBow: SINGLE,
   oakBow: SINGLE,
   charwoodBow: SINGLE,
+  greypineBow: SINGLE,
   /** Crafting's staves (Magic spec §2), weapons gated on Magic. */
   birchStaff: SINGLE,
   oakStaff: SINGLE,
   charwoodStaff: SINGLE,
+  greypineStaff: SINGLE,
   /** #238's Leatherworking pieces: the hands of every tier, on their own armour line. */
   copperGloves: SINGLE,
   bronzeGloves: SINGLE,

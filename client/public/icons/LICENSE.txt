@@ -30,7 +30,7 @@ the sources for regeneration. The file's number in its pack is in brackets.
     rawSpiderLeg.png (17)
 "RPG Dwarf Loot Icons"
     axe.png (12), hammer.png (21), bristleHide.png (50), tarnHide.png (37);
-    oakLog.png (35), and birchLog and charwoodLog recoloured from it; the five
+    oakLog.png (35), and birchLog, charwoodLog and greypineLog recoloured from it; the five
     bars (28), recoloured by tier
 "RPG Kobold Loot Icons"
     torch.png (23), ashstone.png (3), strangeMaterial.png (50), and coal.png
@@ -65,9 +65,9 @@ the sources for regeneration. The file's number in its pack is in brackets.
     bristlebackRoastWithCarrots.png (48), cookedCinderhorn.png (28),
     spicedCinderhornHotpot.png (36)
 "Bow and Crossbow RPG Icons"
-    birchBow.png (1), oakBow.png (12), charwoodBow.png (17)
+    birchBow.png (1), oakBow.png (12), charwoodBow.png (17), greypineBow.png (17, recoloured)
 "50 RPG Staff Icons"
-    birchStaff.png (2), oakStaff.png (1), charwoodStaff.png (49)
+    birchStaff.png (2), oakStaff.png (1), charwoodStaff.png (49), greypineStaff.png (49, recoloured)
 "50 RPG Armor Icons"
     gossamerCloak.png (38); the five chestplates (23) and the fifteen capes (7),
     recoloured by tier

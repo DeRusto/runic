@@ -1027,6 +1027,7 @@ describe("crafting at the workbench (#225)", () => {
   describe.each([
     ["oakStaff", "oakLog", "ashstone", 10, 16],
     ["charwoodStaff", "charwoodLog", "cinderglass", 20, 25],
+    ["greypineStaff", "greypineLog", "gloamglass", 30, 35],
   ] as const)("%s at the workbench", (item, log, gem, level, xp) => {
     test("needs its Crafting level", () => {
       craft(
@@ -1258,6 +1259,32 @@ describe("fletching at the workbench (#228)", () => {
     sim.queueMake("b", { item: "birchBow", all: false });
     run(7);
     expect(items("b")).toEqual([["birchBow:rare:fortitude", 1]]);
+  });
+
+  test("a Greypine bow costs a Greypine log and a rope, gated on Fletching 30, and pays 140", () => {
+    const held: [string, number][] = [
+      ["greypineLog", 1],
+      ["rope", 1],
+    ];
+    fletch(held, { fletchingXp: xpForLevel(29) });
+    sim.queueMake("a", { item: "greypineBow", all: false });
+    run(7);
+    expect(items()).toEqual(held);
+    expect(lines()).toEqual(["Needs Fletching 30"]);
+    fletch(held, { id: "b", fletchingXp: xpForLevel(30) });
+    sim.queueMake("b", { item: "greypineBow", all: false });
+    run(7);
+    expect(items("b")).toEqual([["greypineBow", 1]]);
+    expect(sim.state.players.get("b")!.skills.fletchingXp).toBe(
+      xpForLevel(30) + 140,
+    );
+  });
+
+  test("a Greypine log splits into ten shafts like any log", () => {
+    fletch([["greypineLog", 1]]);
+    sim.queueMake("a", { item: "arrowShaft", all: false });
+    run(7);
+    expect(items()).toEqual([["arrowShaft", 10]]);
   });
 
   test("a bow costs its own wood and a rope, gated on Fletching at 1, 10 and 20", () => {

@@ -84,6 +84,7 @@ const IS = {
   birch: (tile) => tile.tree === "birch",
   oak: (tile) => tile.tree === "oak",
   charwood: (tile) => tile.tree === "charwood",
+  greypine: (tile) => tile.tree === "greypine",
   forester: (tile) => tile.villager === "bram",
   fisher: (tile) => tile.villager === "tamsin",
   shrineKeeper: (tile) => tile.villager === "shrineKeeper",
@@ -157,7 +158,7 @@ const STATIONS_AND_BLACKSMITH = [
   "workbench",
   "blacksmith",
 ] as const;
-const TREES = ["birch", "oak", "charwood"] as const;
+const TREES = ["birch", "oak", "charwood", "greypine"] as const;
 
 describe("the region", () => {
   const respawn = tilesOf("respawn")[0]!;
@@ -281,6 +282,24 @@ describe("the region", () => {
 
     it("reaches the hills' far corner on foot from the respawn tile", () => {
       expect(withoutWilderness.has(key(GRIMFELLS.right - 1, 93))).toBe(true);
+    });
+
+    it("stands every Greypine tree on the hills, at least five of them", () => {
+      expect(tilesOf("greypine").length).toBeGreaterThanOrEqual(5);
+      expect(tilesOf("greypine").filter((tree) => !inGrimfells(tree))).toEqual(
+        [],
+      );
+    });
+
+    it("lets a player walk from the respawn tile next to every Greypine tree without entering the Wilderness", () => {
+      expect(
+        tilesOf("greypine").filter(
+          (tree) =>
+            !tilesNextTo(tree).some(([x, y]) =>
+              withoutWilderness.has(key(x, y)),
+            ),
+        ),
+      ).toEqual([]);
     });
 
     it("looks like hills: thicket slopes and bare scree, with rock outcrops", () => {
@@ -491,6 +510,7 @@ describe("the region", () => {
     ["birch", 1],
     ["oak", 10],
     ["charwood", 20],
+    ["greypine", 30],
   ] as const)("places fixed %s trees, Woodcutting %i", (kind, level) => {
     expect(tilesOf(kind).length).toBeGreaterThanOrEqual(3);
     expect(pools.filter((pool) => pool.kind === kind)).toEqual([]);

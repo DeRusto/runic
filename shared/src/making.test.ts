@@ -514,6 +514,13 @@ test("the recipes are the rebalance spec §3's Making table, #221's range, #225'
       ticks: 6,
       xp: 25,
     },
+    greypineStaff: {
+      skill: "Crafting",
+      level: 30,
+      costs: { greypineLog: 1, gloamglass: 1 },
+      ticks: 6,
+      xp: 35,
+    },
     arrowShaft: {
       skill: "Fletching",
       level: 1,
@@ -582,6 +589,13 @@ test("the recipes are the rebalance spec §3's Making table, #221's range, #225'
       costs: { charwoodLog: 1, rope: 1 },
       ticks: 6,
       xp: 90,
+    },
+    greypineBow: {
+      skill: "Fletching",
+      level: 30,
+      costs: { greypineLog: 1, rope: 1 },
+      ticks: 6,
+      xp: 140,
     },
     airRune: {
       skill: "Runecrafting",

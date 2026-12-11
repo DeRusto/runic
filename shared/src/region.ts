@@ -115,6 +115,7 @@ export const TILE_KINDS = {
   g: { ground: "thicket", tree: "birch", blocks: true },
   k: { ground: "grass", tree: "oak", blocks: true },
   C: { ground: "ashen", tree: "charwood", blocks: true },
+  "&": { ground: "ashen", tree: "greypine", blocks: true },
   F: { ground: "grass", station: "furnace", blocks: true },
   N: { ground: "grass", station: "anvil", blocks: true },
   G: { ground: "grass", station: "range", blocks: true },

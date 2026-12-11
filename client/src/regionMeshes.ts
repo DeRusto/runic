@@ -108,6 +108,7 @@ const TREE_MODELS: Record<TreeKind, { model: string; tint: number }> = {
   birch: { model: "Tree_3_A", tint: 0xf2ffd8 },
   oak: { model: "Tree_2_B", tint: 0xffffff },
   charwood: { model: "Tree_Bare_1_A", tint: 0x8a4a3a },
+  greypine: { model: "Tree_Bare_1_A", tint: 0x8c8f99 },
 };
 const TREE_SCALE = 0.5;
 /** Kenney's stump, about a third of a tile across, grown to most of one. */

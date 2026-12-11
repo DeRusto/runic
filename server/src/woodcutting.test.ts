@@ -5,11 +5,12 @@ import { Simulation } from "./simulation.ts";
 
 // The respawn tile is (1,1), a walk of 3 steps from standing next to the Birch at (5,1).
 const TILES = parseRegion(
-  ["TTTTTTTTT", "TR...gkCT", "T.......T", "TTTTTTTTT"].join("\n"),
+  ["TTTTTTTTTT", "TR...gkC&T", "T........T", "TTTTTTTTTT"].join("\n"),
 );
 const BIRCH = "5,1";
 const OAK = "6,1";
 const CHARWOOD = "7,1";
+const GREYPINE = "8,1";
 const ARRIVAL_TICK = 5;
 const FAIL = 0.99;
 const SUCCEED = 0.4;
@@ -36,6 +37,7 @@ test("a tree starts full, by its kind", () => {
   expect(chopsLeft(BIRCH)).toBe(4);
   expect(chopsLeft(OAK)).toBe(4);
   expect(chopsLeft(CHARWOOD)).toBe(3);
+  expect(chopsLeft(GREYPINE)).toBe(3);
 });
 
 test("clicking a tree walks next to it and attempts on the tick of arrival", () => {
@@ -77,6 +79,13 @@ test("each kind gives its own log and experience", () => {
   expect(player("b").skills.woodcuttingXp).toBe(xpForLevel(20) + 20 + 32);
 });
 
+test("a Greypine tree gives a Greypine log and 48 experience to a woodcutter at level 30", () => {
+  addAt("b", xpForLevel(30), 7, 2);
+  chop(GREYPINE, "b");
+  expect(player("b").inventory[0]).toBe("greypineLog");
+  expect(player("b").skills.woodcuttingXp).toBe(xpForLevel(30) + 48);
+});
+
 test("a run-out tree is a stump that still blocks, and grows back in place after its regrow time", () => {
   addAt("b", 0, 5, 2);
   for (let i = 0; i < 4; i++) chop(BIRCH, "b");
@@ -109,6 +118,16 @@ test("Oak needs Woodcutting 10 and Charwood 20", () => {
       woodcuttingXp: xpForLevel(19),
     }),
   ).toBe("You need Woodcutting 20 to chop this.");
+});
+
+test("Greypine needs Woodcutting 30", () => {
+  const needs = (level: number) =>
+    gatherRefusal("woodcutting", "greypine", 3, {
+      ...player(),
+      tools: ["axe"],
+      woodcuttingXp: xpForLevel(level),
+    });
+  expect(needs(29)).toBe("You need Woodcutting 30 to chop this.");
 });
 
 test("a save from before Woodcutting loads with none", () => {
