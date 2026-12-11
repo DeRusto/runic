@@ -58,9 +58,11 @@ the sources for regeneration. The file's number in its pack is in brackets.
     fortitudePotion.png (23)
 "RPG Sea Loot Icons"
     perch.png (34), pike.png (35)
+    mullet.png, seaBass.png and conger.png (35, recoloured)
 "50 RPG Food Icons"
     cookedPerch.png (1), cookedPike.png (47), cookedTrout.png (27), and the
     berry and herb perch, pike and trout recoloured from them;
+    cookedMullet.png, cookedSeaBass.png and cookedConger.png (47, recoloured);
     rawBristleback.png (16), cookedFenwing.png (19), spicedFenwingSkewers.png (5),
     cookedTarnOx.png (26), tarnOxAndOnionStew.png (37), cookedSpiderLeg.png (2),
     spiderLegBroth.png (49), cookedBristleback.png (40),

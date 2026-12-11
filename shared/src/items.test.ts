@@ -73,8 +73,10 @@ describe("ITEMS", () => {
     // Greypine adds its log, bow and staff (#388).
     // Wenna's cider (#389).
     // The Bloodthorn and its potion (#393).
-    // The Scree Ram adds its hide, its cut and three curios (#390); the Briarwolf its hide and two curios (#394).
-    expect(Object.keys(ITEMS)).toHaveLength(248);
+    // The Scree Ram adds its hide, its cut and three curios (#390).
+    // The sea fish and their cooked forms (#396).
+    // The Briarwolf's hide and two curios (#394).
+    expect(Object.keys(ITEMS)).toHaveLength(254);
   });
 
   test("the hides stack to 20, and a hands, feet, neck or ring piece takes a whole slot (#238)", () => {

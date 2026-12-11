@@ -227,6 +227,13 @@ export const ITEMS = {
   perch: STACKS,
   trout: STACKS,
   pike: STACKS,
+  /** From sea spots (#396), caught raw like the Lake's fish. */
+  mullet: STACKS,
+  seaBass: STACKS,
+  conger: STACKS,
+  cookedMullet: STACKS,
+  cookedSeaBass: STACKS,
+  cookedConger: STACKS,
   /** From the range (#221), and the fish's dishes with a berry or a herb. */
   cookedPerch: STACKS,
   cookedTrout: STACKS,

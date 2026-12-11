@@ -1,11 +1,11 @@
-{ "columns":48,
+{ "columns":49,
  "image":"region.png",
  "imageheight":16,
- "imagewidth":768,
+ "imagewidth":784,
  "margin":0,
  "name":"region",
  "spacing":0,
- "tilecount":48,
+ "tilecount":49,
  "tiledversion":"1.12.2",
  "tileheight":16,
  "tiles":[
@@ -634,6 +634,15 @@
                  "name":"prop",
                  "type":"string",
                  "value":"standingStone"
+                }]
+        },
+        {
+         "id":48,
+         "properties":[
+                {
+                 "name":"ground",
+                 "type":"string",
+                 "value":"sea"
                 }]
         }],
  "tilewidth":16,

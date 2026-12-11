@@ -8,7 +8,7 @@ Open `region.tmj` in Tiled to paint it, or edit it through the `tiled` MCP serve
 
 | Layer        | Type    | Holds                                                                                | Rule                            |
 | ------------ | ------- | ------------------------------------------------------------------------------------ | ------------------------------- |
-| `ground`     | Tiles   | grass, thicket, path, cobble, ashen, water, moss                                     | Every cell is filled            |
+| `ground`     | Tiles   | grass, thicket, path, cobble, ashen, water, sea, moss                                | Every cell is filled            |
 | `features`   | Tiles   | props, trees, stations, stalls, strongboxes, house walls and doors                   | At most one per tile            |
 | `placements` | Objects | the respawn, enemy homes, NPCs, marks, stops, site pools, spots and Wilderness bands | Points snap to individual tiles |
 
@@ -21,6 +21,8 @@ The south wall's double gate at x 18–19, row 63, is open: the town's south roa
 The Wilderness fills x 2–33 in the south-west, with its shallow band at y 71–82 and its deep band at y 83–94. The road continues south through its standing stones. The `wildernessBand` rectangles mark which tiles count as inside, and walkable standing stones mark the outer border. Each band has ten fixed trees and a vein pool with eight active veins across twelve spots. The deep band also holds the one `bloodthornBush` pool, with two active bushes across four spots on small thicket patches in its west half (#393).
 
 Briarwolves roam the shallow band in three packs. Place each pack as three `enemyHome` points with `enemy: briarwolf` and the same `pack` string. Leave room for all three to take a step together (#394).
+
+The map is 160×96. The Saltfen (#396) fills about 32×32 tiles east of column 127, with a marsh at x 128–152, y 52–83 and sea around it. From the town, take the existing south gate at x 18–19, then head east along y 64–65. The route crosses the former map edge south of the gate wall and stays outside the Wilderness. Sea tiles block walking, and every sea bank tile is a spot in one `sea` fishing pool.
 
 Fishing spots are the one pooled site on water: a `fishingSpot` pool's spots must be water tiles, fished from the bank beside them. Every water tile at the Lake's bank is a spot.
 

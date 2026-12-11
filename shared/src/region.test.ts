@@ -97,6 +97,7 @@ const IS = {
   foreman: (tile) => tile.villager === "brannoc",
   barkeep: (tile) => tile.villager === "wenna",
   water: (tile) => tile.ground === "water",
+  sea: (tile) => tile.ground === "sea",
   path: (tile) => tile.ground === "path",
   moss: (tile) => tile.ground === "moss",
   furnace: (tile) => tile.station === "furnace",
@@ -202,8 +203,13 @@ describe("the region", () => {
     (x, y) => blocks(x, y) || region[y]![x]!.ground === "ashen",
   );
 
-  it("is exactly 128×96, grown east and south so every older tile kept its place", () => {
-    expect(region.map((row) => row.length)).toEqual(Array(96).fill(128));
+  it("grows east past column 128 and keeps existing landmarks at their coordinates (#396)", () => {
+    const width = region[0]!.length;
+    expect(region).toHaveLength(96);
+    expect(width).toBeGreaterThan(128);
+    expect(region.every((row) => row.length === width)).toBe(true);
+    expect(region[40]![20]!.stop).toBe("villageSquare");
+    expect(region[77]![101]!.stop).toBe("pickstead");
   });
 
   it.each([
@@ -498,11 +504,13 @@ describe("the region", () => {
   });
 
   it("has an outer ring of blocks", () => {
-    for (let x = 0; x < 128; x++) {
-      expect([blocks(x, 0), blocks(x, 95)]).toEqual([true, true]);
+    const east = region[0]!.length - 1;
+    const south = region.length - 1;
+    for (let x = 0; x <= east; x++) {
+      expect([blocks(x, 0), blocks(x, south)]).toEqual([true, true]);
     }
-    for (let y = 0; y < 96; y++) {
-      expect([blocks(0, y), blocks(127, y)]).toEqual([true, true]);
+    for (let y = 0; y <= south; y++) {
+      expect([blocks(0, y), blocks(east, y)]).toEqual([true, true]);
     }
   });
 
@@ -645,10 +653,64 @@ describe("the region", () => {
     const bank = water.filter((tile) => tilesNextTo(tile).length > 0);
     expect(
       pools
-        .filter((pool) => pool.skill === "fishing")
+        .filter((pool) => pool.skill === "fishing" && pool.kind === "shore")
         .map((pool) => [pool.kind, pool.active]),
     ).toEqual([["shore", 3]]);
     expect(spotsOf("shore").map(key2).sort()).toEqual(bank.map(key2).sort());
+  });
+
+  describe("the Saltfen (#396)", () => {
+    const sea = tilesOf("sea");
+    const inSaltfen = ([x]: readonly [number, number]) => x >= 128;
+
+    it("paints the sea only east of column 127, and it blocks walking", () => {
+      expect(sea.length).toBeGreaterThan(0);
+      expect(sea.every(inSaltfen)).toBe(true);
+      expect(sea.every(([x, y]) => blocks(x, y))).toBe(true);
+    });
+
+    it("makes every sea bank tile a spot of one sea pool, 6 active", () => {
+      const bank = sea.filter(
+        ([x, y]) =>
+          x < 159 && y > 0 && y < 95 && tilesNextTo([x, y]).length > 0,
+      );
+      expect(bank.length).toBeGreaterThan(6);
+      expect(
+        pools.filter((pool) => pool.kind === "sea").map((pool) => pool.active),
+      ).toEqual([6]);
+      expect(spotsOf("sea").map(key2).sort()).toEqual(bank.map(key2).sort());
+    });
+
+    it("reaches every sea spot's bank through the existing south gate without entering the Wilderness", () => {
+      const banks = spotsOf("sea").map(tilesNextTo);
+      const dryRoute = stepsFrom(
+        respawn,
+        (x, y) => blocks(x, y) || !!wildernessAt(x, y),
+      );
+      expect(
+        banks.every((bank) => bank.some((tile) => dryRoute.has(key2(tile)))),
+      ).toBe(true);
+
+      const gateShut = stepsFrom(
+        respawn,
+        (x, y) => blocks(x, y) || (y === 63 && (x === 18 || x === 19)),
+      );
+      expect(banks.flat().some((tile) => gateShut.has(key2(tile)))).toBe(false);
+    });
+
+    it("holds about 32×32 tiles of marsh, level with or north of the Grimfells", () => {
+      const land = region.flatMap((row, y) =>
+        row.flatMap((tile, x) =>
+          x >= 128 && !tile.blocks ? [[x, y] as const] : [],
+        ),
+      );
+      const ys = land.map(([, y]) => y);
+      const height = Math.max(...ys) - Math.min(...ys) + 1;
+      expect(height).toBeGreaterThanOrEqual(28);
+      expect(height).toBeLessThanOrEqual(36);
+      expect(Math.max(...ys)).toBeLessThan(95);
+      expect(Math.min(...ys)).toBeLessThan(71);
+    });
   });
 
   it("homes four Fenwings on walkable Lake shore beside the Tarn Oxen", () => {

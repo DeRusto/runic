@@ -43,6 +43,10 @@ export const FOOD_HEALS = new Map([
   ["cookedPerch", { perTick: 200, ticks: 4 }],
   ["cookedTrout", { perTick: 300, ticks: 4 }],
   ["cookedPike", { perTick: 500, ticks: 4 }],
+  // The sea fish (#396) step up from Pike.
+  ["cookedMullet", { perTick: 650, ticks: 4 }],
+  ["cookedSeaBass", { perTick: 800, ticks: 4 }],
+  ["cookedConger", { perTick: 1000, ticks: 4 }],
   // Wenna's drink (#389) heals less than cooked Pike, so it tops up without replacing Cooking.
   ["cider", { perTick: 300, ticks: 4 }],
   ["berryPerch", { perTick: 250, ticks: 4 }],
