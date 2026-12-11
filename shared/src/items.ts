@@ -25,6 +25,12 @@ export const ITEMS = {
   ashstone: STACKS,
   cinderglass: STACKS,
   heartflame: STACKS,
+  /** The Grimfells' Duskite vein (#386): its ore, the bluestone it gives on half its mines, and its three gems. */
+  duskiteOre: STACKS,
+  bluestone: STACKS,
+  murkstone: STACKS,
+  gloamglass: STACKS,
+  nightheart: STACKS,
   /** #232's essence find, which every vein rolls: a strange material until the player identifies it, then rune essence. */
   strangeMaterial: STACKS,
   runeEssence: STACKS,
@@ -284,8 +290,15 @@ export function itemName(id: string) {
 /** An item as the chat names it: its name in square brackets, which the client styles by its Quality. */
 export const itemTag = (id: string) => `[${itemName(id)}]`;
 
-/** The rare finds from Emberite veins, rarest last. Nothing uses them yet (spec §3). */
-export const GEMS = ["ashstone", "cinderglass", "heartflame"];
+/** The rare finds from Emberite and Duskite veins, rarest last in each set. Nothing uses them yet (spec §3). */
+export const GEMS = [
+  "ashstone",
+  "cinderglass",
+  "heartflame",
+  "murkstone",
+  "gloamglass",
+  "nightheart",
+];
 
 /** A player's two parallel inventory fields, which are also their save columns (spec D9). */
 export type HasInventory = {

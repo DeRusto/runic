@@ -101,7 +101,7 @@ A site that can be mined for ore. Every vein belongs to a site pool: one that ru
 _Avoid_: Ore rock, node, resource
 
 **Site pool**:
-An area where a kind of site appears at some of its spots at a time; when one runs out, it comes back at another. The region's Copper, Iron and Emberite veins, its five kinds of bush, and the Lake's fishing spots each have one.
+An area where a kind of site appears at some of its spots at a time; when one runs out, it comes back at another. The region's Copper, Iron, Emberite and Duskite veins, its five kinds of bush, and the Lake's fishing spots each have one.
 _Avoid_: Spawn area, zone
 
 **Spot**:
@@ -668,12 +668,19 @@ What a player catches at a fishing spot with a rod: **Perch** (Fishing 1), **Tro
 _Avoid_: Raw fish
 
 **Find**:
-A material a vein sometimes gives along with its ore on a successful mine: tin from Copper and Iron veins, coal from Iron veins, and gems from Emberite veins; and, from every vein, the essence find at 1 in 5, which is a strange material until the player identifies it (#232). A find is always 1.
+A material a vein sometimes gives along with its ore on a successful mine: tin from Copper and Iron veins, coal from Iron veins, gems from Emberite and Duskite veins, and bluestone from Duskite veins; and, from every vein, the essence find at 1 in 5, which is a strange material until the player identifies it (#232). A find is always 1.
 _Avoid_: Drop, extra, byproduct, bonus
 
 **Gem**:
-A rare find from an Emberite vein: Ashstone, Cinderglass or Heartflame, rarest last. Nothing uses gems yet.
+A rare find from an Emberite or Duskite vein, rarest last. An Emberite vein gives Ashstone, Cinderglass or Heartflame; a Duskite vein gives Murkstone, Gloamglass or Nightheart, split 70%, 25% and 5% the same way. Nothing uses the Duskite gems yet.
 _Avoid_: Jewel, stone
+
+**Duskite vein**:
+The vein of the Grimfells, mined at Mining 30 for Duskite ore. It holds 3 mines and regrows in 700 ticks. On half its mines it also gives a **bluestone** (coal's rate), a gem on 1 in 20 (Emberite's rate: Murkstone, Gloamglass or Nightheart), and the essence find. Like every vein it is a site in a pool (#386).
+_Avoid_: Duskite rock, Duskite node
+
+**Bluestone**:
+The find a Duskite vein gives on half its mines, a blue ore that stacks like coal. Brightember bars are smelted from Emberite ore and bluestone (#379).
 
 **Bar**:
 Metal made at a furnace from ore, plus a find for Bronze (tin) and Steel (coal), ready to become gear at an anvil.

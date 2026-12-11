@@ -38,8 +38,8 @@ export const TIERS = ["copper", "bronze", "iron", "steel", "emberite"] as const;
 export type Tier = (typeof TIERS)[number];
 /** The tiers that have veins: Bronze and Steel are smelted from another tier's ore and a find. */
 export type VeinTier = Exclude<Tier, "bronze" | "steel">;
-/** Every kind of vein: a tier's ore, or Runestone Hollow's essence rock. */
-export type VeinKind = VeinTier | "essence";
+/** Every kind of vein: a tier's ore, the Grimfells' Duskite (whose tier's gear comes later), or Runestone Hollow's essence rock. */
+export type VeinKind = VeinTier | "duskite" | "essence";
 export type TileKind = {
   ground: GroundKind;
   prop?: PropKind;
@@ -100,6 +100,7 @@ export const TILE_KINDS = {
   c: { ground: "grass", vein: "copper", blocks: true },
   i: { ground: "grass", vein: "iron", blocks: true },
   e: { ground: "ashen", vein: "emberite", blocks: true },
+  "^": { ground: "ashen", vein: "duskite", blocks: true },
   E: { ground: "moss", vein: "essence", blocks: true },
   L: { ground: "moss", villager: "hollis", blocks: true },
   Z: { ground: "moss", enemy: "skeletonMage", blocks: false },

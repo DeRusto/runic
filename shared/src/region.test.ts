@@ -79,6 +79,7 @@ const IS = {
   copper: (tile) => tile.vein === "copper",
   iron: (tile) => tile.vein === "iron",
   emberite: (tile) => tile.vein === "emberite",
+  duskite: (tile) => tile.vein === "duskite",
   essence: (tile) => tile.vein === "essence",
   birch: (tile) => tile.tree === "birch",
   oak: (tile) => tile.tree === "oak",
@@ -142,7 +143,7 @@ const nearestSteps = (kind: string, from: Map<string, number>) =>
 
 const key2 = ([x, y]: readonly [number, number]) => key(x, y);
 const asTile = ([x, y]: readonly [number, number]) => ({ x, y });
-const VEINS = ["copper", "iron", "emberite"] as const;
+const VEINS = ["copper", "iron", "emberite", "duskite"] as const;
 const BUSHES = [
   "berryBush",
   "dewpetalBush",
@@ -220,6 +221,7 @@ describe("the region", () => {
     ["copper", "mining", 9, 18],
     ["iron", "mining", 6, 12],
     ["emberite", "mining", 5, 9],
+    ["duskite", "mining", 5, 9],
     ["essence", "mining", 5, 9],
     ["berryBush", "herblaw", 12, 24],
     ["dewpetalBush", "herblaw", 5, 8],
@@ -237,6 +239,62 @@ describe("the region", () => {
       expect(tilesOf(kind)).toEqual([]);
     },
   );
+
+  describe("the Grimfells (#386)", () => {
+    /** The painted hills: about 32×24 tiles in the south-east corner of the south third. */
+    const GRIMFELLS = { left: 95, right: 126, top: 71, bottom: 94 };
+    /** The south-west of the south third, the ground the Wilderness will take (spec: about 32 tiles across), south of the road from the gate that runs along its north edge (y 64–65). */
+    const inWilderness = (x: number, y: number) => x <= 33 && y >= 67;
+    const inGrimfells = ([x, y]: readonly [number, number]) =>
+      x >= GRIMFELLS.left &&
+      x <= GRIMFELLS.right &&
+      y >= GRIMFELLS.top &&
+      y <= GRIMFELLS.bottom;
+    /** Any pool's spot may hold a vein or bush that blocks, so the walk can't count on crossing one. */
+    const poolSpots = new Set(
+      pools.flatMap(({ spots }) => spots.map(({ x, y }) => key(x, y))),
+    );
+    const withoutWilderness = stepsFrom(
+      respawn,
+      (x, y) => blocks(x, y) || inWilderness(x, y) || poolSpots.has(key(x, y)),
+    );
+
+    it("keeps every Duskite vein spot on the hills, in one pool of Mining 30 veins", () => {
+      expect(spotsOf("duskite").filter((spot) => !inGrimfells(spot))).toEqual(
+        [],
+      );
+      expect(
+        pools.filter((pool) => pool.kind === "duskite").map((p) => p.skill),
+      ).toEqual(["mining"]);
+    });
+
+    it("lets a player walk from the respawn tile next to every Duskite vein spot without entering the Wilderness", () => {
+      expect(
+        spotsOf("duskite").filter(
+          (spot) =>
+            !tilesNextTo(spot).some(([x, y]) =>
+              withoutWilderness.has(key(x, y)),
+            ),
+        ),
+      ).toEqual([]);
+    });
+
+    it("reaches the hills' far corner on foot from the respawn tile", () => {
+      expect(withoutWilderness.has(key(GRIMFELLS.right - 1, 93))).toBe(true);
+    });
+
+    it("looks like hills: thicket slopes and bare scree, with rock outcrops", () => {
+      const tiles = region
+        .slice(GRIMFELLS.top, GRIMFELLS.bottom + 1)
+        .flatMap((row) => row.slice(GRIMFELLS.left, GRIMFELLS.right + 1));
+      expect(tiles).toHaveLength(32 * 24);
+      const share = (match: (tile: TileKind) => boolean) =>
+        tiles.filter(match).length / tiles.length;
+      expect(share((tile) => tile.ground === "thicket")).toBeGreaterThan(0.3);
+      expect(share((tile) => tile.ground === "ashen")).toBeGreaterThan(0.15);
+      expect(share((tile) => tile.prop === "rock")).toBeGreaterThan(0.03);
+    });
+  });
 
   it("puts one small pool in each pocket a shortcut opens", () => {
     expect(
@@ -667,21 +725,28 @@ describe("the region", () => {
     ).toHaveLength(7);
   });
 
-  it("runs the town's south road to a locked double gate, and nothing past it can be reached", () => {
+  it("runs the town's south road through an open gateway in the south wall, the only way into the south third (#386)", () => {
     expect([region[63]![18]!.prop, region[63]![19]!.prop]).toEqual([
-      "gate",
-      "gate",
+      undefined,
+      undefined,
     ]);
-    expect([blocks(18, 63), blocks(19, 63)]).toEqual([true, true]);
-    for (let y = 57; y <= 62; y++)
+    expect([blocks(18, 63), blocks(19, 63)]).toEqual([false, false]);
+    expect([IS.path(region[63]![18]!), IS.path(region[63]![19]!)]).toEqual([
+      true,
+      true,
+    ]);
+    for (let y = 57; y <= 64; y++)
       expect([IS.path(region[y]![18]!), IS.path(region[y]![19]!)]).toEqual([
         true,
         true,
       ]);
-    expect(reachable.has(key(18, 62))).toBe(true);
-    expect([...reachable.keys()].filter((k) => +k.split(",")[1]! > 63)).toEqual(
-      [],
+    expect(reachable.has(key(18, 64))).toBe(true);
+    // Shut the gateway and nothing south of the wall is reachable.
+    const shut = stepsFrom(
+      respawn,
+      (x, y) => blocks(x, y) || (y === 63 && (x === 18 || x === 19)),
     );
+    expect([...shut.keys()].filter((k) => +k.split(",")[1]! > 63)).toEqual([]);
   });
 });
 
