@@ -64,6 +64,18 @@ _Avoid_: Miner, overseer
 The barkeep, the villager in Pickstead who sells a drink that heals a little and passes on rumours about the Wilderness and the areas beyond (#379).
 _Avoid_: Innkeeper (the Inn is the village's building), tavern keeper
 
+**The Saltfen**:
+The salt marsh and tidal shore on the region's east edge, the safe area for levels 35 to 45, where sea spots, the Herblaw-30 marsh plant and a band-40 hide beast are found, with Brackwater among them. The region grows east to hold it, and players reach it from the village side and the Grimfells without crossing the Wilderness (#380).
+_Avoid_: Marsh, swamp, bog
+
+**Brackwater**:
+The stilt hamlet in the Saltfen, with a range but no bank and no store. Maelis lives there, and Jory visits on his rounds (#380).
+_Avoid_: Village (that is where players spawn), fishing village
+
+**Maelis**:
+The eel-fisher, the villager in Brackwater who explains the fen and the sea spots to players (#380).
+_Avoid_: Fisher (that is Tamsin), angler
+
 **Inn**:
 The village's south-west building, with the range outside its door.
 _Avoid_: Tavern, pub
@@ -71,6 +83,10 @@ _Avoid_: Tavern, pub
 **Lake**:
 The body of water in the region, where players fish from the bank. Water can't be walked on. It is one kind of water among those a region may hold, alongside a river or the sea.
 _Avoid_: Pond, mere
+
+**Sea**:
+The salt water along the Saltfen's shore, the region's second kind of water after the Lake. It can't be walked on, and players fish it from the shore at sea spots (#380).
+_Avoid_: Ocean, coast (that is the land beside it)
 
 **Smithy**:
 The part of the village where the furnace, anvil, workbench and Blacksmith stand.
@@ -99,6 +115,10 @@ _Avoid_: Choppable tree, node, resource
 **Fishing spot**:
 A site on the water at the edge of the bank, fished from the land beside it, that shows as rippling water. It sits on a spot of the shore's site pool, runs out after use, and comes back at another spot along the shore.
 _Avoid_: Fishing pool, fishing hole, school
+
+**Sea spot**:
+A fishing spot on the sea, found only along the Saltfen's shore and fished with the same rod. It needs Fishing 25, and gives the level-25 sea fish unless the player's level lets a better one come up (#380).
+_Avoid_: Saltwater spot, net spot
 
 **Furnace**:
 A small building in the smithy where a player turns ore into bars. Not a house.
@@ -473,7 +493,7 @@ The drunk, the first mark, who stands outside the inn's door. Pickpocketing him 
 _Avoid_: Drunkard, the sot
 
 **Jory**:
-The travelling pedlar, a villager who travels on a fixed round between the village square and Pickstead with his pack, and barters with players wherever he stands (#379). Like Marta and Odo he can also be pickpocketed: that needs Thieving 10 and pays coins, and now and then a rope as well (#251).
+The travelling pedlar, a villager who travels on a fixed round with his pack, from the village square to Pickstead to Brackwater and back, and barters with players wherever he stands (#379, #380). Like Marta and Odo he can also be pickpocketed: that needs Thieving 10 and pays coins, and now and then a rope as well (#251).
 _Avoid_: Peddler, trader, merchant
 
 **Barter**:
@@ -631,7 +651,7 @@ The wood a player takes from a tree: birch, oak or charwood logs. A successful c
 _Avoid_: Wood, lumber, timber
 
 **Fish**:
-What a player catches at a fishing spot with a rod: **Perch** (Fishing 1), **Trout** (10) or **Pike** (20). Every fishing spot can give any of them. A catch is a perch unless the player's level lets a better fish come up instead. Fish are caught raw, so they are a material, not food, and can't be eaten until the range cooks them. A successful catch gives 1, and fish stack like ore.
+What a player catches at a fishing spot with a rod: **Perch** (Fishing 1), **Trout** (10) or **Pike** (20) at the Lake, and three sea fish (25, 30 and 40, named at build) at a sea spot (#380). Every lake spot can give any of the lake fish, and every sea spot any of the sea fish. A catch is the spot's lowest fish unless the player's level lets a better fish come up instead. Fish are caught raw, so they are a material, not food, and can't be eaten until the range cooks them. A successful catch gives 1, and fish stack like ore.
 _Avoid_: Raw fish
 
 **Find**:
