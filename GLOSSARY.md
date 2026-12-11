@@ -312,6 +312,10 @@ _Avoid_: Bandit, brigand, player killer
 **Briarwolf**:
 A band-20 beast that roams the Wilderness's shallow band in packs of three. It attacks any player within notice range, whatever their level. It leaves Briarwolf hide, bones and curios, and an elite can leave an Emberite piece from its hoard (#394).
 
+**Pack**:
+A group of enemies of one kind whose homes share a pack name in the map. Its members roam together and can fight the same player. The enemy's stats set how many homes each pack has.
+_Avoid_: Group, herd
+
 **Hide**:
 The skin a hide creature leaves with each of its killers, one to a player, every kill. It stacks like ore, and Leatherworking works two of a band's hides into its pieces.
 _Avoid_: Pelt, leather (that's what the pieces are made of)

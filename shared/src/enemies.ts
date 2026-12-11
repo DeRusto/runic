@@ -52,9 +52,6 @@ const BONE_DROP_CHANCE = 2 / 3;
 /** How often an enemy leaves one of its curios, unless tuned (#382). */
 const CURIO_CHANCE = 1 / 10;
 
-/** The number of homes in each Briarwolf pack (#394). */
-export const BRIARWOLF_PACK_SIZE = 3;
-
 /** An enemy's curio row: its own curios with their weights, commonest first, so the last and funniest is the rarest (#382). */
 const curioRow = (
   curios: readonly (readonly [CurioId, number])[],
@@ -97,6 +94,8 @@ type EnemyStats = {
   wanderChance: number;
   wanderTiles: number;
   leashTiles: number;
+  /** Only an enemy with this lives in packs: the number of homes each pack has in the map (#394). */
+  packSize?: number;
   /** Only an enemy with this attacks first. */
   noticeTiles?: number;
   /** Set on #238's docile creatures: they never fight back, never leash and never wander — they stand where they are while they are hit. */
@@ -503,6 +502,7 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     wanderTiles: 2,
     noticeTiles: 3,
     leashTiles: 4,
+    packSize: 3,
     bone: { item: "bones", chance: BONE_DROP_CHANCE },
     loot: [
       { category: "material", chance: 1, items: [{ item: "briarwolfHide" }] },

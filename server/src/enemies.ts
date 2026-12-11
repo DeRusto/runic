@@ -221,6 +221,7 @@ export class Enemies {
   }
 
   private roamPack(tick: number, members: PackMember[]) {
+    // A pack roams only as a whole, so the others wait while one fights or lies dead.
     if (members.some(({ enemy }) => enemy.state !== "idle")) return;
     const { enemy: first, memory: firstMemory } = members[0]!;
     const dx = first.x - firstMemory.home.x;
@@ -307,7 +308,7 @@ export class Enemies {
     );
   }
 
-  /** The nearest reachable player in range. Pack hunters can share a target (Phase 13, #394). */
+  /** The nearest reachable player in range that no other enemy of its kind is after (spec §4). Members of one pack can share a target (#394). */
   private noticedBy(
     enemy: SyncedEnemy,
     noticeTiles: number,

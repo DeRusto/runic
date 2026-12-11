@@ -100,6 +100,17 @@ describe("loadRegion", () => {
     ).toThrow(message);
   });
 
+  it("refuses a pack name on the home of an enemy that does not live in packs", () => {
+    const home = {
+      type: "enemyHome",
+      ...at(1, 1),
+      properties: [property("enemy", "spider"), property("pack", "west")],
+    };
+    expect(() =>
+      load(mapWith({}, [respawn, home, wildernessBand("shallow", 1, 1)])),
+    ).toThrow('"spider" does not live in packs');
+  });
+
   it("paints Wilderness bands over existing ground and features", () => {
     const { tiles } = load(
       mapWith({}, [
