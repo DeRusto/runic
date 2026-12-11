@@ -695,7 +695,7 @@ A grey-green marsh plant picked from its own bush in the Saltfen, at Herblaw 30.
 _Avoid_: Saltwort
 
 **Strong potion**:
-A **Strong Might**, **Strong Fortitude** or **Strong Avoidance** potion, made at Herblaw 30 by mixing one Brinewort into one finished plain potion of that Virtue; mixing pays experience like any other mix. It carries the same Virtue for the same two minutes at a larger size (+200 to the hit, +40% max health, +2 to Avoidance), above the plain potion and below the Bloodthorn potion. Drinking one refreshes any potion buff, never stacking (#397).
+A **Strong might**, **Strong fortitude** or **Strong avoidance** potion, made at Herblaw 30 by mixing one Brinewort into one finished plain potion of that Virtue; mixing pays experience like any other mix. It carries the same Virtue for the same two minutes at a larger size (+200 to the hit, +40% max health, +2 to Avoidance), above the plain potion and below the Bloodthorn potion. Drinking one refreshes any potion buff, never stacking (#397).
 _Avoid_: Super potion, greater potion
 
 **Vial**:
