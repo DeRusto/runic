@@ -329,20 +329,19 @@ describe.each([
     expect(sim.isBusy("a")).toBe(true);
   });
 
-  if (target !== "jory")
-    test("talk still opens once the stun ends", () => {
-      const sim = thief(() => FAIL, { tiles, thievingXp: xpForLevel(level) });
-      sim.queuePickpocket("a", target);
-      runTicks(sim, 1 + STUN_TICKS);
-      sim.queueVisit("a", target);
-      expect(runTicks(sim, 1)).toContainEqual(
-        expect.objectContaining({
-          type: "talk",
-          player: "a",
-          villager: target,
-        }),
-      );
-    });
+  test("talk still opens once the stun ends", () => {
+    const sim = thief(() => FAIL, { tiles, thievingXp: xpForLevel(level) });
+    sim.queuePickpocket("a", target);
+    runTicks(sim, 1 + STUN_TICKS);
+    sim.queueVisit("a", target);
+    expect(runTicks(sim, 1)).toContainEqual(
+      expect.objectContaining({
+        type: "talk",
+        player: "a",
+        villager: target,
+      }),
+    );
+  });
 });
 
 describe("the villagers who aren't marks", () => {

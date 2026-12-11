@@ -104,7 +104,7 @@ export const CURRENT_TIERS: readonly Tier[] = TIERS.slice(
   TIERS.indexOf("emberite"),
 );
 
-/** Whether `item` is a bar or piece of gear of a current tier, improved or not, which Jory never gives (#379). Ore is neither. */
+/** Whether `item` is of a current tier, improved or not, which Jory never gives (#379): its bars and gear, and every other item named for the tier but its ore. */
 export function givesCurrentTier(item: string): boolean {
   const { base } = itemParts(item);
   const tier = [...CURRENT_TIERS]

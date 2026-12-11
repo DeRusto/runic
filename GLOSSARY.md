@@ -531,7 +531,7 @@ Jory's job: a short list of swaps, one item for another with no coins, that chan
 _Avoid_: Trade (that is between players), deal, exchange
 
 **Round**:
-Jory's fixed walk from stop to stop: the village square, then Pickstead, then back, with the same stay of 10 minutes at each, about 20 minutes in all (#391). He stands at one stop at a time, and his round and list start over when the server does. Brackwater becomes a third stop with the Saltfen (#380).
+Jory's fixed order of stops, moving from one to the next at once: the village square, then Pickstead, then back, with the same stay of 10 minutes at each, about 20 minutes in all (#391). He stands at one stop at a time, and his round and list start over when the server does. Brackwater becomes a third stop with the Saltfen (#380).
 _Avoid_: Route, patrol, schedule
 
 **Stop**:
