@@ -1,0 +1,271 @@
+<!doctype html>
+<!--
+  PROTOTYPE, throwaway (DeRusto/runic#406). Do not merge into main.
+  Question: how should the /admin page look and behave?
+  Three layout variants on one page, switched with ?variant=A|B|C or the bottom bar / arrow keys.
+  All data is fake and lives in memory; "polling" re-reads the fake server every 5 seconds.
+  Run: npm run dev, then open http://localhost:5173/prototype-admin/
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Runic admin (prototype)</title>
+    <style>
+      :root {
+        --bg: #1b2330;
+        --panel: #243044;
+        --line: #33425c;
+        --text: #e6e9ef;
+        --dim: #93a0b8;
+        --gold: #e8c766;
+        --red: #e5736b;
+        --green: #7bc98a;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui; padding-bottom: 70px; }
+      h1, h2, h3 { margin: 0 0 8px; font-weight: 600; }
+      h1 { font-size: 18px; }
+      h2 { font-size: 15px; color: var(--gold); }
+      button { font: inherit; background: #34445f; color: var(--text); border: 1px solid #4a5d80; border-radius: 4px; padding: 3px 9px; cursor: pointer; }
+      button:hover { background: #40537a; }
+      button.danger { border-color: #8c4a45; color: #ffb3ad; }
+      button.ok { border-color: #4f8a5a; color: #b9f0c3; }
+      input, textarea { font: inherit; background: #141b26; color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 5px 8px; }
+      table { border-collapse: collapse; width: 100%; }
+      th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+      th { color: var(--dim); font-weight: 500; font-size: 12px; text-transform: uppercase; }
+      .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px; }
+      .dim { color: var(--dim); }
+      .tag { font-size: 11px; padding: 1px 6px; border-radius: 9px; background: #3a2f22; color: var(--gold); }
+      .tag.red { background: #43252a; color: var(--red); }
+      .tag.green { background: #20382a; color: var(--green); }
+      .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+      .stub { border: 1px dashed var(--line); border-radius: 6px; padding: 12px; color: var(--dim); }
+      .topbar { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+      #log { position: fixed; right: 12px; bottom: 64px; width: 320px; max-height: 40vh; overflow: auto; font-size: 12px; }
+      #log div { background: #141b26; border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; margin-top: 4px; }
+      #switcher { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 10px; align-items: center;
+        background: #fff; color: #111; border-radius: 999px; padding: 6px 12px; box-shadow: 0 4px 16px #0008; font-weight: 600; z-index: 10; }
+      #switcher button { background: #111; color: #fff; border: 0; border-radius: 999px; width: 28px; height: 28px; padding: 0; }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="log" aria-live="polite"></div>
+    <div id="switcher">
+      <button id="prev" aria-label="Previous variant">&larr;</button>
+      <span id="variantLabel"></span>
+      <button id="next" aria-label="Next variant">&rarr;</button>
+    </div>
+    <script type="module">
+      // ---------- Fake server (stands in for /api/admin/*) ----------
+      const startedAt = Date.now() - 3 * 3600_000 - 17 * 60_000;
+      const accounts = [
+        { username: "Brandon", admin: true, cutOff: false },
+        { username: "Mira", admin: false, cutOff: false },
+        { username: "Tobbe", admin: false, cutOff: false },
+        { username: "Quill", admin: false, cutOff: false },
+        { username: "Ash", admin: false, cutOff: true },
+        { username: "Jory99", admin: false, cutOff: false },
+      ];
+      const places = ["Pickstead", "Grimfells", "Saltfen", "Brackwater", "Wilderness"];
+      let online = [
+        { username: "Brandon", place: "Pickstead", since: Date.now() - 40 * 60_000, combat: false },
+        { username: "Mira", place: "Grimfells", since: Date.now() - 95 * 60_000, combat: true },
+        { username: "Tobbe", place: "Saltfen", since: Date.now() - 8 * 60_000, combat: false, dropped: true },
+      ];
+      let ticks = 0;
+      const server = {
+        // Mutates a little each poll so the 5-second refresh is visible.
+        online() {
+          for (const p of online) {
+            if (Math.random() < 0.3) p.place = places[Math.floor(Math.random() * places.length)];
+            if (Math.random() < 0.3) p.combat = !p.combat;
+          }
+          if (Math.random() < 0.2) {
+            const off = accounts.filter((a) => !a.cutOff && !online.some((p) => p.username === a.username));
+            if (off.length) online.push({ username: off[0].username, place: "Pickstead", since: Date.now(), combat: false });
+          }
+          return online.map((p) => ({ ...p }));
+        },
+        status() {
+          const uptime = (Date.now() - startedAt) / 1000;
+          ticks = Math.round(uptime * (9.6 + Math.random() * 0.4)); // shortcut: fake ~10 ticks/s
+          return { uptime, ticks, expected: Math.round(uptime * 10), lastSave: Date.now() - 41_000 };
+        },
+        accounts: () => accounts.map((a) => ({ ...a, online: online.some((p) => p.username === a.username) })),
+        kick(u) { online = online.filter((p) => p.username !== u); return `Kicked ${u} (saved first).`; },
+        cutOff(u) { accounts.find((a) => a.username === u).cutOff = true; online = online.filter((p) => p.username !== u); return `Cut off ${u}; their player was kicked.`; },
+        restore(u) { accounts.find((a) => a.username === u).cutOff = false; return `Restored ${u}.`; },
+        resetPassword(u) { return `New password for ${u}: ${Math.random().toString(36).slice(2, 10)} (show once, copy it now).`; },
+        broadcast(text) { return `Broadcast sent: "${text}"`; },
+        saveNow() { return "Saved everyone."; },
+        restart() { return "Restart requested: saves everyone, exits 0, Coolify brings it back."; },
+      };
+
+      // ---------- Shared helpers ----------
+      const $ = (s, el = document) => el.querySelector(s);
+      const mins = (ms) => { const m = Math.floor(ms / 60_000); return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`; };
+      const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+      function log(msg) { const d = document.createElement("div"); d.textContent = msg; $("#log").prepend(d); }
+      function act(name, u, confirmText) {
+        if (confirmText && !confirm(confirmText)) return;
+        log(server[name](u)); refresh();
+      }
+      function onlineTags(p) {
+        return (p.combat ? ' <span class="tag red">in combat</span>' : "") + (p.dropped ? ' <span class="tag">connection dropped</span>' : "");
+      }
+      function healthTag(s) {
+        const pct = Math.round((100 * s.ticks) / s.expected);
+        return `<span class="tag ${pct >= 97 ? "green" : "red"}">${pct}% of expected ticks</span>`;
+      }
+      const broadcastBox = (id) => `<form class="row" data-broadcast><input id="${id}" placeholder="Message every player's chat box" style="flex:1" maxlength="200" aria-label="Broadcast message"><button>Broadcast</button></form>`;
+      const serverButtons = `<button data-act="saveNow">Save now</button> <button class="danger" data-act="restart" data-confirm="Restart the server? Everyone is saved and disconnected for a moment.">Restart</button>`;
+      window.act = act;
+
+      // ---------- Variant A: table with a side column ----------
+      function VariantA(d) {
+        return `
+          <div class="topbar"><h1>Runic admin</h1><span class="dim">Refreshed ${d.ago} &middot; every 5s</span></div>
+          <div style="display:grid;grid-template-columns:1fr 320px;gap:16px;padding:16px">
+            <div class="panel">
+              <h2>Online (${d.online.length})</h2>
+              <table>
+                <tr><th>Player</th><th>Where</th><th>Online for</th><th></th></tr>
+                ${d.online.map((p) => `<tr>
+                  <td>${esc(p.username)}${onlineTags(p)}</td><td>${p.place}</td><td>${mins(Date.now() - p.since)}</td>
+                  <td class="row" style="justify-content:flex-end">
+                    <button onclick="act('kick','${p.username}')">Kick</button>
+                    <button class="danger" onclick="act('cutOff','${p.username}','Cut off ${p.username}? Their player is kicked at once.')">Cut off</button>
+                    <button onclick="act('resetPassword','${p.username}','Reset ${p.username}\\'s password?')">Reset password</button>
+                  </td></tr>`).join("") || `<tr><td colspan="4" class="dim">Nobody is online.</td></tr>`}
+              </table>
+              <h2 style="margin-top:20px">Cut off accounts</h2>
+              ${d.accounts.filter((a) => a.cutOff).map((a) => `<div class="row">${esc(a.username)} <button class="ok" onclick="act('restore','${a.username}')">Restore</button></div>`).join("") || '<p class="dim">None.</p>'}
+              <div class="stub" style="margin-top:20px">Reset password or cut off an <em>offline</em> account? Not reachable in this layout.</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:16px">
+              <div class="panel"><h2>Broadcast</h2>${broadcastBox("bcA")}</div>
+              <div class="panel"><h2>Server</h2>
+                <p>Up ${mins(d.status.uptime * 1000)} &middot; ${healthTag(d.status)}</p>
+                <p class="dim">Last save ${Math.round((Date.now() - d.status.lastSave) / 1000)}s ago</p>
+                <div class="row">${serverButtons}</div>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      // ---------- Variant B: console with a player drawer ----------
+      let selected = null;
+      function VariantB(d) {
+        const p = d.online.find((x) => x.username === selected);
+        return `
+          <div class="topbar">
+            <h1>Runic admin</h1>
+            <div class="row"><span>Up ${mins(d.status.uptime * 1000)}</span>${healthTag(d.status)}<span class="dim">${d.online.length} online</span>${serverButtons}</div>
+          </div>
+          <div style="display:flex;min-height:calc(100vh - 140px)">
+            <div style="flex:1;padding:16px;display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start">
+              ${d.online.map((x) => `
+                <button style="width:200px;text-align:left;padding:10px;${x.username === selected ? "outline:2px solid var(--gold)" : ""}" onclick="selectB('${x.username}')">
+                  <strong>${esc(x.username)}</strong><br><span class="dim">${x.place} &middot; ${mins(Date.now() - x.since)}</span><br>${onlineTags(x) || "&nbsp;"}
+                </button>`).join("") || '<p class="dim">Nobody is online.</p>'}
+            </div>
+            <aside class="panel" style="width:340px;border-radius:0;border-width:0 0 0 1px">
+              ${p ? `
+                <h2>${esc(p.username)}</h2>
+                <p class="dim">${p.place} &middot; online ${mins(Date.now() - p.since)}${onlineTags(p)}</p>
+                <div class="row">
+                  <button onclick="act('kick','${p.username}')">Kick</button>
+                  <button class="danger" onclick="act('cutOff','${p.username}','Cut off ${p.username}? Their player is kicked at once.')">Cut off</button>
+                  <button onclick="act('resetPassword','${p.username}','Reset ${p.username}\\'s password?')">Reset password</button>
+                </div>
+                <div class="stub" style="margin-top:16px">Player inspection lands here: stats, inventory, bank (read-only).</div>`
+              : selected ? `<p class="dim">${esc(selected)} is no longer online.</p>` : '<p class="dim">Pick a player to act on them.</p>'}
+              <h2 style="margin-top:20px">Cut off</h2>
+              ${d.accounts.filter((a) => a.cutOff).map((a) => `<div class="row">${esc(a.username)} <button class="ok" onclick="act('restore','${a.username}')">Restore</button></div>`).join("") || '<p class="dim">None.</p>'}
+            </aside>
+          </div>
+          <div style="position:fixed;left:0;right:0;bottom:56px;padding:8px 16px;background:#141b26;border-top:1px solid var(--line)">${broadcastBox("bcB")}</div>
+          <p class="dim" style="position:fixed;left:16px;bottom:100px">Refreshed ${d.ago}</p>`;
+      }
+      window.selectB = (u) => { selected = u; render(); };
+
+      // ---------- Variant C: tabs, every account searchable ----------
+      let tab = "online", query = "";
+      function VariantC(d) {
+        const tabs = [["online", `Online (${d.online.length})`], ["accounts", "All accounts"], ["server", "Server"]];
+        const accountRow = (a, p) => `<tr>
+          <td>${esc(a.username)}${a.admin ? ' <span class="tag">admin</span>' : ""}${a.cutOff ? ' <span class="tag red">cut off</span>' : ""}</td>
+          <td>${p ? `<span class="tag green">online</span> ${p.place}${onlineTags(p)}` : '<span class="dim">offline</span>'}</td>
+          <td class="row" style="justify-content:flex-end">
+            ${p ? `<button onclick="act('kick','${a.username}')">Kick</button>` : ""}
+            ${a.cutOff ? `<button class="ok" onclick="act('restore','${a.username}')">Restore</button>`
+              : `<button class="danger" onclick="act('cutOff','${a.username}','Cut off ${a.username}?${p ? " Their player is kicked at once." : ""}')">Cut off</button>`}
+            <button onclick="act('resetPassword','${a.username}','Reset ${a.username}\\'s password?')">Reset password</button>
+          </td></tr>`;
+        let body;
+        if (tab === "online") {
+          body = `<table><tr><th>Player</th><th>Status</th><th></th></tr>${d.online.map((p) => accountRow(d.accounts.find((a) => a.username === p.username), p)).join("")}</table>`;
+        } else if (tab === "accounts") {
+          const list = d.accounts.filter((a) => a.username.toLowerCase().includes(query.toLowerCase()));
+          body = `<input id="q" placeholder="Search accounts" value="${esc(query)}" aria-label="Search accounts" style="margin-bottom:8px">
+            <table><tr><th>Account</th><th>Status</th><th></th></tr>${list.map((a) => accountRow(a, d.online.find((p) => p.username === a.username))).join("")}</table>`;
+        } else {
+          body = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px">
+              <div class="panel"><div class="dim">Uptime</div><div style="font-size:22px">${mins(d.status.uptime * 1000)}</div></div>
+              <div class="panel"><div class="dim">Tick health</div><div style="font-size:22px">${d.status.ticks.toLocaleString()} / ${d.status.expected.toLocaleString()}</div>${healthTag(d.status)}</div>
+              <div class="panel"><div class="dim">Last save</div><div style="font-size:22px">${Math.round((Date.now() - d.status.lastSave) / 1000)}s ago</div></div>
+            </div><div class="row">${serverButtons}</div>`;
+        }
+        return `
+          <div class="topbar"><h1>Runic admin</h1><span class="dim">Refreshed ${d.ago}</span></div>
+          <div style="max-width:900px;margin:16px auto;padding:0 16px">
+            <div class="panel" style="margin-bottom:16px"><h2>Broadcast</h2>${broadcastBox("bcC")}</div>
+            <div class="row" role="tablist" style="margin-bottom:8px">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${k === tab}" style="${k === tab ? "background:var(--gold);color:#111" : ""}" onclick="tabC('${k}')">${l}</button>`).join("")}</div>
+            <div class="panel">${body}</div>
+          </div>`;
+      }
+      window.tabC = (k) => { tab = k; render(); };
+
+      // ---------- Poll + render + switcher ----------
+      const variants = { A: ["Table + side column", VariantA], B: ["Console + player drawer", VariantB], C: ["Tabs + all accounts", VariantC] };
+      const keys = Object.keys(variants);
+      let data, fetchedAt;
+      function refresh() { data = { online: server.online(), status: server.status(), accounts: server.accounts() }; fetchedAt = Date.now(); render(); }
+      function render() {
+        const v = new URLSearchParams(location.search).get("variant") ?? "A";
+        const [label, View] = variants[v] ?? variants.A;
+        // Keep typed text and focus across the 5-second re-render.
+        const focusId = document.activeElement?.id, typed = {};
+        document.querySelectorAll("#app input").forEach((i) => (typed[i.id] = i.value));
+        $("#app").innerHTML = View({ ...data, ago: new Date(fetchedAt).toLocaleTimeString() });
+        for (const [id, val] of Object.entries(typed)) { const i = document.getElementById(id); if (i) i.value = val; }
+        if (focusId && document.getElementById(focusId)) document.getElementById(focusId).focus();
+        $("#variantLabel").textContent = `${v} (${label})`;
+      }
+      function go(step) {
+        const cur = new URLSearchParams(location.search).get("variant") ?? "A";
+        const next = keys[(keys.indexOf(cur) + step + keys.length) % keys.length];
+        history.replaceState(null, "", `?variant=${next}`); render();
+      }
+      $("#prev").onclick = () => go(-1);
+      $("#next").onclick = () => go(1);
+      addEventListener("keydown", (e) => {
+        if (e.target.closest("input,textarea,[contenteditable]")) return;
+        if (e.key === "ArrowLeft") go(-1);
+        if (e.key === "ArrowRight") go(1);
+      });
+      document.addEventListener("submit", (e) => {
+        e.preventDefault(); const i = e.target.querySelector("input");
+        if (i.value.trim()) { log(server.broadcast(i.value.trim())); i.value = ""; }
+      });
+      document.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-act]"); if (b) act(b.dataset.act, null, b.dataset.confirm);
+      });
+      document.addEventListener("input", (e) => { if (e.target.id === "q") { query = e.target.value; render(); } });
+      refresh();
+      setInterval(refresh, 5000);
+    </script>
+  </body>
+</html>
