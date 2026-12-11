@@ -94,6 +94,7 @@ const GROUND_VALUES = {
   path: 1,
   ashen: 1,
   water: 1,
+  sea: 1,
   moss: 1,
   cobble: 1,
 } satisfies Record<TileKind["ground"], 1>;
@@ -331,7 +332,7 @@ export function loadRegion(
     if (inside.length > 1) fail(`the spot at ${x},${y} is inside two pools`);
     // A site on water is fished from the bank; any other stands on open ground.
     if (GATHERING[inside[0]!.skill].onWater) {
-      if (tile.ground !== "water")
+      if (!groundBlocks(tile.ground))
         fail(`a ${siteName(inside[0]!)} at ${x},${y} must be on water`);
     } else if (tile.blocks)
       fail(`a spot stands on a blocking tile at ${x},${y}`);

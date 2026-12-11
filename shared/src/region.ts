@@ -12,9 +12,10 @@ import type { TreeKind } from "./woodcutting.ts";
 
 /** `moss` is Runestone Hollow's mossy stone floor; `cobble` is the village's streets. */
 export type GroundKind =
-  "grass" | "thicket" | "path" | "ashen" | "water" | "moss" | "cobble";
-/** Water can never be walked on, with or without a site on it. */
-export const groundBlocks = (ground: GroundKind) => ground === "water";
+  "grass" | "thicket" | "path" | "ashen" | "water" | "sea" | "moss" | "cobble";
+/** Water, the Lake's or the sea's, can never be walked on, with or without a site on it. */
+export const groundBlocks = (ground: GroundKind) =>
+  ground === "water" || ground === "sea";
 /**
  * `standingStone` marks the Wilderness border and stands among Runestone Hollow's ruins.
  * `appleBarrel`, `carrotCrate` and `fruitBasket` are the goods outside the general store.
@@ -153,6 +154,7 @@ export const TILE_KINDS = {
   v: { ground: "ashen", strongbox: "boneyard", blocks: true },
   V: { ground: "moss", strongbox: "hollow", blocks: true },
   "~": { ground: "water", blocks: true },
+  "≈": { ground: "sea", blocks: true },
   H: { ground: "grass", house: "wall", blocks: true },
   D: { ground: "grass", house: "door", blocks: true },
   W: { ground: "path", prop: "well", blocks: true },
