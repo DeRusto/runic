@@ -86,6 +86,14 @@ test("a Greypine tree gives a Greypine log and 48 experience to a woodcutter at 
   expect(player("b").skills.woodcuttingXp).toBe(xpForLevel(30) + 48);
 });
 
+test("a chop intent on a Greypine tree below Woodcutting 30 leaves the tree, inventory and experience alone", () => {
+  addAt("b", xpForLevel(29), 7, 2);
+  chop(GREYPINE, "b");
+  expect(chopsLeft(GREYPINE)).toBe(3);
+  expect(player("b").inventory[0]).toBe("");
+  expect(player("b").skills.woodcuttingXp).toBe(xpForLevel(29));
+});
+
 test("a run-out tree is a stump that still blocks, and grows back in place after its regrow time", () => {
   addAt("b", 0, 5, 2);
   for (let i = 0; i < 4; i++) chop(BIRCH, "b");

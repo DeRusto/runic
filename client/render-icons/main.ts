@@ -73,11 +73,9 @@ Object.assign(PACK_ICONS, {
   birchBow: icon("bow-and-crossbow-rpg-icons", 1),
   oakBow: icon("bow-and-crossbow-rpg-icons", 12),
   charwoodBow: icon("bow-and-crossbow-rpg-icons", 17),
-  greypineBow: icon("bow-and-crossbow-rpg-icons", 17),
   birchStaff: icon("50-rpg-staff-icons", 2),
   oakStaff: icon("50-rpg-staff-icons", 1),
   charwoodStaff: icon("50-rpg-staff-icons", 49),
-  greypineStaff: icon("50-rpg-staff-icons", 49),
   oakLog: icon(DWARF, 35),
   gossamerCloak: icon("50-rpg-armor-icons", 38),
 });
@@ -117,6 +115,11 @@ const RECOLOURED: { id: string; url: string; look: Look; mix?: number }[] = [
   { id: "charwoodLog", url: icon(DWARF, 35), look: { tint: 0x6a3a30 } },
   // Greypine (#388): the same log and staff, in the grey of its bark.
   { id: "greypineLog", url: icon(DWARF, 35), look: { tint: 0x8c8f99 } },
+  {
+    id: "greypineBow",
+    url: icon("bow-and-crossbow-rpg-icons", 17),
+    look: { tint: 0x8c8f99 },
+  },
   {
     id: "greypineStaff",
     url: icon("50-rpg-staff-icons", 49),
