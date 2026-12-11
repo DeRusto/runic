@@ -327,13 +327,15 @@ export const ENEMY_LOOKS: Record<EnemyKind, EnemyLook> = {
     swing: HEADBUTT,
     hit: "Idle_HitReact1",
   },
-  // shortcut: no model of its own yet, so it wears the Bristleback's, scaled up (#390).
+  // Gobkit's Goat from Free Animal Pack Vol. 2 (CC0, like the Vol. 5 pack's licence beside it), its one baked track split into idle, walk, attack and dead (#390).
   screeRam: {
-    ...DOCILE,
-    file: "Bristleback.glb",
-    fit: { width: 1.5 },
-    swing: HEADBUTT,
-    hit: "Idle_HitReact1",
+    file: "ScreeRam.glb",
+    fit: { width: 1.2 },
+    clips: "own",
+    gait: { idle: "idle", move: "walk", moveSpeed: 1.5, fight: "idle" },
+    swing: () => ({ clip: "attack", contactMs: 600 }),
+    death: "dead",
+    returns: "reappear",
   },
 };
 
