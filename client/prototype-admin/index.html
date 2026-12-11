@@ -31,6 +31,7 @@
       button.danger { border-color: #8c4a45; color: #ffb3ad; }
       button.ok { border-color: #4f8a5a; color: #b9f0c3; }
       input, textarea { font: inherit; background: #141b26; color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 5px 8px; }
+      button.link { background: none; border: 0; padding: 0; color: var(--text); text-decoration: underline dotted; }
       table { border-collapse: collapse; width: 100%; }
       th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
       th { color: var(--dim); font-weight: 500; font-size: 12px; text-transform: uppercase; }
@@ -196,7 +197,7 @@
       function VariantC(d) {
         const tabs = [["online", `Online (${d.online.length})`], ["accounts", "All accounts"], ["server", "Server"]];
         const accountRow = (a, p) => `<tr>
-          <td>${esc(a.username)}${a.admin ? ' <span class="tag">admin</span>' : ""}${a.cutOff ? ' <span class="tag red">cut off</span>' : ""}</td>
+          <td><button class="link" onclick="openC('${a.username}')" aria-label="Open ${a.username}">${esc(a.username)}</button>${a.admin ? ' <span class="tag">admin</span>' : ""}${a.cutOff ? ' <span class="tag red">cut off</span>' : ""}</td>
           <td>${p ? `<span class="tag green">online</span> ${p.place}${onlineTags(p)}` : '<span class="dim">offline</span>'}</td>
           <td class="row" style="justify-content:flex-end">
             ${p ? `<button onclick="act('kick','${a.username}')">Kick</button>` : ""}
@@ -220,16 +221,51 @@
         }
         return `
           <div class="topbar"><h1>Runic admin</h1><span class="dim">Refreshed ${d.ago}</span></div>
-          <div style="max-width:900px;margin:16px auto;padding:0 16px">
-            <div class="panel" style="margin-bottom:16px"><h2>Broadcast</h2>${broadcastBox("bcC")}</div>
-            <div class="row" role="tablist" style="margin-bottom:8px">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${k === tab}" style="${k === tab ? "background:var(--gold);color:#111" : ""}" onclick="tabC('${k}')">${l}</button>`).join("")}</div>
-            <div class="panel">${body}</div>
+          <div style="display:flex;gap:16px;max-width:${openAccount ? 1260 : 900}px;margin:16px auto;padding:0 16px;align-items:flex-start">
+            <div style="flex:1;min-width:0">
+              <div class="panel" style="margin-bottom:16px"><h2>Broadcast</h2>${broadcastBox("bcC")}</div>
+              <div class="row" role="tablist" style="margin-bottom:8px">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${k === tab}" style="${k === tab ? "background:var(--gold);color:#111" : ""}" onclick="tabC('${k}')">${l}</button>`).join("")}</div>
+              <div class="panel">${body}</div>
+            </div>
+            ${openAccount ? drawerC(d) : ""}
           </div>`;
       }
+      // Player drawer, borrowed from B. Opens for any account, online or not.
+      let openAccount = null;
+      function drawerC(d) {
+        const a = d.accounts.find((x) => x.username === openAccount);
+        const p = d.online.find((x) => x.username === openAccount);
+        const fake = fakeInspection(a.username);
+        return `<aside class="panel" style="width:340px;position:sticky;top:16px" aria-label="${esc(a.username)}">
+          <div class="row" style="justify-content:space-between"><h2>${esc(a.username)}</h2><button onclick="openC(null)" aria-label="Close drawer">&times;</button></div>
+          <p>${p ? `<span class="tag green">online</span> ${p.place} &middot; ${mins(Date.now() - p.since)}${onlineTags(p)}` : '<span class="dim">offline (showing last save)</span>'}${a.cutOff ? ' <span class="tag red">cut off</span>' : ""}</p>
+          <div class="row">
+            ${p ? `<button onclick="act('kick','${a.username}')">Kick</button>` : ""}
+            ${a.cutOff ? `<button class="ok" onclick="act('restore','${a.username}')">Restore</button>`
+              : `<button class="danger" onclick="act('cutOff','${a.username}','Cut off ${a.username}?${p ? " Their player is kicked at once." : ""}')">Cut off</button>`}
+            <button onclick="act('resetPassword','${a.username}','Reset ${a.username}\\'s password?')">Reset password</button>
+          </div>
+          <h3 style="margin-top:16px;font-size:13px" class="dim">STATS (read-only, fake)</h3>
+          <table>${fake.stats.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("")}</table>
+          <h3 style="margin-top:16px;font-size:13px" class="dim">INVENTORY</h3>
+          <p>${fake.inventory.join(", ")}</p>
+          <h3 style="margin-top:16px;font-size:13px" class="dim">BANK</h3>
+          <p>${fake.bank.join(", ")}</p>
+        </aside>`;
+      }
+      function fakeInspection(u) {
+        const n = u.length;
+        return {
+          stats: [["Attack", 10 + n], ["Strength", 8 + n], ["Defence", 5 + n], ["Mining", 20 - n], ["Fishing", 3 * n]],
+          inventory: ["Bronze pickaxe", `Copper ore &times;${n * 3}`, "Lobster &times;4"],
+          bank: [`Coins &times;${n * 1234}`, "Iron bar &times;27", "Rune scroll"],
+        };
+      }
+      window.openC = (u) => { openAccount = u; render(); };
       window.tabC = (k) => { tab = k; render(); };
 
       // ---------- Poll + render + switcher ----------
-      const variants = { A: ["Table + side column", VariantA], B: ["Console + player drawer", VariantB], C: ["Tabs + all accounts", VariantC] };
+      const variants = { A: ["Table + side column", VariantA], B: ["Console + player drawer", VariantB], C: ["Tabs + all accounts + player drawer", VariantC] };
       const keys = Object.keys(variants);
       let data, fetchedAt;
       function refresh() { data = { online: server.online(), status: server.status(), accounts: server.accounts() }; fetchedAt = Date.now(); render(); }
