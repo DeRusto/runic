@@ -72,6 +72,7 @@ const VEIN_TINT: Record<VeinKind, THREE.Color> = {
   copper: new THREE.Color(0xff8a3c),
   iron: new THREE.Color(0x4f8fd8),
   emberite: new THREE.Color(0xd42a1a),
+  duskite: new THREE.Color(0x6a4fd8),
   essence: new THREE.Color(0xc89cff),
 };
 export const ORE_SCALE = 0.45;

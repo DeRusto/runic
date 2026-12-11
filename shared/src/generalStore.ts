@@ -33,6 +33,12 @@ export const RAW_VALUES: Partial<Record<ItemId, number>> = {
   ashstone: 25,
   cinderglass: 50,
   heartflame: 100,
+  // The Duskite vein's ore and finds (#386): ore a step past Emberite's, bluestone like coal's step, gems a tier past Emberite's.
+  duskiteOre: 40,
+  bluestone: 12,
+  murkstone: 60,
+  gloamglass: 120,
+  nightheart: 240,
   // #232's essence: the masked find is worth a coin until it is identified, and an
   // elemental rune outsells the essence it is made of, by its gate.
   strangeMaterial: 1,
