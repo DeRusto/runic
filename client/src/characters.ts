@@ -944,6 +944,9 @@ const VILLAGER_MODELS: Record<
   shrineKeeper: "Mage",
   // A robed hermit, in the KayKit Mage's robes.
   hollis: "Mage",
+  // Pickstead's (#389): the foreman in the Barbarian's build, the barkeep in the Adventurer's.
+  brannoc: "Barbarian",
+  wenna: "Adventurer",
 };
 
 /** What a KayKit villager holds, by their model's node name for it. */

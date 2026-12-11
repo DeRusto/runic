@@ -1,10 +1,11 @@
+import { PICKSTEAD_VILLAGERS } from "./pickstead.ts";
 import type { Tool } from "./tools.ts";
 
 /** A conversation's line, said by the villager or by the player, whose words the chosen choice puts in their mouth. */
 export type DialogueLine = { speaker: "villager" | "you"; text: string };
 
 /** The actions a choice runs without a check that can refuse it, which a visit's `then` may also run. */
-export type VisitAction = "giveTools" | "openStore" | "openBank";
+export type VisitAction = "giveTools" | "openStore" | "openBank" | "buyDrink";
 
 /**
  * What the server does when a choice is picked, once it has checked the player is still beside
@@ -644,6 +645,7 @@ export const VILLAGERS = {
       bye: { lines: [you("Bye."), villager("Mind the Mages.")] },
     },
   },
+  ...PICKSTEAD_VILLAGERS,
 } satisfies Record<string, Villager>;
 
 export type VillagerId = keyof typeof VILLAGERS;

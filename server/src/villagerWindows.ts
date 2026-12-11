@@ -1,7 +1,12 @@
 import {
+  addItems,
   choicesNodeOf,
+  COINS,
+  heldCount,
   nodesOf,
   offers,
+  removeItems,
+  valueOf,
   VILLAGERS,
   type VisitAction,
   type VillagerId,
@@ -37,6 +42,7 @@ export class VillagerWindows {
     giveTools: (id, villager) => this.quests.giveTools(id, villager),
     openStore: (id, villager) => this.openWindow(id, "store", villager),
     openBank: (id, villager) => this.openWindow(id, "bank", villager),
+    buyDrink: (id) => this.buyDrink(id),
   };
 
   constructor(
@@ -108,6 +114,28 @@ export class VillagerWindows {
       villager,
       node: choicesNodeOf(villager, node),
     });
+  }
+
+  /** Wenna's one drink (#389): one cider for its price in coins, refused with a line if the player is short or has no slot for it. */
+  private buyDrink(id: string) {
+    const player = this.world.state.players.get(id)!;
+    const price = valueOf("cider");
+    const tell = (line: string) =>
+      this.world.events.push({ type: "told", player: id, line });
+    const short =
+      price - heldCount(player.inventory, player.inventoryCounts, COINS);
+    if (short > 0)
+      return tell(`You need ${short} more coin${short === 1 ? "" : "s"}.`);
+    const items = [...player.inventory];
+    const counts = [...player.inventoryCounts];
+    removeItems(items, counts, COINS, price);
+    if (addItems(items, counts, "cider", 1))
+      return tell("You don't have room for that.");
+    removeItems(player.inventory, player.inventoryCounts, COINS, price);
+    addItems(player.inventory, player.inventoryCounts, "cider", 1);
+    this.world.queuedDrops.delete(id);
+    this.world.queuedEats.delete(id);
+    tell(`You pay ${price} coins for a cider.`);
   }
 
   /** Opens a store or bank window. */

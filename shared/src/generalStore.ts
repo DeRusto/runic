@@ -71,6 +71,8 @@ export const RAW_VALUES: Partial<Record<ItemId, number>> = {
   perch: 3,
   trout: 6,
   pike: 12,
+  // Wenna's drink (#389), which she sells at this price.
+  cider: 10,
   // Meat and Marta's Cooking ingredients (Cooking spec).
   rawTarnOx: 3,
   rawFenwing: 4,

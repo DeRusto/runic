@@ -18,6 +18,7 @@ the sources for regeneration. The file's number in its pack is in brackets.
     copperOre.png (37), ironOre.png (26), emberiteOre.png (38), tin.png (31),
     cinderglass.png (35), heartflame.png (39), runeEssence.png (49),
     hollowEssence.png (43), pickaxe.png (2)
+    cider.png (#389) is a copy of vial.png, so that icon's terms apply
     duskiteOre.png, bluestone.png, murkstone.png, gloamglass.png and
     nightheart.png (#386) are hue-shifted copies of emberiteOre.png, coal.png,
     ashstone.png, cinderglass.png and heartflame.png, so those icons' terms apply
