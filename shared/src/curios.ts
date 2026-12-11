@@ -173,6 +173,32 @@ export const CURIOS = {
     description: "Only the words 'Do not feed' are left.",
     value: 13,
   },
+  // Outlaw
+  loadedDice: {
+    description: "Always lands on the side that owes you.",
+    value: 5,
+  },
+  ransomNote: {
+    description: "Demands a ransom of two apples. Nobody was taken.",
+    value: 8,
+  },
+  misspelledWantedPoster: {
+    description: "Wanted for crimes against spelling, mostly its own.",
+    value: 13,
+  },
+  // Outlaw archer
+  frayedBowstring: {
+    description: "Held together by hope and one knot.",
+    value: 5,
+  },
+  mismatchedFletching: {
+    description: "Three feathers, three birds. The arrow flew crooked anyway.",
+    value: 8,
+  },
+  thirdPlaceRibbon: {
+    description: "From the Greypine fair. There were three archers.",
+    value: 13,
+  },
 } as const satisfies Record<string, Curio>;
 export type CurioId = keyof typeof CURIOS;
 

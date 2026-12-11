@@ -81,6 +81,8 @@ const IS = {
   bristleback: (tile) => tile.enemy === "bristleback",
   cinderhorn: (tile) => tile.enemy === "cinderhorn",
   briarwolf: (tile) => tile.enemy === "briarwolf",
+  outlaw: (tile) => tile.enemy === "outlaw",
+  outlawArcher: (tile) => tile.enemy === "outlawArcher",
   copper: (tile) => tile.vein === "copper",
   iron: (tile) => tile.vein === "iron",
   emberite: (tile) => tile.vein === "emberite",
@@ -275,6 +277,44 @@ describe("the region", () => {
         packs.set(enemyPack!, (packs.get(enemyPack!) ?? 0) + 1);
       }
       expect([...packs.values()]).toEqual([3, 3, 3]);
+    });
+
+    describe("the outlaws and their ruined camp (#395)", () => {
+      const CAMP = { left: 10, right: 17, top: 84, bottom: 87 };
+      const inCamp = ([x, y]: readonly [number, number]) =>
+        x >= CAMP.left && x <= CAMP.right && y >= CAMP.top && y <= CAMP.bottom;
+
+      it("gathers six outlaws and two archers in the deep band, all reachable and inside the camp", () => {
+        const outlaws = tilesOf("outlaw");
+        const archers = tilesOf("outlawArcher");
+        expect([outlaws.length, archers.length]).toEqual([6, 2]);
+        for (const [x, y] of [...outlaws, ...archers]) {
+          expect(wildernessAt(x, y)).toBe("deep");
+          expect(reachable.has(key(x, y))).toBe(true);
+          expect(inCamp([x, y])).toBe(true);
+          expect(region[y]![x]!.enemyPack).toBeUndefined();
+        }
+      });
+
+      it("keeps the camp to ruined scenery: no villager, station, stall or bank", () => {
+        const camp: TileKind[] = [];
+        for (let y = CAMP.top; y <= CAMP.bottom; y++)
+          for (let x = CAMP.left; x <= CAMP.right; x++)
+            camp.push(region[y]![x]!);
+        expect(
+          camp.filter((tile) => tile.prop === "column").length,
+        ).toBeGreaterThanOrEqual(5);
+        expect(
+          camp.filter((tile) => tile.prop === "crate" || tile.prop === "barrel")
+            .length,
+        ).toBeGreaterThanOrEqual(3);
+        for (const tile of camp) {
+          expect(tile.villager).toBeUndefined();
+          expect(tile.station).toBeUndefined();
+          expect(tile.stall).toBeUndefined();
+          expect(tile.strongbox).toBeUndefined();
+        }
+      });
     });
 
     it.each([

@@ -371,7 +371,7 @@ function eliteLoot(kind: EnemyKind, roll: number, damagers = ["a"]) {
   const told: string[] = [];
   for (
     let i = 0;
-    i < 300 && sim.state.enemies.get("0")!.state !== "dead";
+    i < 1500 && sim.state.enemies.get("0")!.state !== "dead";
     i++
   ) {
     sim.tick();
@@ -438,4 +438,30 @@ test("an ordinary Skeleton never rolls the elite row", () => {
       item.startsWith("iron"),
     ),
   ).toEqual([]);
+});
+
+test("an Outlaw leaves food, coins, gear below Duskite, bones and a curio when every roll lands", () => {
+  const { sim, add, kill } = encounter("j", "outlaw");
+  add("a", 1, { attackXp: 400_000, strengthXp: 400_000 });
+  kill("a");
+  const drops = [...sim.state.groundItems.values()].map(({ item }) => item);
+  expect(drops).toContain("cookedTrout");
+  expect(drops).toContain("coins");
+  expect(drops).toContain("loadedDice");
+  expect(drops).toContain("heavyBones");
+  const gear = drops.filter((item) => /^(emberite|brightember)/.test(item));
+  expect(gear).toHaveLength(1);
+  expect(drops.some((item) => item.startsWith("duskite"))).toBe(false);
+});
+
+test("an elite Outlaw gives each damager a piece of Duskite gear, not as a hoard", () => {
+  const { drops, told } = eliteLoot("outlaw", 0, ["a", "b"]);
+  expect(drops).toContainEqual(["a", "duskiteSword:rare:fortitude"]);
+  expect(drops).toContainEqual(["b", "duskiteSword:rare:fortitude"]);
+  expect(told.some((line) => line.includes("hoard"))).toBe(false);
+});
+
+test("an elite Outlaw archer's piece is a Greypine bow, chestplate or helmet at Duskite", () => {
+  const { drops } = eliteLoot("outlawArcher", 0);
+  expect(drops).toContainEqual(["a", "greypineBow:rare:fortitude"]);
 });

@@ -8,6 +8,8 @@ const COIN_CARRIERS = [
   ["skeleton", [5, 15], "boneyard"],
   ["skeletonMage", [10, 25], "hollow"],
   ["cairnWarden", [20, 50], "boneyard"],
+  ["outlaw", [24, 58], "boneyard"],
+  ["outlawArcher", [20, 50], "boneyard"],
 ] as const;
 
 test.each(COIN_CARRIERS)(
@@ -195,4 +197,29 @@ test("a Scree Ram is a band-30 hide beast that waits to be hit, chases 2 tiles a
   expect(ENEMIES.screeRam.noticeTiles).toBeUndefined();
   expect(ENEMIES.screeRam.docile).toBeUndefined();
   expect(AREA_TIER_LEVEL.screeRam).toBe(30);
+});
+
+test.each(["outlaw", "outlawArcher"] as const)(
+  "an %s is a band-30 armed person that attacks on sight and leaves food, gear below the tier, coins and curios (#395)",
+  (kind) => {
+    const stats = ENEMIES[kind];
+    expect(stats.level).toBe(30);
+    expect(stats.beast).toBeUndefined();
+    expect(stats.noticeTiles).toBeGreaterThanOrEqual(5);
+    expect(AREA_TIER_LEVEL[kind]).toBe(30);
+    const categories = stats.loot.map(({ category }) => category).sort();
+    expect(categories).toEqual(["coin", "curio", "gear", "material"]);
+    const food = stats.loot.find(({ category }) => category === "material")!;
+    for (const { item } of food.items) expect(item).toMatch(/^cooked/);
+    expect(stats.bone).toBeDefined();
+  },
+);
+
+test("most outlaws fight in melee and the archer shoots with a bow from five tiles", () => {
+  expect(ENEMIES.outlaw).toMatchObject({ style: "melee" });
+  expect(ENEMIES.outlaw.reachTiles).toBeUndefined();
+  expect(ENEMIES.outlawArcher).toMatchObject({
+    style: "ranged",
+    reachTiles: 5,
+  });
 });
