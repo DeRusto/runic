@@ -201,7 +201,7 @@ test("the workbench groups recipes by Crafting, Fletching and Leatherworking", (
     ["Fletching", "", true],
     ["Leatherworking", "", true],
   ]);
-  expect(shownRows()).toHaveLength(53);
+  expect(shownRows()).toHaveLength(55);
   expect(texts(rowNamed("Rope")).slice(1, 2)).toEqual(["Rope"]);
   expect(line(rowNamed("Torch"))).toEqual([
     "Torch",
@@ -223,6 +223,10 @@ test("the workbench groups recipes by Crafting, Fletching and Leatherworking", (
   expect(line(rowNamed("Charwood staff"))).toEqual([
     "Charwood staff",
     "1 Charwood log + 1 Cinderglass · Needs Crafting 20",
+  ]);
+  expect(line(rowNamed("Greypine staff"))).toEqual([
+    "Greypine staff",
+    "1 Greypine log + 1 Gloamglass · Needs Crafting 30",
   ]);
   // The cloak's own tip says what it keeps, and its cape is any cape.
   expect(line(rowNamed("Gossamer cloak"))).toEqual([
@@ -253,6 +257,10 @@ test("the workbench groups recipes by Crafting, Fletching and Leatherworking", (
   expect(line(rowNamed("Charwood bow"))).toEqual([
     "Charwood bow",
     "1 Charwood log + 1 Rope · Needs Fletching 20",
+  ]);
+  expect(line(rowNamed("Greypine bow"))).toEqual([
+    "Greypine bow",
+    "1 Greypine log + 1 Rope · Needs Fletching 30",
   ]);
 });
 
@@ -452,8 +460,8 @@ test("the anvil's arrowhead and knife rows name the piece alone, and a fletching
   expect(line(shownRows()[5])).toEqual(["Arrowhead", "1 bars"]);
   expect(line(shownRows()[6])).toEqual(["Throwing knife", "1 bars"]);
   open("workbench");
-  expect(line(shownRows()[7])).toEqual(["Arrow shaft", "1 Log"]);
-  expect(line(shownRows()[8])).toEqual([
+  expect(line(shownRows()[8])).toEqual(["Arrow shaft", "1 Log"]);
+  expect(line(shownRows()[9])).toEqual([
     "Copper arrow",
     "10 Arrow shaft + 10 Copper arrowhead + 10 Feather",
   ]);

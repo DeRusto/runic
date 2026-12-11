@@ -164,10 +164,13 @@ export const GEAR = new Map<string, Gear>([
   ["birchBow", bow(1, 5)],
   ["oakBow", bow(10, 10)],
   ["charwoodBow", bow(20, 15)],
+  // #388: Greypine's bow and staff, at its Woodcutting gate of 30.
+  ["greypineBow", bow(30, 20)],
   // Magic spec §2's staves, on the bows' gates and Accuracy.
   ["birchStaff", staff(1, 5)],
   ["oakStaff", staff(10, 10)],
   ["charwoodStaff", staff(20, 15)],
+  ["greypineStaff", staff(30, 20)],
   // #228's arrows, on the sword ladder's gates and hit bonuses (#268, #269).
   ["copperArrow", arrow(1, 100)],
   ["bronzeArrow", arrow(5, 150)],

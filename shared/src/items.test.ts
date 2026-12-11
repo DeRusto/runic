@@ -70,7 +70,8 @@ describe("ITEMS", () => {
     // Cooking adds five raw cuts, ten foods and three store ingredients, and Marta's delivery its parcel, and Nessa's restoration its cairnstone fragment.
     // The enemies' curios add 31 (#382).
     // Brightember and Duskite add two ladders of 16 items each (#387).
-    expect(Object.keys(ITEMS)).toHaveLength(234);
+    // Greypine adds its log, bow and staff (#388).
+    expect(Object.keys(ITEMS)).toHaveLength(237);
   });
 
   test("the hides stack to 20, and a hands, feet, neck or ring piece takes a whole slot (#238)", () => {

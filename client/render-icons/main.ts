@@ -113,6 +113,18 @@ const RECOLOURED: { id: string; url: string; look: Look; mix?: number }[] = [
   // The logs as the bows: one log, pale and charred.
   { id: "birchLog", url: icon(DWARF, 35), look: { tint: 0xf0e6cc } },
   { id: "charwoodLog", url: icon(DWARF, 35), look: { tint: 0x6a3a30 } },
+  // Greypine (#388): the same log and staff, in the grey of its bark.
+  { id: "greypineLog", url: icon(DWARF, 35), look: { tint: 0x8c8f99 } },
+  {
+    id: "greypineBow",
+    url: icon("bow-and-crossbow-rpg-icons", 17),
+    look: { tint: 0x8c8f99 },
+  },
+  {
+    id: "greypineStaff",
+    url: icon("50-rpg-staff-icons", 49),
+    look: { tint: 0x8c8f99 },
+  },
   // The berry and herb dishes: the cooked fish, mostly rosy or herbal (#221); at half they barely differ.
   ...(
     [
@@ -272,6 +284,12 @@ const ICONS: Icon[] = [
     url: `${RESOURCE}/Wood_Log_A.gltf`,
     turn: FLAT,
     look: { tint: 0x6a3a30 },
+  },
+  {
+    id: "greypineLog",
+    url: `${RESOURCE}/Wood_Log_A.gltf`,
+    turn: FLAT,
+    look: { tint: 0x8c8f99 },
   },
   // One fish model for perch and trout, tinted apart, and a bigger one for pike.
   {
@@ -759,6 +777,7 @@ const BOW_LOOKS: Record<string, Look> = {
   birchBow: { tint: 0xf0e6cc },
   oakBow: {},
   charwoodBow: { tint: 0x6a3a30 },
+  greypineBow: { tint: 0x8c8f99 },
 };
 for (const [id, look] of Object.entries(BOW_LOOKS)) {
   const { scene: model } = await loader.loadAsync(

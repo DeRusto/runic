@@ -640,6 +640,14 @@ export const RECIPES = {
     ticks: 6,
     xp: 25,
   },
+  /** #388's staff: Greypine's log and the middle gem of the Duskite vein, as Charwood's takes the middle Emberite gem. */
+  greypineStaff: {
+    skill: "Crafting",
+    level: 30,
+    costs: { greypineLog: 1, gloamglass: 1 },
+    ticks: 6,
+    xp: 35,
+  },
   /** #228's workbench: Fletching's stock. A shaft comes from any tier's log, an arrow from ten of each part, and a bow from its own wood and a rope. */
   arrowShaft: {
     skill: "Fletching",
@@ -725,6 +733,13 @@ export const RECIPES = {
     costs: { charwoodLog: 1, rope: 1 },
     ticks: 6,
     xp: 90,
+  },
+  greypineBow: {
+    skill: "Fletching",
+    level: 30,
+    costs: { greypineLog: 1, rope: 1 },
+    ticks: 6,
+    xp: 140,
   },
   /** #232's altar: the four elemental runes and Magic's focus and fury runes (Magic spec §4), one essence to a rune and never a failure. Once the making skill is at a rune's `doublesAt`, one essence makes two. */
   airRune: {
@@ -1163,7 +1178,12 @@ export const CAPE = "cape";
 /** The stand-in material id for a shaft's log, which any tier's log counts as (#228). */
 export const LOG = "log";
 /** The logs a `log` cost stands for, cheapest first (#228). */
-export const LOGS = ["birchLog", "oakLog", "charwoodLog"] as const;
+export const LOGS = [
+  "birchLog",
+  "oakLog",
+  "charwoodLog",
+  "greypineLog",
+] as const;
 
 /**
  * The recipe this make names, or undefined if it names an augmentation. The hasOwn check is

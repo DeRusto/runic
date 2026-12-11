@@ -219,7 +219,12 @@ test("bows gate on Ranged at 1, 10 and 20 and add 5, 10 and 15 points of Accurac
   });
   expect(GEAR.get("oakBow")?.accuracy).toBe(10);
   expect(GEAR.get("charwoodBow")?.accuracy).toBe(15);
-  for (const bow of ["birchBow", "oakBow", "charwoodBow"])
+  expect(GEAR.get("greypineBow")?.accuracy).toBe(20);
+  expect(gearRefusal("greypineBow", ranged(xpForLevel(29)))).toBe(
+    "You need Ranged 30 to equip this.",
+  );
+  expect(gearRefusal("greypineBow", ranged(xpForLevel(30)))).toBeUndefined();
+  for (const bow of ["birchBow", "oakBow", "charwoodBow", "greypineBow"])
     expect(GEAR.get(bow)?.hitBonus).toBeUndefined();
   expect(gearRefusal("birchBow", ranged(0))).toBeUndefined();
   expect(gearRefusal("oakBow", ranged(xpForLevel(9)))).toBe(
@@ -249,6 +254,7 @@ test("staves gate on Magic at 1, 10 and 20 and add 5, 10 and 15 points of Accura
     ["birchStaff", 1, 5],
     ["oakStaff", 10, 10],
     ["charwoodStaff", 20, 15],
+    ["greypineStaff", 30, 20],
   ] as const;
   for (const [staff, level, accuracy] of staves) {
     expect(GEAR.get(staff)).toMatchObject({

@@ -1,11 +1,11 @@
-{ "columns":46,
+{ "columns":47,
  "image":"region.png",
  "imageheight":16,
- "imagewidth":736,
+ "imagewidth":752,
  "margin":0,
  "name":"region",
  "spacing":0,
- "tilecount":46,
+ "tilecount":47,
  "tiledversion":"1.12.2",
  "tileheight":16,
  "tiles":[
@@ -611,6 +611,20 @@
                  "name":"station",
                  "type":"string",
                  "value":"cairnsShrine"
+                }]
+        }, 
+        {
+         "id":46,
+         "properties":[
+                {
+                 "name":"blocks",
+                 "type":"bool",
+                 "value":true
+                }, 
+                {
+                 "name":"tree",
+                 "type":"string",
+                 "value":"greypine"
                 }]
         }],
  "tilewidth":16,

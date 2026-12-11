@@ -109,7 +109,7 @@ One of the tiles in a site pool where a site can appear. With no site on it, a s
 _Avoid_: Spawn point, node
 
 **Tree**:
-A tile in the world that can be chopped for logs with an axe; it runs out after use, shows as a **stump** that still blocks walking, and grows back in the same place. Comes in three kinds: **Birch** (Woodcutting 1), **Oak** (10) and **Charwood** (20). Only trees placed as trees can be chopped; the rows of trees that wall the region are props.
+A tile in the world that can be chopped for logs with an axe; it runs out after use, shows as a **stump** that still blocks walking, and grows back in the same place. Comes in four kinds: **Birch** (Woodcutting 1), **Oak** (10), **Charwood** (20) and **Greypine** (30, found in the Grimfells; it holds 3 chops and regrows in 700 ticks) (#388). Only trees placed as trees can be chopped; the rows of trees that wall the region are props.
 _Avoid_: Choppable tree, node, resource
 
 **Fishing spot**:
@@ -666,7 +666,7 @@ The raw metal a player takes from a vein. A successful mine gives 1 or 2.
 _Avoid_: Rock, stone
 
 **Log**:
-The wood a player takes from a tree: birch, oak or charwood logs. A successful chop gives 1. Logs stack like ore.
+The wood a player takes from a tree: birch, oak, charwood or greypine logs. A successful chop gives 1. Logs stack like ore.
 _Avoid_: Wood, lumber, timber
 
 **Fish**:
@@ -783,11 +783,11 @@ What a player equips to fight better: a weapon (a sword raises how hard they hit
 _Avoid_: Equipment
 
 **Bow**:
-A weapon fletched at the workbench from a log and a rope: the birch bow, the oak bow and the charwood bow, from their own wood. It goes in the weapon slot, gated on Ranged at 1, 10 and 20, and adds 5, 10 or 15 points of Accuracy; it carries no hit bonus, since the arrow decides how hard a shot hits (#268). A bow worn before the Ranged gate came stays worn. Bows can roll improved versions, as can Brightember and Duskite arrows.
+A weapon fletched at the workbench from a log and a rope: the birch bow, the oak bow, the charwood bow and the Greypine bow (#388), from their own wood. It goes in the weapon slot, gated on Ranged at 1, 10, 20 and 30, and adds 5, 10, 15 or 20 points of Accuracy; it carries no hit bonus, since the arrow decides how hard a shot hits (#268). A bow worn before the Ranged gate came stays worn. Bows can roll improved versions, as can Brightember and Duskite arrows.
 _Avoid_: Ranged weapon, longbow
 
 **Staff**:
-A weapon crafted at the workbench: the birch staff from a birch log, the oak staff from an oak log and an ashstone, and the charwood staff from a charwood log and a cinderglass, at Crafting 1, 10 and 20. It goes in the weapon slot, gated on Magic at 1, 10 and 20, adds 5, 10 or 15 points of Accuracy, and carries no hit bonus, since the combat spell carries it. A shield can be worn with it. Staves roll improved versions on Crafting. A staff in hand fights in the magic style, casting the picked combat spell from up to 8 tiles every 10 ticks (Magic spec §2, §5).
+A weapon crafted at the workbench: the birch staff from a birch log, the oak staff from an oak log and an ashstone, the charwood staff from a charwood log and a cinderglass, and the Greypine staff from a Greypine log and a Gloamglass (#388), at Crafting 1, 10, 20 and 30. It goes in the weapon slot, gated on Magic at 1, 10, 20 and 30, adds 5, 10, 15 or 20 points of Accuracy, and carries no hit bonus, since the combat spell carries it. A shield can be worn with it. Staves roll improved versions on Crafting. A staff in hand fights in the magic style, casting the picked combat spell from up to 8 tiles every 10 ticks (Magic spec §2, §5).
 _Avoid_: Wand, rod (that is the fishing tool)
 
 **Ability bar**:
