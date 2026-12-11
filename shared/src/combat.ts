@@ -220,7 +220,7 @@ function pick(items: readonly LootItem[], random: () => number) {
 /**
  * What each damager wins from a loot table, such as a dead enemy's: each player rolls the whole table, in
  * table order. Each of a category's picks rolls its chance, then an item by weight, then a count
- * from its range. A gear item then rolls whether it is improved (#384). A certain outcome (a chance of 1, one item, a fixed count) takes no roll, so
+ * from its range. A gear item then rolls whether it is improved (#384), except in a quest row, which quests match by plain id. A certain outcome (a chance of 1, one item, a fixed count) takes no roll, so
  * tables that change nothing replay the same rolls. Each damager then rolls for the enemy's
  * bone, if any. Elites double the picks on every ordinary loot row except quest rows, and always leave their bone if they have one.
  */
@@ -243,7 +243,10 @@ export function rollLoot(
         const count = rollBetween(min, max, random);
         won.push({
           player,
-          item: improvedItem(item, DROPPED_GEAR_IMPROVED_PER_MILLE, random),
+          item:
+            category === "quest"
+              ? item
+              : improvedItem(item, DROPPED_GEAR_IMPROVED_PER_MILLE, random),
           count,
         });
       }

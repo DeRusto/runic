@@ -55,6 +55,15 @@ describe("a gear drop", () => {
     expect(drop).toEqual({ player: "a", item: "copperArrow", count: 8 });
   });
 
+  test("never rolls improvement for a quest row, which quests match by plain id", () => {
+    const table = [
+      { category: "quest", chance: 1, items: [{ item: "copperSword" }] },
+    ] as const;
+    expect(rollLoot(table, ["a"], seeded(0, 0, 0))).toEqual([
+      { player: "a", item: "copperSword", count: 1 },
+    ]);
+  });
+
   test("never rolls improvement for a material", () => {
     const table = [
       { category: "material", chance: 1, items: [{ item: "spiderSilk" }] },
