@@ -88,3 +88,51 @@ test("the gems come murkstone most often and nightheart rarest", () => {
     finds.get("nightheart") ?? 0,
   );
 });
+
+/** One mine on a fresh Duskite vein with these rolls in order: success, double, then each find's. Later rolls miss. */
+const mineWithRolls = (rolls: number[]) => {
+  const queue = [...rolls];
+  const scripted = new Simulation(TILES, () => queue.shift() ?? MISS);
+  addGatherer(scripted, "mining", "a", xpForLevel(99), { x: 4, y: 1 }, [
+    "pickaxe",
+  ]);
+  scripted.queueGather("a", "mining", DUSKITE);
+  const finds: string[] = [];
+  for (let t = 0; t < 8; t++) {
+    scripted.tick();
+    for (const event of scripted.events.splice(0))
+      if (event.type === "mine" && event.success) finds.push(...event.finds);
+  }
+  return finds;
+};
+const MISS = 0.99;
+const SUCCESS = 0;
+const NO_DOUBLE = MISS;
+
+test.each([
+  ["just under half gives bluestone", [0.49, MISS, MISS], ["bluestone"]],
+  ["half and over gives none", [0.5, MISS, MISS], []],
+  [
+    "a gem roll under 1 in 20 and a pick under 70% gives Murkstone",
+    [MISS, 0.04, 0.69, MISS],
+    ["murkstone"],
+  ],
+  [
+    "a pick from 70% to 95% gives Gloamglass",
+    [MISS, 0.04, 0.7, MISS],
+    ["gloamglass"],
+  ],
+  [
+    "a pick of 95% and over gives Nightheart",
+    [MISS, 0.04, 0.95, MISS],
+    ["nightheart"],
+  ],
+  ["a gem roll of 1 in 20 or more gives no gem", [MISS, 0.05, MISS], []],
+  [
+    "an essence roll under 1 in 5 gives strange material",
+    [MISS, MISS, 0.19],
+    ["strangeMaterial"],
+  ],
+])("a Duskite mine with rolls: %s", (_name, finds, expected) => {
+  expect(mineWithRolls([SUCCESS, NO_DOUBLE, ...finds])).toEqual(expected);
+});

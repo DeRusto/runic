@@ -250,9 +250,13 @@ describe("the region", () => {
       x <= GRIMFELLS.right &&
       y >= GRIMFELLS.top &&
       y <= GRIMFELLS.bottom;
+    /** Any pool's spot may hold a vein or bush that blocks, so the walk can't count on crossing one. */
+    const poolSpots = new Set(
+      pools.flatMap(({ spots }) => spots.map(({ x, y }) => key(x, y))),
+    );
     const withoutWilderness = stepsFrom(
       respawn,
-      (x, y) => blocks(x, y) || inWilderness(x, y),
+      (x, y) => blocks(x, y) || inWilderness(x, y) || poolSpots.has(key(x, y)),
     );
 
     it("keeps every Duskite vein spot on the hills, in one pool of Mining 30 veins", () => {
