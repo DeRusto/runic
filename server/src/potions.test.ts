@@ -243,6 +243,25 @@ describe("strengthening a potion (#397)", () => {
     ]);
   });
 
+  test("a base that is not a string is dropped, and an omitted one means a vial", () => {
+    addHolding(
+      30,
+      ["vial", 1],
+      ["dewpetal", 1],
+      ["mightPotion", 1],
+      ["brinewort", 1],
+    );
+    sim.mix("a", 3, ["mightPotion"]);
+    sim.mix("a", 3, {
+      toString: () => {
+        throw new Error("boom");
+      },
+    });
+    expect(items()).toHaveLength(4);
+    sim.mix("a", 1);
+    expect(items()).toContainEqual(["mightPotion", 2]);
+  });
+
   test("a strong potion cannot be strengthened again", () => {
     addHolding(30, ["strongMightPotion", 1], ["brinewort", 1]);
     sim.mix("a", 1, "strongMightPotion");

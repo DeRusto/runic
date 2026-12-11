@@ -9,6 +9,7 @@ import {
   MIX_XP_PER_PICK,
   potionFromPlant,
   potionMixedFrom,
+  strengthenableFrom,
   potionOf,
   POTIONS,
   POTION_BUFF_TICKS,
@@ -207,6 +208,20 @@ describe("the strong potions (#397)", () => {
       expect(Object.keys(POTIONS[strong[base]].effects)).toEqual([virtue]);
     },
   );
+
+  it("offers a Brinewort only the finished potions held, never the vial", () => {
+    expect(
+      strengthenableFrom("brinewort", [
+        "vial",
+        "mightPotion",
+        "mightPotion",
+        "strongMightPotion",
+        "berry",
+        "avoidancePotion",
+      ]),
+    ).toEqual(["mightPotion", "avoidancePotion"]);
+    expect(strengthenableFrom("dewpetal", ["vial", "mightPotion"])).toEqual([]);
+  });
 
   it("is refused below Herblaw 30, without a plain potion or without a Brinewort", () => {
     const needs = (level: number, ...stacks: [string, number][]) =>

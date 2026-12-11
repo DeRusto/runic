@@ -130,6 +130,12 @@ export const potionMixedFrom = (plant: string, base: string) =>
       POTIONS[potion].plant === plant && POTIONS[potion].base === base,
   );
 
+/** The finished potions among `held` items that this plant strengthens: a vial is a base too, but not a finished potion (#397). */
+export const strengthenableFrom = (plant: string, held: readonly string[]) =>
+  [...new Set(held)].filter(
+    (item) => potionOf(item) && potionMixedFrom(plant, item),
+  );
+
 /** The potion mixed from this plant and a vial, or undefined if the plant makes none: the Brinewort only strengthens (#397). */
 export const potionFromPlant = (plant: string) =>
   potionMixedFrom(plant, "vial");

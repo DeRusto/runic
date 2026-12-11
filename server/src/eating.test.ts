@@ -862,6 +862,21 @@ describe("a Virtue potion's buff (#222)", () => {
     expect(swings(sim, 10)).toEqual([320]);
   });
 
+  test("a refreshing strong potion outlasts the plain one's cutoff, and ends 400 ticks after its own drink (#397)", () => {
+    const sim = eater(1000, "fortitudePotion", "strongFortitudePotion");
+    sim.queueEat("a", 0);
+    for (let i = 0; i < 5; i++) sim.tick();
+    sim.queueEat("a", 1);
+    sim.tick();
+    const drunkAt = sim.state.tick;
+    while (sim.state.tick < 402) sim.tick();
+    expect(player(sim).maxHealth).toBe(1400);
+    while (sim.state.tick < drunkAt + 398) sim.tick();
+    expect(player(sim).maxHealth).toBe(1400);
+    while (sim.state.tick < drunkAt + 403) sim.tick();
+    expect(player(sim).maxHealth).toBe(1000);
+  });
+
   test("death clears it", () => {
     const sim = eater(1, "fortitudePotion");
     vi.spyOn(sim, "random").mockReturnValue(0); // Every swing lands, for 100.

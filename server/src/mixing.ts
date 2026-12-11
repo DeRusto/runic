@@ -20,9 +20,10 @@ export function mixPotion(
   slot: number,
   base: unknown = "vial",
 ) {
-  if (!world.canAct(id) || !isInventorySlot(slot)) return;
+  if (!world.canAct(id) || !isInventorySlot(slot) || typeof base !== "string")
+    return;
   const player = world.state.players.get(id)!;
-  const potion = potionMixedFrom(player.inventory[slot]!, String(base));
+  const potion = potionMixedFrom(player.inventory[slot]!, base);
   if (!potion) return;
   const refusal = mixRefusal(potion, flatPlayerOf(player));
   if (refusal) {

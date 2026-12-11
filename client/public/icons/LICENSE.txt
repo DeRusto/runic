@@ -27,7 +27,8 @@ the sources for regeneration. The file's number in its pack is in brackets.
 "Skull and Bone RPG Icons"
     bones.png (15), heavyBones.png (17), from the "without_shadow" folder
 "RPG Spider Loot Icons"
-    spiderSilk.png (5), mightPotion.png (33), avoidancePotion.png (41),
+    spiderSilk.png (5), mightPotion.png (33), avoidancePotion.png (41), and strongMightPotion.png and
+    strongAvoidancePotion.png recoloured and brightened from them,
     rawSpiderLeg.png (17)
 "RPG Dwarf Loot Icons"
     axe.png (12), hammer.png (21), bristleHide.png (50), tarnHide.png (37),
@@ -56,8 +57,7 @@ the sources for regeneration. The file's number in its pack is in brackets.
     dewpetal.png (1), nightbloom.png (25), emberbloom.png (13);
     brinewort.png recoloured from bloodthorn.png
 "RPG Elixir Icons"
-    fortitudePotion.png (23); strongMightPotion.png, strongFortitudePotion.png and
-    strongAvoidancePotion.png recoloured and brightened from the three plain potions
+    fortitudePotion.png (23); strongFortitudePotion.png recoloured and brightened from it
 "RPG Sea Loot Icons"
     perch.png (34), pike.png (35)
     mullet.png, seaBass.png and conger.png (35, recoloured)
