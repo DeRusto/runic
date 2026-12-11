@@ -867,32 +867,32 @@ export const RECIPES = {
     ticks: 8,
     xp: 50,
   },
-  // These pieces use the available Cinderhorn hide. #390 brings in the Scree Ram hide.
+  // The Scree Ram's hide carries Leatherworking past Emberite (#390).
   brightemberGloves: {
     skill: "Leatherworking",
     level: 25,
-    costs: { brightemberBar: 1, cinderHide: 2 },
+    costs: { brightemberBar: 1, screeHide: 2 },
     ticks: 8,
     xp: 60,
   },
   brightemberBoots: {
     skill: "Leatherworking",
     level: 25,
-    costs: { brightemberBar: 1, cinderHide: 2 },
+    costs: { brightemberBar: 1, screeHide: 2 },
     ticks: 8,
     xp: 60,
   },
   duskiteGloves: {
     skill: "Leatherworking",
     level: 30,
-    costs: { duskiteBar: 1, cinderHide: 2 },
+    costs: { duskiteBar: 1, screeHide: 2 },
     ticks: 8,
     xp: 70,
   },
   duskiteBoots: {
     skill: "Leatherworking",
     level: 30,
-    costs: { duskiteBar: 1, cinderHide: 2 },
+    costs: { duskiteBar: 1, screeHide: 2 },
     ticks: 8,
     xp: 70,
   },

@@ -1826,3 +1826,21 @@ describe("make", () => {
     });
   });
 });
+
+test.each([
+  ["brightemberGloves", 25, "brightemberBar", 60],
+  ["brightemberBoots", 25, "brightemberBar", 60],
+  ["duskiteGloves", 30, "duskiteBar", 70],
+  ["duskiteBoots", 30, "duskiteBar", 70],
+] as const)(
+  "%s is Leatherworking %i from the Scree Ram's hide and a bar (#390)",
+  (piece, level, bar, xp) => {
+    expect(RECIPES[piece]).toEqual({
+      skill: "Leatherworking",
+      level,
+      costs: { [bar]: 1, screeHide: 2 },
+      ticks: 8,
+      xp,
+    });
+  },
+);

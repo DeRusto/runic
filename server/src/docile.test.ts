@@ -61,8 +61,8 @@ const lines = (seen: ReturnType<typeof run>) =>
 
 const groundItem = (s: Simulation) => [...s.state.groundItems.values()][0]!;
 
-// The Tarn Ox stands at (2,1), the Bristleback at (5,1) and the Cinderhorn at (8,1).
-const CORRIDOR = ["TTTTTTTTTTTTTTTT", "TRX..P..Q......T", "TTTTTTTTTTTTTTTT"];
+// The Tarn Ox stands at (2,1), the Bristleback at (5,1), the Cinderhorn at (8,1) and the Scree Ram at (11,1).
+const CORRIDOR = ["TTTTTTTTTTTTTTTT", "TRX..P..Q..3...T", "TTTTTTTTTTTTTTTT"];
 
 test("the region's shore, field and Boneyard's edge start a Tarn Ox, Bristleback and Cinderhorn at full health", () => {
   const s = new Simulation(loadWorldRegion().tiles, () => MISS);
@@ -79,10 +79,11 @@ test("the region's shore, field and Boneyard's edge start a Tarn Ox, Bristleback
 });
 
 // #297: each fights back at its hide band's strength, but still starts nothing and chases little.
-// The Bristleback is enemy "1" at (5,1); the Cinderhorn is "2" at (8,1).
+// The Bristleback is enemy "1" at (5,1); the Cinderhorn is "2" at (8,1); the Scree Ram is "3" at (11,1) (#390).
 describe.each([
   { name: "Bristleback", id: "1", x: 5, health: 1400, xp: 84 },
   { name: "Cinderhorn", id: "2", x: 8, health: 2600, xp: 156 },
+  { name: "Scree Ram", id: "3", x: 11, health: 4200, xp: 252 },
 ])("a $name", ({ id, x, health, xp }) => {
   test("never starts a fight with a player standing beside it, and never wanders", () => {
     const s = world(CORRIDOR);

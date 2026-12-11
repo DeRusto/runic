@@ -176,14 +176,14 @@ describe.each([
       "Gloves",
       [
         [`${tier}Bar`, 1],
-        ["cinderHide", 2],
+        ["screeHide", 2],
       ],
     ],
     [
       "Boots",
       [
         [`${tier}Bar`, 1],
-        ["cinderHide", 2],
+        ["screeHide", 2],
       ],
     ],
     [

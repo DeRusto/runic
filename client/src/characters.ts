@@ -327,6 +327,14 @@ export const ENEMY_LOOKS: Record<EnemyKind, EnemyLook> = {
     swing: HEADBUTT,
     hit: "Idle_HitReact1",
   },
+  // shortcut: no model of its own yet, so it wears the Bristleback's, scaled up (#390).
+  screeRam: {
+    ...DOCILE,
+    file: "Bristleback.glb",
+    fit: { width: 1.5 },
+    swing: HEADBUTT,
+    hit: "Idle_HitReact1",
+  },
 };
 
 /** Gives every elite a name, including kinds that have no ordinary pointer label. */

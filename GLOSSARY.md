@@ -220,6 +220,7 @@ An item an enemy leaves that has no use beyond its description and a few coins a
 - Tarn Ox: Ox bell, Daisy chain, Grudge list.
 - Bristleback: Bristle brush, Acorn hoard, Tusk polish.
 - Cinderhorn: Charred horn tip, Smoke ring.
+- Scree Ram: Horn shaving, Gravel pouch, Headbutt waiver.
 
 _Avoid_: Flavour item, trinket, junk
 

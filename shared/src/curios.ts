@@ -150,6 +150,20 @@ export const CURIOS = {
     description: "Blown with care, and it should not have lasted this long.",
     value: 13,
   },
+  // Scree Ram
+  hornShaving: {
+    description: "Filed from a horn on the rock it was proud of.",
+    value: 8,
+  },
+  gravelPouch: {
+    description:
+      "Heavy, and full of the hillside. The Scree Ram saves what it likes.",
+    value: 5,
+  },
+  headbuttWaiver: {
+    description: "Signed at the bottom with a hoofprint. You signed nothing.",
+    value: 13,
+  },
 } as const satisfies Record<string, Curio>;
 export type CurioId = keyof typeof CURIOS;
 
