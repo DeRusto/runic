@@ -78,3 +78,25 @@ test("an idle Briarwolf pack changes tiles together within the shallow band", ()
   }
   expect(visited.size).toBeGreaterThan(1);
 });
+
+test("only one Briarwolf pack attacks a player standing between two packs", () => {
+  const tiles = parseRegion(
+    "...........\n...........\nR..........\n...........\n...........",
+  );
+  for (const y of [1, 2, 3]) {
+    tiles[y] = tiles[y]!.map((tile) => ({ ...tile, wilderness: "shallow" }));
+    for (const [x, pack] of [
+      [2, "west"],
+      [8, "east"],
+    ] as const)
+      tiles[y]![x] = { ...tiles[y]![x]!, enemy: "briarwolf", enemyPack: pack };
+  }
+  const sim = new Simulation(tiles, () => 0.99);
+  sim.addPlayer("a", { ...newSave({ x: 5, y: 2 }), health: 5000 });
+  for (let tick = 0; tick < 12; tick++) sim.tick();
+  const fightingColumns = [...sim.state.enemies.values()]
+    .filter(({ state }) => state === "fighting")
+    .map(({ x }) => (x < 5 ? "west" : "east"));
+  expect(fightingColumns).toHaveLength(3);
+  expect(new Set(fightingColumns).size).toBe(1);
+});

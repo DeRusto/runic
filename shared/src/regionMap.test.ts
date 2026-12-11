@@ -87,7 +87,6 @@ const lake = (objects: object[], ground = [2, 1, 1, 1, 6, 1]) =>
 describe("loadRegion", () => {
   it.each([
     { pack: undefined, band: "shallow", message: "needs a pack name" },
-    { pack: "west", band: "deep", message: "needs homes in the shallow band" },
     { pack: "west", band: "shallow", message: "needs 3 homes" },
   ])("refuses a Briarwolf home that $message", ({ pack, band, message }) => {
     const home = {

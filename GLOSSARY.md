@@ -313,7 +313,7 @@ _Avoid_: Bandit, brigand, player killer
 A band-20 beast that roams the Wilderness's shallow band in packs of three. It attacks any player within notice range, whatever their level. It leaves Briarwolf hide, bones and curios, and an elite can leave an Emberite piece from its hoard (#394).
 
 **Pack**:
-A group of enemies of one kind whose homes share a pack name in the map. Its members roam together and can fight the same player. The enemy's stats set how many homes each pack has.
+A group of enemies of one kind whose homes share a pack name in the map. Its members roam together, inside the Wilderness band of their homes, and can fight the same player, while no other pack of that kind joins in. The enemy's stats set how many homes each pack has.
 _Avoid_: Group, herd
 
 **Hide**:

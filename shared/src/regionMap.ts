@@ -366,10 +366,8 @@ export function loadRegion(
   );
   const packs = new Map<string, { kind: EnemyKind; homes: number }>();
   for (const row of tiles)
-    for (const { enemy, enemyPack, wilderness } of row) {
+    for (const { enemy, enemyPack } of row) {
       if (enemy === undefined || enemyPack === undefined) continue;
-      if (wilderness !== "shallow")
-        fail(`pack "${enemyPack}" needs homes in the shallow band`);
       const pack = packs.get(enemyPack) ?? { kind: enemy, homes: 0 };
       pack.homes++;
       packs.set(enemyPack, pack);

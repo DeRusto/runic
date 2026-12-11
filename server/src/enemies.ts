@@ -247,7 +247,8 @@ export class Enemies {
     const routes = members.map(({ enemy, memory }) =>
       legalSteps(this.tiles, enemy).filter(
         (step) =>
-          this.tiles[step.y]![step.x]!.wilderness === "shallow" &&
+          this.tiles[step.y]![step.x]!.wilderness ===
+            this.tiles[memory.home.y]![memory.home.x]!.wilderness &&
           tilesApart(step, memory.home) <= wanderTiles,
       ),
     );
@@ -315,22 +316,21 @@ export class Enemies {
     world: EnemyWorld,
     pack: string | undefined,
   ) {
-    const chased =
-      pack === undefined
-        ? new Set(
-            [...this.synced.values()]
-              .filter(
-                ({ kind, state }) =>
-                  kind === enemy.kind && state === "fighting",
-              )
-              .map(({ target }) => target),
-          )
-        : undefined;
+    const chased = new Set(
+      [...this.synced]
+        .filter(
+          ([id, { kind, state }]) =>
+            kind === enemy.kind &&
+            state === "fighting" &&
+            (pack === undefined || this.memories.get(id)?.pack !== pack),
+        )
+        .map(([, { target }]) => target),
+    );
     let nearest: string | undefined;
     let nearestTiles = noticeTiles + 1;
     for (const { id, player, dropped, hittable } of world.players()) {
       const tiles = tilesApart(enemy, player);
-      if (player.dead || dropped || !hittable || chased?.has(id)) continue;
+      if (player.dead || dropped || !hittable || chased.has(id)) continue;
       // Strictly nearer, so a tie stays with whoever was checked first.
       if (tiles >= nearestTiles || !this.pathToTarget(enemy, player)) continue;
       nearest = id;
