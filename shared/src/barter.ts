@@ -23,7 +23,9 @@ export const JORY = {
   nodes: {
     greet: {
       lines: [
-        villager("Jory, pedlar. Square to the hills and back, pack and all."),
+        villager(
+          "Jory, pedlar. Square to the hills to the shore, pack and all.",
+        ),
         villager(
           "No coin changes hands with me. Swap me something, I'll swap you back.",
         ),
@@ -41,7 +43,7 @@ export const JORY = {
       lines: [
         you("Where are you headed?"),
         villager(
-          "The village square, then Pickstead up in the Grimfells, then back. A while at each, the same at both.",
+          "The village square, then Pickstead in the Grimfells, then Brackwater on the Saltfen shore. Ten minutes at each, then back to the square.",
         ),
         villager("New stock every time I set my pack down."),
       ],
@@ -51,15 +53,15 @@ export const JORY = {
   },
 } satisfies Villager;
 
-/** Jory's stops, in the order he walks his round (#391). Brackwater joins as a third with the Saltfen (#380). */
-export const JORY_STOPS = ["villageSquare", "pickstead"] as const;
+/** Jory's stops, in the order he walks his round (#391, #399). */
+export const JORY_STOPS = ["villageSquare", "pickstead", "brackwater"] as const;
 export type JoryStop = (typeof JORY_STOPS)[number];
 
 /** Whether `stop` names one of Jory's stops. Safe on any string from a map. */
 export const isJoryStop = (stop: unknown): stop is JoryStop =>
   (JORY_STOPS as readonly unknown[]).includes(stop);
 
-/** How long Jory stands at each stop: 10 minutes, so his two-stop round takes about 20 (#391). */
+/** How long Jory stands at each stop: 10 minutes, for a 30-minute round (#399). */
 export const JORY_STAY_TICKS = 2000;
 
 /** How many swaps Jory offers at each stop (#391). */

@@ -996,6 +996,7 @@ const VILLAGER_MODELS: Record<
   // Pickstead's (#389): the foreman in the Barbarian's build, the barkeep in the Mage's robes.
   brannoc: "Barbarian",
   wenna: "Mage",
+  maelis: { file: "Tamsin", idle: "Idle_02" },
   // A hooded traveller, empty-handed where Bram, in the same cloak, carries his axe (#251, #391).
   jory: "Rogue_Hooded",
 };

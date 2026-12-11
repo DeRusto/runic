@@ -647,6 +647,30 @@ export const VILLAGERS = {
     },
   },
   ...PICKSTEAD_VILLAGERS,
+  maelis: {
+    name: "Maelis",
+    role: "eel-fisher",
+    start: "greet",
+    nodes: {
+      greet: {
+        lines: [
+          villager(
+            "Welcome to Brackwater. The tide floods the Saltfen, so we keep our houses up on posts.",
+          ),
+          villager(
+            "Look for rings at the sea spots along the shore. Bring your usual rod and Fishing 25. You'll catch mullet first, then sea bass and conger as you get better.",
+          ),
+          villager(
+            "There's a range right here if you want to cook your catch.",
+          ),
+        ],
+        choices: [{ text: "Bye.", to: "bye" }],
+      },
+      bye: {
+        lines: [you("Bye."), villager("Watch the tide on your way out.")],
+      },
+    },
+  },
   jory: JORY,
 } satisfies Record<string, Villager>;
 

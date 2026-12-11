@@ -10,9 +10,17 @@ import type { FixedStation } from "./stations.ts";
 import type { BushKind } from "./herblaw.ts";
 import type { TreeKind } from "./woodcutting.ts";
 
-/** `moss` is Runestone Hollow's mossy stone floor; `cobble` is the village's streets. */
+/** `boardwalk` is Brackwater's raised timber decking. */
 export type GroundKind =
-  "grass" | "thicket" | "path" | "ashen" | "water" | "sea" | "moss" | "cobble";
+  | "grass"
+  | "thicket"
+  | "path"
+  | "ashen"
+  | "water"
+  | "sea"
+  | "moss"
+  | "cobble"
+  | "boardwalk";
 /** Water, the Lake's or the sea's, can never be walked on, with or without a site on it. */
 export const groundBlocks = (ground: GroundKind) =>
   ground === "water" || ground === "sea";
@@ -145,10 +153,12 @@ export const TILE_KINDS = {
   Y: { ground: "grass", villager: "tamsin", blocks: true },
   "{": { ground: "cobble", villager: "brannoc", blocks: true },
   "}": { ground: "cobble", villager: "wenna", blocks: true },
+  "9": { ground: "boardwalk", villager: "maelis", blocks: true },
   U: { ground: "grass", mark: "drunk", blocks: true },
-  // Jory's stops (#391): the village square's (J), and Pickstead's (7) on cobble.
+  // Jory's stops: village square (J), Pickstead (7), and Brackwater (8).
   J: { ground: "grass", stop: "villageSquare", blocks: false },
   "7": { ground: "cobble", stop: "pickstead", blocks: false },
+  "8": { ground: "boardwalk", stop: "brackwater", blocks: false },
   // Marta's stalls (#252): food, fish (q, for its catch) and gem (z).
   s: { ground: "grass", stall: "food", blocks: true },
   q: { ground: "grass", stall: "fish", blocks: true },

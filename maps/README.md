@@ -8,7 +8,7 @@ Open `region.tmj` in Tiled to paint it, or edit it through the `tiled` MCP serve
 
 | Layer        | Type    | Holds                                                                                | Rule                            |
 | ------------ | ------- | ------------------------------------------------------------------------------------ | ------------------------------- |
-| `ground`     | Tiles   | grass, thicket, path, cobble, ashen, water, sea, moss                                | Every cell is filled            |
+| `ground`     | Tiles   | grass, thicket, path, cobble, ashen, water, sea, moss, boardwalk                     | Every cell is filled            |
 | `features`   | Tiles   | props, trees, stations, stalls, strongboxes, house walls and doors                   | At most one per tile            |
 | `placements` | Objects | the respawn, enemy homes, NPCs, marks, stops, site pools, spots and Wilderness bands | Points snap to individual tiles |
 
@@ -28,11 +28,13 @@ The map is 160×96. The Saltfen (#396) fills about 32×32 tiles east of column 1
 
 The marsh also holds the one `brinewortBush` pool, with three active bushes across six spots on thicket tiles at x 136–146, y 68–78 (#397).
 
+Brackwater (#399) sits where the eastbound road meets the Saltfen shore. A timber boardwalk joins two stilt cottages to the range at x 144–145, y 68. Maelis stands at (148, 68). Brackwater has no bank or store.
+
 Fishing spots are the one pooled site on water: a `fishingSpot` pool's spots must be water tiles, fished from the bank beside them. Every water tile at the Lake's bank is a spot.
 
 Trees are fixed sites: a Birch, Oak, Charwood or Greypine tile in `features` always stands there, shows a stump while it's run out, and grows back in place. A `tree` prop is scenery and can't be chopped. The loader refuses a `tree` pool.
 
-Jory has no `npc` object: he stands only at his `stop` objects, the village square's at (20, 40) and Pickstead's at (101, 77), one at a time, and the loader refuses `jory` as an `npc`. A stop is plain ground in the tiles, and blocks only while Jory stands on it (#391).
+Jory stands at his `stop` objects in turn: the village square at (20, 40), Pickstead at (101, 77), and Brackwater at (145, 65) (#399). A stop is plain ground and blocks only while Jory stands on it. The loader refuses `jory` as an `npc` (#391).
 
 Marta's stalls (#252) are feature tiles with a `stall` property (`food`, `fish` or `gem`), one of each outside the general store. They block like a station.
 
@@ -48,9 +50,9 @@ An object's class is one of these:
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `respawn`        | Nothing. There's exactly one                                                                                                                                                                                       |
 | `enemyHome`      | An `enemy` string property: `spider`, `thornling`, `fenwing`, `gorger`, `cairnWarden`, `skeleton`, `skeletonMage`, `imp`, `tarnOx`, `bristleback`, `cinderhorn`, `screeRam`, `briarwolf`, `outlaw`, `outlawArcher` |
-| `npc`            | Its name: a villager id, `odo`, `marta`, `aldous`, `bram`, `tamsin`, `hollis`, `shrineKeeper`                                                                                                                      |
+| `npc`            | Its name, a villager id from `VILLAGERS`, such as `maelis`                                                                                                                                                         |
 | `mark`           | Its name: a mark id, `drunk`                                                                                                                                                                                       |
-| `stop`           | Its name: one of Jory's stops, `villageSquare` or `pickstead`. At most one of each, on ground that doesn't block. Jory stands on one at a time (#391)                                                              |
+| `stop`           | Its name, one of Jory's stops: `villageSquare`, `pickstead`, or `brackwater`. At most one of each, on ground that does not block.                                                                                  |
 | `wildernessBand` | A rectangle snapped to the grid and named `shallow` or `deep`. Bands can cover features and other placements.                                                                                                      |
 | `sitePool`       | A rectangle with `site` (`vein`, `bush`, `fishingSpot`), `kind` and `active` (an int)                                                                                                                              |
 | `siteSpot`       | A point inside a `sitePool`, on a tile that doesn't block, or on water for a fishing spot. Where pools overlap, its name is the `kind` of the pool it belongs to                                                   |

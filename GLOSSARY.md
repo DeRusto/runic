@@ -76,8 +76,11 @@ The salt marsh and tidal shore on the region's east edge, the safe area for leve
 _Avoid_: Marsh, swamp, bog
 
 **Brackwater**:
-The stilt hamlet in the Saltfen, with a range but no bank and no store. Maelis lives there, and Jory visits on his rounds (#380).
+The stilt hamlet on the Saltfen shore. Fishers can cook their catch at its range. Maelis lives there, and Jory visits on his round. Brackwater has no bank or store (#399).
 _Avoid_: Village (that is where players spawn), fishing village
+
+**Boardwalk**:
+The raised timber decking that leads from the Saltfen road to Brackwater's cottages and range (#399).
 
 **Maelis**:
 The eel-fisher, the villager in Brackwater who explains the fen and the sea spots to players (#380).
@@ -156,7 +159,7 @@ A furnace, an anvil, a range, a workbench or an altar: a fixed place where a pla
 _Avoid_: Workstation, crafting table
 
 **Villager**:
-A named person who stands on one tile and talks to players: most in the village, some at their work outside it, such as the Forester at the edge of the thicket. Jory alone travels, standing on one of two tiles at a time. Each has one job they offer while talking. Never an enemy, and can't be attacked.
+A named person who stands on one tile and talks to players. Most live in the village, and some work outside it, such as the Forester at the edge of the thicket. Jory alone travels, standing at one stop at a time. Each has one job they offer while talking. Players cannot attack villagers.
 _Avoid_: NPC, townsfolk, character
 
 **Blacksmith**:
@@ -549,7 +552,7 @@ Jory's job: a short list of swaps, one item for another with no coins, that chan
 _Avoid_: Trade (that is between players), deal, exchange
 
 **Round**:
-Jory's fixed order of stops, moving from one to the next at once: the village square, then Pickstead, then back, with the same stay of 10 minutes at each, about 20 minutes in all (#391). He stands at one stop at a time, and his round and list start over when the server does. Brackwater becomes a third stop with the Saltfen (#380).
+Jory starts at the village square, moves to Pickstead, then to Brackwater, and returns to the square. He stays 10 minutes at each stop and moves to the next at once, so a round takes 30 minutes (#399). His round and barter list start over when the server does.
 _Avoid_: Route, patrol, schedule
 
 **Stop**:

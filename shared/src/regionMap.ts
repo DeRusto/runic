@@ -97,6 +97,7 @@ const GROUND_VALUES = {
   sea: 1,
   moss: 1,
   cobble: 1,
+  boardwalk: 1,
 } satisfies Record<TileKind["ground"], 1>;
 
 const fail = (message: string): never => {
