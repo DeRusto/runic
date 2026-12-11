@@ -54,6 +54,9 @@ test("a Thornling ignores passers-by and shoots from exactly four tiles after a 
 
 test("a Thornling has its own stats and drops only its curios", () => {
   expect(ENEMIES.thornling).toEqual({
+    level: 6,
+    beast: true,
+    elitePieces: ["cape", "gloves"],
     health: 1000,
     hitChance: 0.4,
     accuracy: 0,

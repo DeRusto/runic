@@ -1,4 +1,5 @@
 import type { CurioId } from "./curios.ts";
+import type { ElitePiece } from "./eliteRow.ts";
 import { MAGE_HOLD_TICKS } from "./holding.ts";
 import type { ItemId } from "./items.ts";
 import type { Style } from "./triangle.ts";
@@ -68,6 +69,12 @@ const coinRow = (fewest: number, most: number): LootCategoryRow => ({
 
 /** Hit chances are 0..1. Damage on a hit is any whole number from 100 to maxDamage. */
 type EnemyStats = {
+  /** The level it fights at, set with its numbers; the elite row's metal tier follows it (#385). */
+  level: number;
+  /** A creature rather than an armed person or caster: it leaves what it is made of, and its elite row piece comes as a hoard (#376, #377). */
+  beast?: true;
+  /** The kinds of gear its elite row gives at its tier; the default set if left out (#377). */
+  elitePieces?: readonly ElitePiece[];
   health: number;
   hitChance: number;
   /** Points added to its chance to hit, against a player's Avoidance (spec §5). */
@@ -98,6 +105,10 @@ type EnemyStats = {
 /** Spec §5. */
 export const ENEMIES: Record<EnemyKind, EnemyStats> = {
   spider: {
+    level: 4,
+    beast: true,
+    // Its elite row is what got caught in its web (#385).
+    elitePieces: ["ring", "amulet"],
     health: 800,
     hitChance: 0.35,
     accuracy: 0,
@@ -125,6 +136,10 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
   },
   // Enemy Expansion spec §3. Its timing and wander match the Spider.
   thornling: {
+    level: 6,
+    beast: true,
+    // Its elite row is what snagged on its thorns (#385).
+    elitePieces: ["cape", "gloves"],
     health: 1000,
     hitChance: 0.4,
     accuracy: 0,
@@ -147,6 +162,10 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
   },
   // Enemy Expansion spec §4. Spider timing with a shorter wander to stay by the shore.
   fenwing: {
+    level: 3,
+    beast: true,
+    // Its elite row is what it swallowed, such as a ring (#376, #385).
+    elitePieces: ["ring", "amulet"],
     health: 500,
     hitChance: 0.3,
     accuracy: 0,
@@ -175,6 +194,10 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
   },
   // Enemy Expansion spec §5. Timing and wander match the Skeleton.
   gorger: {
+    level: 8,
+    beast: true,
+    // Its elite row is what it swallowed whole (#385).
+    elitePieces: ["sword", "helmet", "boots"],
     health: 1600,
     hitChance: 0.45,
     accuracy: 0,
@@ -214,6 +237,8 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     ],
   },
   skeleton: {
+    level: 12,
+    elitePieces: ["sword", "shield", "helmet"],
     health: 2400,
     hitChance: 0.55,
     accuracy: 0,
@@ -242,6 +267,8 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
   // holds a player its casts land on (Magic spec §10), and can drop a bone sigil for a player
   // who needs it for Hollis's quest.
   skeletonMage: {
+    level: 16,
+    elitePieces: ["ring", "amulet"],
     health: 3200,
     hitChance: 0.6,
     accuracy: 10,
@@ -279,6 +306,8 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
   },
   // Enemy Expansion spec §6. Timing and wander match the Skeleton Mage.
   cairnWarden: {
+    level: 20,
+    elitePieces: ["helmet", "chestplate", "leggings", "shield"],
     health: 4500,
     hitChance: 0.65,
     accuracy: 15,
@@ -306,6 +335,9 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     ],
   },
   imp: {
+    level: 10,
+    // Its elite row is what it pinched from passers-by (#385).
+    elitePieces: ["gloves", "boots", "ring"],
     health: 1200,
     hitChance: 0.5,
     accuracy: 0,
@@ -331,6 +363,8 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
   // fights back, leashes or wanders, so each swing against it is free. Its 200 health is the
   // 2 Hitpoints levels whose kill pays #238's 12 experience, a few hits.
   tarnOx: {
+    level: 1,
+    beast: true,
     health: 200,
     hitChance: 0,
     accuracy: 0,
@@ -363,6 +397,10 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
   // never wander, and chase only a couple of tiles. Their numbers fit their hide bands 10 and
   // 20 (#297), so a player of that band meets a fair fight rather than a few free hits.
   bristleback: {
+    level: 10,
+    beast: true,
+    // Its elite row is hide gear of its band, caught in its bristles (#377).
+    elitePieces: ["gloves", "boots", "cape"],
     health: 1400,
     hitChance: 0.4,
     accuracy: 0,
@@ -387,6 +425,10 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     ],
   },
   cinderhorn: {
+    level: 20,
+    beast: true,
+    // Its elite row is hide gear of its band, caught in its hide (#377).
+    elitePieces: ["gloves", "boots", "cape"],
     health: 2600,
     hitChance: 0.5,
     accuracy: 0,

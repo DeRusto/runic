@@ -198,8 +198,13 @@ export function enemyHit(
   };
 }
 
-/** One item of loot one player won. */
-export type LootWon = { player: string; item: string; count: number };
+/** One item of loot one player won. A hoard is an elite beast's elite row piece, something caught in its hide or swallowed (#377). */
+export type LootWon = {
+  player: string;
+  item: string;
+  count: number;
+  hoard?: true;
+};
 
 /** A whole number from `min` to `max`, inclusive; no roll when they match. */
 const rollBetween = (min: number, max: number, random: () => number) =>
