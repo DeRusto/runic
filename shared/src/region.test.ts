@@ -67,6 +67,7 @@ const IS = {
   herbBush: (tile) => tile.bush === "herbBush",
   nightbloomBush: (tile) => tile.bush === "nightbloomBush",
   emberbloomBush: (tile) => tile.bush === "emberbloomBush",
+  bloodthornBush: (tile) => tile.bush === "bloodthornBush",
   fenwing: (tile) => tile.enemy === "fenwing",
   cairnWarden: (tile) => tile.enemy === "cairnWarden",
   burialMound: (tile) => tile.prop === "burialMound",
@@ -159,6 +160,7 @@ const BUSHES = [
   "herbBush",
   "nightbloomBush",
   "emberbloomBush",
+  "bloodthornBush",
 ] as const;
 const STATIONS_AND_BLACKSMITH = [
   "furnace",
@@ -280,6 +282,32 @@ describe("the region", () => {
       expect(reachable.has(key(18, 70))).toBe(true);
       expect(reachable.has(key(18, 71))).toBe(true);
       expect(reachable.has(key(19, 89))).toBe(true);
+    });
+
+    it("grows the Bloodthorn only in the deep band, in one pool of 2 active spots out of 4, all reachable", () => {
+      const bloodthorn = pools.filter(({ kind }) => kind === "bloodthornBush");
+      expect(
+        bloodthorn.map(({ skill, active, spots }) => [
+          skill,
+          active,
+          spots.length,
+        ]),
+      ).toEqual([["herblaw", 2, 4]]);
+      const spots = spotsOf("bloodthornBush");
+      expect(spots.filter(([x, y]) => wildernessAt(x, y) !== "deep")).toEqual(
+        [],
+      );
+      const spotKeys = new Set(spots.map(key2));
+      const approaches = stepsFrom(
+        respawn,
+        (x, y) => blocks(x, y) || spotKeys.has(key(x, y)),
+      );
+      expect(
+        spots.filter(
+          (tile) =>
+            !tilesNextTo(tile).some((side) => approaches.has(key2(side))),
+        ),
+      ).toEqual([]);
     });
 
     it.each([

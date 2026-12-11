@@ -10,7 +10,7 @@ import type {
   Tile,
   UtilitySpell,
   VillagerId,
-  Virtue,
+  PotionId,
 } from "@runic/shared";
 import type { Busy } from "./busy.ts";
 import type { AttackAction } from "./playerAttackAction.ts";
@@ -115,7 +115,7 @@ export type UnsyncedPlayer = {
    * a Fortitude one added, which the hit and Avoidance read from too. Not saved
    * (spec §6, #222).
    */
-  potion?: { virtue: Virtue; endTick: number; bonus: number };
+  potion?: { potion: PotionId; endTick: number; bonus: number };
   /** Drain carried between ticks, in points per `PRAYER_DRAIN_TICKS`, so drain is exact over time. Session only (Prayer spec §5). */
   prayerDrainCarried?: number;
   /** The combat lock runs until this tick. */

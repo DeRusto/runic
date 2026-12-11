@@ -1,6 +1,7 @@
 import type { GatheringSkill, GatheringVerb } from "./gathering.ts";
 import type { VillagerId } from "./dialogue.ts";
-import type { ItemId, Virtue } from "./items.ts";
+import type { ItemId } from "./items.ts";
+import type { PotionId } from "./potions.ts";
 import type { StationKind } from "./stations.ts";
 import type { StallKind } from "./stalls.ts";
 import type { StrongboxKind } from "./strongboxes.ts";
@@ -245,7 +246,7 @@ export type WorldEvent =
   /** A Delicious fish's buff started or was refreshed for `player`, with `ticks` of it left (#221). */
   | { type: "delicious"; player: string; ticks: number }
   /** A Virtue potion's buff started or was refreshed for `player`, with `ticks` of it left (#222). */
-  | { type: "potion"; player: string; virtue: Virtue; ticks: number }
+  | { type: "potion"; player: string; potion: PotionId; ticks: number }
   /** A healing tick that restored health; `amount` is what it actually restored. */
   | { type: "healed"; player: string; amount: number }
   /** A chat-box line only the server can decide. Everyone gets it, and only `player` prints it. */

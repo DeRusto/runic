@@ -98,6 +98,7 @@ export const TILE_KINDS = {
   d: { ground: "thicket", bush: "dewpetalBush", blocks: true },
   n: { ground: "thicket", bush: "nightbloomBush", blocks: true },
   m: { ground: "thicket", bush: "emberbloomBush", blocks: true },
+  "!": { ground: "thicket", bush: "bloodthornBush", blocks: true },
   u: { ground: "moss", enemy: "cairnWarden", blocks: false },
   y: { ground: "grass", enemy: "gorger", blocks: false },
   j: { ground: "grass", enemy: "fenwing", blocks: false },

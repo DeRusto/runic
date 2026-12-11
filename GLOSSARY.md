@@ -100,7 +100,7 @@ The part of the village where the furnace, anvil, workbench and Blacksmith stand
 _Avoid_: Forge, workshop
 
 **Bush**:
-A site in a thicket that can be picked. Every bush belongs to a site pool: one that runs out disappears from its spot, and after a while a full bush comes back at another. Comes in five kinds: a **berry bush** anyone can pick, and the **herb**, **dewpetal**, **nightbloom** and **emberbloom** bushes that need a higher Herblaw level.
+A site in a thicket that can be picked. Every bush belongs to a site pool: one that runs out disappears from its spot, and after a while a full bush comes back at another. Comes in six kinds: a **berry bush** anyone can pick, the **herb**, **dewpetal**, **nightbloom** and **emberbloom** bushes that need a higher Herblaw level, and the **bloodthorn** bush that grows only in the Wilderness's deep band.
 _Avoid_: Node, resource, plant
 
 **Vein**:
@@ -672,6 +672,14 @@ _Avoid_: Night flower
 **Emberbloom**:
 An ember-orange flower picked from its own bush in the deepest Thicket, at Herblaw 20. A potion plant: mixed with a vial into the Avoidance potion. Not food.
 _Avoid_: Ember flower
+
+**Bloodthorn**:
+A blood-red thorn picked from its own bush in the Wilderness's deep band, at Herblaw 35, and nowhere else. A potion plant: mixed with a vial into the Bloodthorn potion. Not food (#393).
+_Avoid_: Redthorn, wilderness herb
+
+**Bloodthorn potion**:
+The one potion the Wilderness gives, mixed at Herblaw 35. Drinking it starts all three Virtues at once for two minutes: +300 to the hit, +50% max health and +3 to Avoidance, each more than any safe potion gives. Like every potion, drinking again refreshes it and it is not saved on logout (#393).
+_Avoid_: Wilderness potion, super potion
 
 **Vial**:
 A small empty bottle the general store sells from day one, and Crafting makes a second supply of from a cinderglass at the workbench (#225). One holds a potion while it is mixed, and is used up with the plant.

@@ -717,7 +717,7 @@ describe("a Virtue potion's buff (#222)", () => {
       {
         type: "potion",
         player: "a",
-        virtue: "might",
+        potion: "mightPotion",
         ticks: POTION_BUFF_TICKS,
       },
       { type: "eaten", player: "a" },
@@ -788,6 +788,32 @@ describe("a Virtue potion's buff (#222)", () => {
     // The drink puts the first swing on tick 5, where the fight starts, so the
     // Spider's answer comes on tick 9 — and misses, by the point of Avoidance.
     expect(enemySwings(buffed, 9)).toEqual([0]);
+  });
+
+  test("a Bloodthorn potion gives all three Virtues at once, each above a safe potion's (#393)", () => {
+    const sim = eater(1000, "bloodthornPotion");
+    vi.spyOn(sim, "random").mockReturnValue(0.2);
+    sim.queueEat("a", 0);
+    sim.queueTarget("a", "0");
+    // Max health up by half, kept on the normal max of 1000.
+    sim.tick();
+    expect(player(sim).maxHealth).toBe(1500);
+    // The first swing lands 300 above the plain 120, on tick 5.
+    expect(swings(sim, 4)).toEqual([420]);
+  });
+
+  test("a Bloodthorn potion's 3 points of Avoidance turn a hit a safe potion's 1 can't", () => {
+    // A roll between the buffed 32% and the single point's 34%.
+    const safe = eater(500, "avoidancePotion");
+    vi.spyOn(safe, "random").mockReturnValue(0.33);
+    safe.queueEat("a", 0);
+    safe.queueTarget("a", "0");
+    expect(enemySwings(safe, 9)[0]).toBeGreaterThan(0);
+    const thorn = eater(500, "bloodthornPotion");
+    vi.spyOn(thorn, "random").mockReturnValue(0.33);
+    thorn.queueEat("a", 0);
+    thorn.queueTarget("a", "0");
+    expect(enemySwings(thorn, 9)).toEqual([0]);
   });
 
   test("death clears it", () => {

@@ -72,7 +72,8 @@ describe("ITEMS", () => {
     // Brightember and Duskite add two ladders of 16 items each (#387).
     // Greypine adds its log, bow and staff (#388).
     // Wenna's cider (#389).
-    expect(Object.keys(ITEMS)).toHaveLength(238);
+    // The Bloodthorn and its potion (#393).
+    expect(Object.keys(ITEMS)).toHaveLength(240);
   });
 
   test("the hides stack to 20, and a hands, feet, neck or ring piece takes a whole slot (#238)", () => {

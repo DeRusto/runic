@@ -1,23 +1,6 @@
-import {
-  AVOIDANCE_POTION_POINTS,
-  EVENTS,
-  FORTITUDE_POTION_PERCENT,
-  MIGHT_POTION_HIT,
-  TICK_MS,
-  type Virtue,
-  type WorldEvent,
-} from "@runic/shared";
+import { EVENTS, POTIONS, TICK_MS, type WorldEvent } from "@runic/shared";
+import { potionDoes } from "./potionText.ts";
 import type { WorldConnection } from "./players.ts";
-
-/** What each Virtue potion's buff does, in the Gear tab's units (#222). */
-const POTION_BUFF_DOES: Record<Virtue, string> = {
-  might: `+${MIGHT_POTION_HIT} to your hit`,
-  fortitude: `+${FORTITUDE_POTION_PERCENT}% max health`,
-  avoidance: `+${AVOIDANCE_POTION_POINTS} to your Avoidance`,
-};
-
-const capitalised = (words: string) =>
-  words.charAt(0).toUpperCase() + words.slice(1);
 
 /**
  * A buff's countdown under the health line: each event for our own player starts or
@@ -60,7 +43,7 @@ export function showBuffs(room: WorldConnection) {
       if (event.type === "potion")
         potion(
           event.ticks,
-          `${capitalised(event.virtue)}: ${POTION_BUFF_DOES[event.virtue]}`,
+          `${POTIONS[event.potion].buffName}: ${potionDoes(event.potion)}`,
         );
     }
   });

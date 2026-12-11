@@ -23,6 +23,14 @@ export const BUSHES = {
     xp: 50,
     item: "emberbloom",
   },
+  /** The Wilderness herb (#393): the deep band's one prize, mixed into the Bloodthorn potion. */
+  bloodthornBush: {
+    level: 35,
+    holds: 2,
+    regrowTicks: 250,
+    xp: 100,
+    item: "bloodthorn",
+  },
 } as const;
 export type BushKind = keyof typeof BUSHES;
 /**
