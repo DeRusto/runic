@@ -237,7 +237,7 @@ test("each damager gets two bag picks and two curio picks from an elite Gorger",
   ]);
 });
 
-test("an elite Mage gives one sigil to each damager on the offering, and heavy bones and two curio picks to both", () => {
+test("an elite Mage doubles ordinary picks, gives heavy bones and rolls the offering sigil once per damager", () => {
   const { sim, add, kill, returnWith } = encounter("Z");
   add("a", 1, { quests: { hollisRunes: { stage: "offering", turns: 0 } } });
   kill("a");
@@ -250,17 +250,25 @@ test("an elite Mage gives one sigil to each damager on the offering, and heavy b
     .filter(([id]) => !old.has(id))
     .map(([, { owner, item }]) => [owner, item]);
   expect(loot.sort()).toEqual([
+    ["a", "airRune"],
+    ["a", "airRune"],
     ["a", "boneSigil"],
     ["a", "candleStub"],
     ["a", "candleStub"],
+    ["a", "coins"],
+    ["a", "coins"],
     ["a", "heavyBones"],
+    ["b", "airRune"],
+    ["b", "airRune"],
     ["b", "candleStub"],
     ["b", "candleStub"],
+    ["b", "coins"],
+    ["b", "coins"],
     ["b", "heavyBones"],
   ]);
 });
 
-test("an elite Imp leaves only its two curio picks", () => {
+test("an elite Imp doubles its curio and coin picks", () => {
   const { sim, add, kill, returnWith } = encounter("I", "imp");
   add("a");
   kill("a");
@@ -271,7 +279,7 @@ test("an elite Imp leaves only its two curio picks", () => {
     [...sim.state.groundItems]
       .filter(([id]) => !old.has(id))
       .map(([, { item }]) => item),
-  ).toEqual(["tinyPitchfork", "tinyPitchfork"]);
+  ).toEqual(["tinyPitchfork", "tinyPitchfork", "coins", "coins"]);
 });
 
 test("an elite Mage still notices at three tiles, stands to shoot, and leashes at four", () => {

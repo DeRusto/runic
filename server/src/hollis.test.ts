@@ -133,8 +133,9 @@ describe("on the offering", () => {
     // "a" is on the offering, "b" never took it; both win the roll.
     Object.assign(me(), { x: 7, y: 1 });
     mage.health = 200;
-    // Each damager wins the sigil roll, misses their curio and wins their bones.
-    rolls.push(...SWING, ...SWING, HIT, MISS, HIT, HIT, MISS, HIT);
+    // Each damager wins the sigil and bone rolls and misses the curio, coin and rune rolls.
+    const loot = [HIT, MISS, MISS, MISS, HIT];
+    rolls.push(...SWING, ...SWING, ...loot, ...loot);
     sim.queueTarget("a", "0");
     sim.queueTarget("b", "0");
     run();

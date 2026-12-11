@@ -13,8 +13,10 @@ test("a Cairn warden fights in melee and offsets fifteen points of Avoidance", (
     noticeTiles: 4,
     leashTiles: 5,
     bone: { item: "heavyBones", chance: 2 / 3 },
-    loot: [expect.objectContaining({ category: "curio", chance: 3 / 20 })],
   });
+  expect(ENEMIES.cairnWarden.loot).toContainEqual(
+    expect.objectContaining({ category: "curio", chance: 3 / 20 }),
+  );
   expect(enemyHitChance("cairnWarden", 20, "melee")).toBeCloseTo(0.6);
 });
 
@@ -47,8 +49,10 @@ test.each([
 ] as const)(
   "only damager %s finds heavy bones when only their roll succeeds",
   (owner, firstRoll, secondRoll) => {
-    // Two swings, then each damager's missed curio roll and their bone roll.
-    const rolls = [0, 0, 0.99, 0, 0, 0.99, 0.99, firstRoll, 0.99, secondRoll];
+    // Two swings, then each damager's missed curio and coin rolls and their bone roll.
+    const swing = [0, 0, 0.99];
+    const loot = (boneRoll: number) => [0.99, 0.99, boneRoll];
+    const rolls = [...swing, ...swing, ...loot(firstRoll), ...loot(secondRoll)];
     const sim = new Simulation(
       parseRegion("R.u.."),
       () => rolls.shift() ?? 0.99,

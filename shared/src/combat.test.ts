@@ -316,7 +316,7 @@ describe("rollLoot", () => {
       rollLoot(
         ENEMIES.skeleton.loot,
         ["a", "b", "c"],
-        rolls(0.1, 0.99, 0.5, 0.99, 0.2, 0.99),
+        rolls(0.1, 0.99, 0.99, 0.5, 0.99, 0.99, 0.2, 0.99, 0.99),
       ),
     ).toEqual([
       { player: "a", item: "emberbone", count: 1 },

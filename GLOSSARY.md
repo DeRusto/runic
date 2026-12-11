@@ -608,8 +608,14 @@ What an enemy leaves when it dies: a ground item on the enemy's tile for each pl
 _Avoid_: Drop, reward
 
 **Loot table**:
-An enemy's **loot** by category (gear, material, quest or curio). Each player who damaged it rolls the whole table: each of a category's picks gives one of its items at the category's chance, chosen by weight, as a fixed count or a count from a range. If the enemy can leave bones, each player who damaged it rolls for them separately after rolling its loot table.
+An enemy's **loot** by category (gear, material, quest, curio, coin or rune). Each player who damaged it rolls the whole table: each of a category's picks gives one of its items at the category's chance, chosen by weight, as a fixed count or a count from a range. If the enemy can leave bones, each player who damaged it rolls for them separately after rolling its loot table.
 _Avoid_: Drop table
+
+**Coin row**:
+A loot table row for an enemy that carries coins. Its count range follows the enemy's band and sits below the comparable strongbox's range. The Gorger can leave coins as one of the picks from its bag (#383).
+
+**Rune row**:
+A caster's loot table row. Each successful pick gives a few air, water, earth or fire runes (#383).
 
 **Pile**:
 All the ground items on one tile. A tile holds any number of them.
