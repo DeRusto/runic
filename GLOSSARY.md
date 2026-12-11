@@ -200,7 +200,20 @@ An item with a value of 0. The general store takes it but pays nothing for it.
 _Avoid_: Junk, vendor trash
 
 **Curio**:
-An item an enemy leaves that has no use beyond its description and a few coins at the general store. Each enemy has its own two or three, found now and then. Unlike trash, a curio has a value.
+An item an enemy leaves that has no use beyond its description and a few coins at the general store. Each enemy has its own two or three, found now and then, and the funniest is the rarest. Unlike trash, a curio has a value. The curios, by enemy:
+
+- Spider: Webbed fly, Silk doily.
+- Thornling: Dried thorn, Thornling seed, Leaf sonnet.
+- Fenwing: Smooth pebble, Shiny button, Lost earring.
+- Gorger: Chewed boot, Bent spoon, Diet plan.
+- Skeleton: Loose tooth, Rusted key, Funny bone.
+- Skeleton Mage: Candle stub, Cracked monocle, Misspelled scroll.
+- Cairn warden: Tarnished badge, Visitor ledger, Complaint letter.
+- Imp: Tiny pitchfork, Spent match, Prank list.
+- Tarn Ox: Ox bell, Daisy chain, Grudge list.
+- Bristleback: Bristle brush, Acorn hoard, Tusk polish.
+- Cinderhorn: Charred horn tip, Smoke ring.
+
 _Avoid_: Flavour item, trinket, junk
 
 **Counter**:
@@ -595,7 +608,7 @@ What an enemy leaves when it dies: a ground item on the enemy's tile for each pl
 _Avoid_: Drop, reward
 
 **Loot table**:
-An enemy's **loot** by category (gear, material or quest). Each player who damaged it rolls the whole table: each of a category's picks gives one of its items at the category's chance, chosen by weight, as a fixed count or a count from a range. If the enemy can leave bones, each player who damaged it rolls for them separately after rolling its loot table.
+An enemy's **loot** by category (gear, material, quest or curio). Each player who damaged it rolls the whole table: each of a category's picks gives one of its items at the category's chance, chosen by weight, as a fixed count or a count from a range. If the enemy can leave bones, each player who damaged it rolls for them separately after rolling its loot table.
 _Avoid_: Drop table
 
 **Pile**:

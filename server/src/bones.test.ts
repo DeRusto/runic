@@ -9,6 +9,8 @@ import type { PlayerSave } from "./saves.ts";
 import { Simulation } from "./simulation.ts";
 
 const MISS = 0.99;
+/** Each damager's curio roll, after the rest of its table and before its bone roll: a miss. */
+const NO_CURIO = MISS;
 const SWING = [0, 0, MISS];
 
 const SAVE: PlayerSave = {
@@ -64,7 +66,7 @@ test.each([
   "%s leaves its bone kind with a two-in-three chance",
   (_, tile, bone, other, rolls) => {
     for (const boneRoll of [2 / 3 - 0.0001, 2 / 3]) {
-      const s = fight(tile, 1, [...rolls, boneRoll]);
+      const s = fight(tile, 1, [...rolls, NO_CURIO, boneRoll]);
       const expected = [...other, ...(boneRoll < 2 / 3 ? [bone] : [])].map(
         (item) => ({ item, count: 1, owner: "a", x: 8, y: 1 }),
       );
@@ -86,7 +88,7 @@ test("each damager rolls for their own bones and only the winner sees the drop f
     [0, MISS, "a", "b"],
     [MISS, 0, "b", "a"],
   ] as const) {
-    const s = fight("skeleton", 2, [MISS, a, MISS, b]);
+    const s = fight("skeleton", 2, [MISS, NO_CURIO, a, MISS, NO_CURIO, b]);
     expect(groundItems(s)).toEqual([
       expect.objectContaining({
         item: "bones",
@@ -118,8 +120,10 @@ test.each(["a", "b"])(
     const high = 2 / 3;
     const s = fight("fenwing", 2, [
       0,
+      NO_CURIO,
       winner === "a" ? low : high,
       MISS,
+      NO_CURIO,
       winner === "b" ? low : high,
     ]);
     const drops = [...s.state.groundItems];
@@ -171,14 +175,17 @@ test.each(["a", "b"])(
 );
 
 test.each([
-  ["spider", ["spiderSilk", "rawSpiderLeg"]],
-  ["imp", []],
-  ["thornling", []],
-] as const)("%s leaves no bones even on a winning roll", (kind, expected) => {
-  expect(groundItems(fight(kind, 1, [0, 0])).map(({ item }) => item)).toEqual(
-    expected,
-  );
-});
+  ["spider", [0, NO_CURIO, 0], ["spiderSilk", "rawSpiderLeg"]],
+  ["imp", [NO_CURIO, 0], []],
+  ["thornling", [NO_CURIO, 0], []],
+] as const)(
+  "%s leaves no bones even on a winning roll",
+  (kind, rolls, expected) => {
+    expect(
+      groundItems(fight(kind, 1, [...rolls])).map(({ item }) => item),
+    ).toEqual(expected);
+  },
+);
 
 test.each([
   ["bones", "Bones"],

@@ -133,7 +133,8 @@ describe("on the offering", () => {
     // "a" is on the offering, "b" never took it; both win the roll.
     Object.assign(me(), { x: 7, y: 1 });
     mage.health = 200;
-    rolls.push(...SWING, ...SWING, HIT, HIT, HIT, HIT);
+    // Each damager wins the sigil roll, misses their curio and wins their bones.
+    rolls.push(...SWING, ...SWING, HIT, MISS, HIT, HIT, MISS, HIT);
     sim.queueTarget("a", "0");
     sim.queueTarget("b", "0");
     run();

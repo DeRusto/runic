@@ -21,6 +21,14 @@ test("a Spider keeps its combat stats and drops silk and a leg", () => {
         items: [{ item: "spiderSilk", count: [1, 2] }],
       },
       { category: "material", chance: 1, items: [{ item: "rawSpiderLeg" }] },
+      {
+        category: "curio",
+        chance: 0.1,
+        items: [
+          { item: "webbedFly", weight: 4 },
+          { item: "silkDoily", weight: 1 },
+        ],
+      },
     ],
   });
 });
@@ -37,6 +45,7 @@ test("#238's three hide creatures stand and pay their hide; only the Tarn Ox is 
       loot: [
         { category: "material", chance: 1, items: [{ item: hide }] },
         { category: "material", chance: 1, items: [{ item: meat }] },
+        { category: "curio" },
       ],
     });
     expect(ENEMIES[kind].noticeTiles).toBeUndefined();
@@ -82,6 +91,15 @@ test("a Skeleton's numbers are spec §5's, and otherwise a Spider's", () => {
     bone: { item: "bones", chance: 2 / 3 },
     loot: [
       { category: "material", chance: 0.25, items: [{ item: "emberbone" }] },
+      {
+        category: "curio",
+        chance: 0.1,
+        items: [
+          { item: "looseTooth", weight: 6 },
+          { item: "rustedKey", weight: 3 },
+          { item: "funnyBone", weight: 1 },
+        ],
+      },
     ],
   });
 });

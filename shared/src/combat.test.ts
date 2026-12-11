@@ -301,8 +301,8 @@ describe("the combat triangle (#271)", () => {
 });
 
 describe("rollLoot", () => {
-  test("certain loot takes no roll: every damager gets a Tarn Ox's hide and meat", () => {
-    const random = rolls();
+  test("certain loot takes no roll: every damager gets a Tarn Ox's hide and meat, and rolls only its curio chance", () => {
+    const random = rolls(0.99, 0.99);
     expect(rollLoot(ENEMIES.tarnOx.loot, ["a", "b"], random)).toEqual([
       { player: "a", item: "tarnHide", count: 1 },
       { player: "a", item: "rawTarnOx", count: 1 },
@@ -313,7 +313,11 @@ describe("rollLoot", () => {
 
   test("each damager rolls a Skeleton's Emberbone chance on their own (spec §4)", () => {
     expect(
-      rollLoot(ENEMIES.skeleton.loot, ["a", "b", "c"], rolls(0.1, 0.5, 0.2)),
+      rollLoot(
+        ENEMIES.skeleton.loot,
+        ["a", "b", "c"],
+        rolls(0.1, 0.99, 0.5, 0.99, 0.2, 0.99),
+      ),
     ).toEqual([
       { player: "a", item: "emberbone", count: 1 },
       { player: "c", item: "emberbone", count: 1 },
@@ -322,7 +326,7 @@ describe("rollLoot", () => {
 
   test("each damager gets Spider legs and only rolls the count for silk", () => {
     expect(
-      rollLoot(ENEMIES.spider.loot, ["a", "b"], rolls(0.4999, 0.5)),
+      rollLoot(ENEMIES.spider.loot, ["a", "b"], rolls(0.4999, 0.99, 0.5, 0.99)),
     ).toEqual([
       { player: "a", item: "spiderSilk", count: 1 },
       { player: "a", item: "rawSpiderLeg", count: 1 },

@@ -8,6 +8,7 @@ import {
   removeItems,
   type Quality,
 } from "./items.ts";
+import { CURIOS, isCurio } from "./curios.ts";
 import { capeOfGossamer } from "./virtues.ts";
 import { AUGMENTATIONS, costsOf, RECIPES, type RecipeItem } from "./making.ts";
 import { POTIONS, type PotionId } from "./potions.ts";
@@ -129,7 +130,7 @@ export const QUALITY_VALUE_TIMES: Record<Quality, number> = {
 };
 
 /**
- * What an item costs at the general store, in coins: its hand-set value, or for a bar or gear what it is
+ * What an item costs at the general store, in coins: its hand-set value (a curio's is in its row), or for a bar or gear what it is
  * made of (village spec §5). Coins, which the store doesn't buy, are worth 0; any other item with no
  * value throws, so a new item can't quietly become trash.
  */
@@ -140,7 +141,7 @@ export function valueOf(item: string): number {
   const cape = capeOfGossamer(item);
   if (cape !== undefined)
     return valueOf(cape) + valueOf(AUGMENTATIONS.gossamerCloak.reagent);
-  let common = RAW_VALUES[base];
+  let common = isCurio(base) ? CURIOS[base].value : RAW_VALUES[base];
   if (common === undefined && Object.hasOwn(RECIPES, base))
     common = costsOf(base as RecipeItem).reduce(
       (total, [cost, count]) => total + valueOf(cost) * count,

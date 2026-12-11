@@ -1,3 +1,4 @@
+import type { CurioId } from "./curios.ts";
 import { MAGE_HOLD_TICKS } from "./holding.ts";
 import type { ItemId } from "./items.ts";
 import type { Style } from "./triangle.ts";
@@ -16,8 +17,8 @@ export type EnemyKind =
   | "imp";
 export type EnemyState = "idle" | "fighting" | "going home" | "dead";
 
-/** What a loot category is for. A label only for now: a quest category may later give only to players on its quest. */
-export type LootCategory = "gear" | "material" | "quest";
+/** What a loot category is for. A quest category gives only to players on its quest; a curio category holds an enemy's own curios (#382). */
+export type LootCategory = "gear" | "material" | "quest" | "curio";
 
 /** One item a loot category can give: its weight against the category's others, and how many, fixed or a range. */
 export type LootItem = {
@@ -43,6 +44,19 @@ export type BoneDrop = { item: "bones" | "heavyBones"; chance: number };
 
 // Combat drops spec §2.
 const BONE_DROP_CHANCE = 2 / 3;
+
+/** How often an enemy leaves one of its curios, unless tuned (#382). */
+const CURIO_CHANCE = 1 / 10;
+
+/** An enemy's curio row: its own curios with their weights, commonest first, so the last and funniest is the rarest (#382). */
+const curioRow = (
+  curios: readonly (readonly [CurioId, number])[],
+  chance = CURIO_CHANCE,
+): LootCategoryRow => ({
+  category: "curio",
+  chance,
+  items: curios.map(([item, weight]) => ({ item, weight })),
+});
 
 /** Hit chances are 0..1. Damage on a hit is any whole number from 100 to maxDamage. */
 type EnemyStats = {
@@ -95,6 +109,10 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
         items: [{ item: "spiderSilk", count: [1, 2] }],
       },
       { category: "material", chance: 1, items: [{ item: "rawSpiderLeg" }] },
+      curioRow([
+        ["webbedFly", 4],
+        ["silkDoily", 1],
+      ]),
     ],
   },
   // Enemy Expansion spec §3. Its timing and wander match the Spider.
@@ -111,7 +129,13 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     wanderChance: 0.1,
     wanderTiles: 5,
     leashTiles: 4,
-    loot: [],
+    loot: [
+      curioRow([
+        ["driedThorn", 6],
+        ["thornlingSeed", 3],
+        ["leafSonnet", 1],
+      ]),
+    ],
   },
   // Enemy Expansion spec §4. Spider timing with a shorter wander to stay by the shore.
   fenwing: {
@@ -133,6 +157,11 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
         items: [{ item: "feather", count: [3, 6] }],
       },
       { category: "material", chance: 1, items: [{ item: "rawFenwing" }] },
+      curioRow([
+        ["smoothPebble", 6],
+        ["shinyButton", 3],
+        ["lostEarring", 1],
+      ]),
     ],
     bone: { item: "bones", chance: BONE_DROP_CHANCE },
   },
@@ -169,6 +198,11 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
           { item: "bronzeSword", weight: 1 },
         ],
       },
+      curioRow([
+        ["chewedBoot", 6],
+        ["bentSpoon", 3],
+        ["dietPlan", 1],
+      ]),
     ],
   },
   skeleton: {
@@ -188,6 +222,11 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     // Spec §4: one Emberbone in four, per player who damaged it.
     loot: [
       { category: "material", chance: 0.25, items: [{ item: "emberbone" }] },
+      curioRow([
+        ["looseTooth", 6],
+        ["rustedKey", 3],
+        ["funnyBone", 1],
+      ]),
     ],
   },
   // Runestone Hollow spec §5 and Enemy Expansion spec §2. The Mage casts from five tiles,
@@ -211,6 +250,11 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     bone: { item: "heavyBones", chance: BONE_DROP_CHANCE },
     loot: [
       { category: "quest", chance: 1 / 3, items: [{ item: "boneSigil" }] },
+      curioRow([
+        ["candleStub", 6],
+        ["crackedMonocle", 3],
+        ["misspelledScroll", 1],
+      ]),
     ],
   },
   // Enemy Expansion spec §6. Timing and wander match the Skeleton Mage.
@@ -228,7 +272,17 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     noticeTiles: 4,
     leashTiles: 5,
     bone: { item: "heavyBones", chance: BONE_DROP_CHANCE },
-    loot: [],
+    // The toughest enemy, and it leaves nothing else, so its curios come more often (#382).
+    loot: [
+      curioRow(
+        [
+          ["tarnishedBadge", 6],
+          ["visitorLedger", 3],
+          ["complaintLetter", 1],
+        ],
+        3 / 20,
+      ),
+    ],
   },
   imp: {
     health: 1200,
@@ -243,7 +297,13 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     wanderTiles: 5,
     noticeTiles: 4,
     leashTiles: 5,
-    loot: [],
+    loot: [
+      curioRow([
+        ["tinyPitchfork", 6],
+        ["spentMatch", 3],
+        ["prankList", 1],
+      ]),
+    ],
   },
   // #238's three hide creatures, on the hide bands 1/10/20. The Tarn Ox is docile: it never
   // fights back, leashes or wanders, so each swing against it is free. Its 200 health is the
@@ -266,6 +326,15 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     loot: [
       { category: "material", chance: 1, items: [{ item: "tarnHide" }] },
       { category: "material", chance: 1, items: [{ item: "rawTarnOx" }] },
+      // A free kill, so half the usual curio chance (#382).
+      curioRow(
+        [
+          ["oxBell", 6],
+          ["daisyChain", 3],
+          ["grudgeList", 1],
+        ],
+        1 / 20,
+      ),
     ],
   },
   // Bristleback and Cinderhorn fight back once hit, like a Spider, but never start a fight,
@@ -288,6 +357,11 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     loot: [
       { category: "material", chance: 1, items: [{ item: "bristleHide" }] },
       { category: "material", chance: 1, items: [{ item: "rawBristleback" }] },
+      curioRow([
+        ["bristleBrush", 6],
+        ["acornHoard", 3],
+        ["tuskPolish", 1],
+      ]),
     ],
   },
   cinderhorn: {
@@ -307,6 +381,10 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     loot: [
       { category: "material", chance: 1, items: [{ item: "cinderHide" }] },
       { category: "material", chance: 1, items: [{ item: "rawCinderhorn" }] },
+      curioRow([
+        ["charredHornTip", 4],
+        ["smokeRing", 1],
+      ]),
     ],
   },
 };

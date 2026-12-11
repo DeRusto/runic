@@ -52,7 +52,7 @@ test("a Thornling ignores passers-by and shoots from exactly four tiles after a 
   expect(enemy.health).toBeLessThan(1000);
 });
 
-test("a Thornling has its own stats and no drops", () => {
+test("a Thornling has its own stats and drops only its curios", () => {
   expect(ENEMIES.thornling).toEqual({
     health: 1000,
     hitChance: 0.4,
@@ -61,7 +61,7 @@ test("a Thornling has its own stats and no drops", () => {
     style: "ranged",
     reachTiles: 4,
     leashTiles: 4,
-    loot: [],
+    loot: [expect.objectContaining({ category: "curio", chance: 0.1 })],
     swingIntervalTicks: 8,
     firstSwingDelayTicks: 4,
     returnTicks: 150,
