@@ -6,14 +6,14 @@ This spec adds to the [second slice spec](second-slice.md) and the [village spec
 
 ## 1. What changes
 
-The region grows east and south. Runestone Hollow, a ruined valley east of the Boneyard, takes the new east land, and the rune altar moves there from the Boneyard's far side. The Hollow has its own enemies (Skeleton Mages and a few Imps), an old runekeeper whose quest opens the altar, and essence rocks that give rune essence. Odo's essence quest changes to match: each vein tier gives its own quest essence while it runs. The town's south road runs on to a locked gate, and the land past it stays empty for areas still to come.
+The region grows east and south. Runestone Hollow, a ruined valley east of the Boneyard, takes the new east land, and the rune altar moves there from the Boneyard's far side. The Hollow has its own enemies (Skeleton Mages and a few Imps), an old runekeeper whose quest opens the altar, and essence rocks that give rune essence. Odo's essence quest changes to match: each vein tier gives its own quest essence while it runs. The town's south road extends to the south wall, where the gate now leads to the Grimfells and the Wilderness.
 
 The range now stands outside the inn, the town's south-west building, which a separate change already made.
 
 ## 2. Growing the region
 
 - The region grows from 96×64 to 128×96 tiles. New columns go on the east and new rows on the south, so every saved tile keeps its coordinates and no saved player moves. Growing north or west would shift every tile, so neither is allowed.
-- The new east band (x 96–127) holds the Hollow in its middle rows. The new south band (y 64–95) holds the gate and the land past it. Land in the new bands that belongs to neither is plain grass with scattered trees, like the region's edges today, ringed by the same tree border.
+- The new east band (x 96–127) holds the Hollow in its middle rows. The new south band (y 64–95) lies past the gate. It was first painted as plain grass with scattered trees, ringed by the same tree border. Phase 13 builds the Grimfells and the Wilderness there.
 - The Tiled map, its README and the region tests change with the size; the [second slice spec](second-slice.md) still says "about 96×64" and gets a note pointing here.
 
 ## 3. Runestone Hollow
@@ -68,9 +68,7 @@ Today Odo asks for one piece of the strange material that any vein drops by chan
 
 ## 6. The south road and its gate
 
-- The town's south road, which stopped at y 56, runs on to a double gate across both its tiles (18–19, 63) in the old south border, and a short way past it into the new south band.
-- The gate is a new kind of feature that blocks walking until it opens. For now nothing opens it, and clicking it says "The gate is locked." and nothing more. What unlocks it is designed together with the areas behind it.
-- The land past the gate is plain and empty until those areas are designed.
+The town's south road, which stopped at y 56, runs through the open double gate at x 18–19, y 63. Beyond the wall, the road turns east along y 64–65 towards the Grimfells (#386). A branch runs south through the standing stones into the Wilderness (#392).
 
 ## 7. Glossary changes
 
