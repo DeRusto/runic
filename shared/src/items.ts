@@ -110,6 +110,8 @@ export const ITEMS = {
   emberbloom: STACKS,
   /** The Wilderness herb (#393), picked in the deep band only. */
   bloodthorn: STACKS,
+  /** The Saltfen's marsh plant (#397), mixed into a finished Virtue potion. */
+  brinewort: STACKS,
   /** Holds one potion while it's mixed (#222). */
   vial: STACKS,
   /** The Virtue potions (#222), mixed anywhere from a vial and a plant. */
@@ -118,6 +120,10 @@ export const ITEMS = {
   avoidancePotion: STACKS,
   /** The Wilderness potion (#393): all three Virtues at once, above every safe potion. */
   bloodthornPotion: STACKS,
+  /** A Virtue potion mixed with a Brinewort (#397): the same Virtue, larger. */
+  strongMightPotion: STACKS,
+  strongFortitudePotion: STACKS,
+  strongAvoidancePotion: STACKS,
   /** A Spider leaves 1 or 2 every kill, for each player who damaged it (#272). */
   spiderSilk: STACKS,
   /** #238's three docile creatures' hides, one per winner every kill: Tarn Ox's, Bristleback's and Cinderhorn's. */

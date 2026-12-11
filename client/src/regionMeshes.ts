@@ -69,6 +69,7 @@ const BUSH_TINT: Record<BushKind, number> = {
   nightbloomBush: 0xb490e8,
   emberbloomBush: 0xffa64d,
   bloodthornBush: 0x8a1c2e,
+  brinewortBush: 0x5f9e8f,
 };
 // Not gear's tints, which leave veins looking like plain or dark rock. They multiply the ore's near-white vein.
 // The essence rock's vein is a pale violet, apart from every metal's.
@@ -107,6 +108,7 @@ const BUSH_MODELS: Record<BushKind, string> = {
   nightbloomBush: "Bush_2_B",
   emberbloomBush: "Bush_2_B",
   bloodthornBush: "Bush_2_B",
+  brinewortBush: "Bush_4_B",
 };
 /** Each kind of tree its own model and tint, apart from the tree props' models so a choppable one reads as one. */
 const TREE_MODELS: Record<TreeKind, { model: string; tint: number }> = {
@@ -318,6 +320,7 @@ export async function addRegionMeshes(scene: THREE.Scene, tiles: TileKind[][]) {
       nightbloomBush,
       emberbloomBush,
       bloodthornBush,
+      brinewortBush,
       ...propMeshes
     ],
     treeMeshes,
@@ -372,6 +375,7 @@ export async function addRegionMeshes(scene: THREE.Scene, tiles: TileKind[][]) {
     nightbloomBush: nightbloomBush!,
     emberbloomBush: emberbloomBush!,
     bloodthornBush: bloodthornBush!,
+    brinewortBush: brinewortBush!,
   };
   const propVariants = {} as Record<PropKind, THREE.BufferGeometry[]>;
   for (const [kind, { models }] of Object.entries(KAYKIT_PROPS)) {

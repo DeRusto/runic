@@ -31,6 +31,14 @@ export const BUSHES = {
     xp: 100,
     item: "bloodthorn",
   },
+  /** The Saltfen's marsh plant (#397): mixed into a finished Virtue potion to make its strong form. */
+  brinewortBush: {
+    level: 30,
+    holds: 3,
+    regrowTicks: 200,
+    xp: 80,
+    item: "brinewort",
+  },
 } as const;
 export type BushKind = keyof typeof BUSHES;
 /**

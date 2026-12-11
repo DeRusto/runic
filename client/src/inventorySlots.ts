@@ -20,6 +20,7 @@ import {
   MOVE_INTENT,
   potionOf,
   potionFromPlant,
+  potionMixedFrom,
   itemName,
   type TileKind,
 } from "@runic/shared";
@@ -64,6 +65,17 @@ export function showInventory(
     const eat = () => room.send(EAT_INTENT, i);
     const equip = () => room.send(EQUIP_INTENT, i);
     const mix = () => room.send(MIX_INTENT, { slot: i });
+    /** One choice per plain potion held that this plant strengthens (#397). */
+    const strengthenChoices = (plant: string) =>
+      [...new Set(shown?.inventory ?? [])]
+        .filter((base) => potionMixedFrom(plant, base))
+        .map(
+          (base) =>
+            [
+              `Strengthen ${itemName(base)}`,
+              () => room.send(MIX_INTENT, { slot: i, base }),
+            ] as const,
+        );
     // The same checks the server makes, so a refused click says so at once (#224).
     const light = () => {
       if (!shown) return;
@@ -95,6 +107,7 @@ export function showInventory(
         ...(burialXp(item) !== undefined ? ([["Bury", bury]] as const) : []),
         ...(potionOf(item) ? ([["Drink", eat]] as const) : []),
         ...(potionFromPlant(item) ? ([["Mix potion", mix]] as const) : []),
+        ...strengthenChoices(item),
         ...(fireOf(itemParts(item).base)
           ? ([["Light fire", light]] as const)
           : []),

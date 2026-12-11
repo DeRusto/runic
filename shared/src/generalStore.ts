@@ -94,6 +94,7 @@ export const RAW_VALUES: Partial<Record<ItemId, number>> = {
   nightbloom: 12,
   emberbloom: 20,
   bloodthorn: 40,
+  brinewort: 30,
   // The silk is priced like the emberbone (#217); Spiders drop it (#272).
   spiderSilk: 10,
   // #217's capes, priced by their tier: their Leatherworking recipes will set the final ones.
@@ -169,10 +170,10 @@ export function valueOf(item: string): number {
       (total, [cost, count]) => total + valueOf(cost) * count,
       0,
     );
-  // A potion is what its mixing costs: one vial and its plant (#222).
+  // A potion is what its mixing costs: its vial, or the plain potion it strengthens, and its plant (#222, #397).
   if (common === undefined && Object.hasOwn(POTIONS, base)) {
-    const { plant } = POTIONS[base as PotionId];
-    common = valueOf("vial") + valueOf(plant);
+    const potion = POTIONS[base as PotionId];
+    common = valueOf(potion.base) + valueOf(potion.plant);
   }
   if (common === undefined) throw new Error(`No store value for ${item}`);
   return common * QUALITY_VALUE_TIMES[quality];

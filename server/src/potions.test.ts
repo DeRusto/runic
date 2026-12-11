@@ -194,3 +194,61 @@ describe("the Bloodthorn potion (#393)", () => {
     expect(items()).toEqual([["bloodthornPotion", 1]]);
   });
 });
+
+describe("strengthening a potion (#397)", () => {
+  test("a Brinewort and a plain potion become its strong form, at Herblaw 30", () => {
+    addHolding(29, ["mightPotion", 1], ["brinewort", 1]);
+    sim.mix("a", 1, "mightPotion");
+    expect(lines()).toEqual(["Needs Herblaw 30"]);
+    expect(items()).toEqual([
+      ["mightPotion", 1],
+      ["brinewort", 1],
+    ]);
+    addHolding(30, ["mightPotion", 1], ["brinewort", 1]);
+    sim.mix("a", 1, "mightPotion");
+    expect(items()).toEqual([["strongMightPotion", 1]]);
+  });
+
+  test("it pays the mixing experience, 1.5 times the Brinewort's pick", () => {
+    addHolding(30, ["fortitudePotion", 1], ["brinewort", 1]);
+    const before = player().skills.herblawXp;
+    sim.mix("a", 1, "fortitudePotion");
+    expect(items()).toEqual([["strongFortitudePotion", 1]]);
+    expect(player().skills.herblawXp - before).toBe(120);
+  });
+
+  test("it picks which potion by the one named, and leaves the rest", () => {
+    addHolding(
+      30,
+      ["mightPotion", 2],
+      ["avoidancePotion", 1],
+      ["brinewort", 2],
+    );
+    sim.mix("a", 2, "avoidancePotion");
+    expect(items()).toEqual([
+      ["mightPotion", 2],
+      ["strongAvoidancePotion", 1],
+      ["brinewort", 1],
+    ]);
+  });
+
+  test("a vial does not stand in for the potion, and a Brinewort alone does nothing", () => {
+    addHolding(30, ["vial", 1], ["brinewort", 1]);
+    sim.mix("a", 1);
+    sim.mix("a", 1, "vial");
+    sim.mix("a", 1, "bogus");
+    expect(items()).toEqual([
+      ["vial", 1],
+      ["brinewort", 1],
+    ]);
+  });
+
+  test("a strong potion cannot be strengthened again", () => {
+    addHolding(30, ["strongMightPotion", 1], ["brinewort", 1]);
+    sim.mix("a", 1, "strongMightPotion");
+    expect(items()).toEqual([
+      ["strongMightPotion", 1],
+      ["brinewort", 1],
+    ]);
+  });
+});

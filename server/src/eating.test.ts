@@ -816,6 +816,52 @@ describe("a Virtue potion's buff (#222)", () => {
     expect(enemySwings(thorn, 9)).toEqual([0]);
   });
 
+  test("a strong Might potion adds 200 to the hit, above the plain 100, for the same 400 ticks (#397)", () => {
+    const sim = eater(5, "strongMightPotion");
+    vi.spyOn(sim, "random").mockReturnValue(0.2);
+    sim.queueEat("a", 0);
+    sim.queueTarget("a", "0");
+    expect(swings(sim, 5)).toEqual([320]);
+  });
+
+  test("a strong Fortitude potion raises max health by 40%, and drinking it tells the client its ticks (#397)", () => {
+    const sim = eater(1000, "strongFortitudePotion");
+    sim.queueEat("a", 0);
+    sim.tick();
+    expect(player(sim).maxHealth).toBe(1400);
+    expect(sim.events).toContainEqual({
+      type: "potion",
+      player: "a",
+      potion: "strongFortitudePotion",
+      ticks: POTION_BUFF_TICKS,
+    });
+  });
+
+  test("a strong Avoidance potion's 2 points turn a hit the plain 1 can't (#397)", () => {
+    // A roll between the buffed 33% and the single point's 34%.
+    const plain = eater(500, "avoidancePotion");
+    vi.spyOn(plain, "random").mockReturnValue(0.335);
+    plain.queueEat("a", 0);
+    plain.queueTarget("a", "0");
+    expect(enemySwings(plain, 9)[0]).toBeGreaterThan(0);
+    const strong = eater(500, "strongAvoidancePotion");
+    vi.spyOn(strong, "random").mockReturnValue(0.335);
+    strong.queueEat("a", 0);
+    strong.queueTarget("a", "0");
+    expect(enemySwings(strong, 9)).toEqual([0]);
+  });
+
+  test("a strong potion refreshes a plain one of its Virtue, never stacking the two (#397)", () => {
+    const sim = eater(500, "mightPotion", "strongMightPotion");
+    vi.spyOn(sim, "random").mockReturnValue(0.2);
+    sim.queueEat("a", 0);
+    for (let i = 0; i < 5; i++) sim.tick();
+    sim.queueEat("a", 1);
+    sim.queueTarget("a", "0");
+    // Only the strong potion's 200 shows: not 100 and 200 together.
+    expect(swings(sim, 10)).toEqual([320]);
+  });
+
   test("death clears it", () => {
     const sim = eater(1, "fortitudePotion");
     vi.spyOn(sim, "random").mockReturnValue(0); // Every swing lands, for 100.
