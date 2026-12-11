@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { rollLoot } from "./combat.ts";
 import { ENEMIES } from "./enemies.ts";
+import { canBeImproved } from "./gear.ts";
 
 const bag = [
   ["spiderSilk", 24, 1, 2],
@@ -28,8 +29,10 @@ test("every Gorger bag item has its share of the roll and its full count range",
       [(start + 0.01) / 100, 0, min],
       [(start + weight - 0.01) / 100, 0.999, max],
     ] as const) {
-      // A fixed count takes no roll, and the last roll misses the curio row.
-      const rolls = min === max ? [pick, 0.99] : [pick, quantity, 0.99];
+      // A fixed count takes no roll, gear rolls plain, and the last roll misses the curio row.
+      const rolls = min === max ? [pick] : [pick, quantity];
+      if (canBeImproved(item)) rolls.push(0.99);
+      rolls.push(0.99);
       expect(rollLoot(loot, ["a"], () => rolls.shift() ?? 0, bone)).toEqual([
         { player: "a", item, count },
       ]);

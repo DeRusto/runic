@@ -31,6 +31,10 @@ import {
   landChanceOf,
 } from "./stats.ts";
 import { playerStyleOf, type Style } from "./triangle.ts";
+import { improvedItem } from "./virtues.ts";
+
+/** The tenths of a percent a dropped gear piece comes out improved: the odds a maker at the gate gets (#384). */
+export const DROPPED_GEAR_IMPROVED_PER_MILLE = 40;
 
 // Agility spec §1.
 const BASE_CRIT_PER_THOUSAND = 100;
@@ -195,7 +199,7 @@ export function enemyHit(
 }
 
 /** One item of loot one player won. */
-export type LootWon = { player: string; item: LootItem["item"]; count: number };
+export type LootWon = { player: string; item: string; count: number };
 
 /** A whole number from `min` to `max`, inclusive; no roll when they match. */
 const rollBetween = (min: number, max: number, random: () => number) =>
@@ -216,7 +220,7 @@ function pick(items: readonly LootItem[], random: () => number) {
 /**
  * What each damager wins from a loot table, such as a dead enemy's: each player rolls the whole table, in
  * table order. Each of a category's picks rolls its chance, then an item by weight, then a count
- * from its range. A certain outcome (a chance of 1, one item, a fixed count) takes no roll, so
+ * from its range. A gear item then rolls whether it is improved (#384). A certain outcome (a chance of 1, one item, a fixed count) takes no roll, so
  * tables that change nothing replay the same rolls. Each damager then rolls for the enemy's
  * bone, if any. Elites double the picks on every ordinary loot row except quest rows, and always leave their bone if they have one.
  */
@@ -234,9 +238,14 @@ export function rollLoot(
         elite && category !== "quest" ? picks * ELITE_LOOT_MULTIPLIER : picks;
       for (let i = 0; i < attempts; i++) {
         if (chance < 1 && random() >= chance) continue;
-        const { item, count = 1 } = pick(items, random);
-        const [min, max] = typeof count === "number" ? [count, count] : count;
-        won.push({ player, item, count: rollBetween(min, max, random) });
+        const { item, count: range = 1 } = pick(items, random);
+        const [min, max] = typeof range === "number" ? [range, range] : range;
+        const count = rollBetween(min, max, random);
+        won.push({
+          player,
+          item: improvedItem(item, DROPPED_GEAR_IMPROVED_PER_MILLE, random),
+          count,
+        });
       }
     }
     if (bone && (elite || bone.chance === 1 || random() < bone.chance))

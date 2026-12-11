@@ -846,7 +846,7 @@ A rune for Magic spells, made at the altar from rune essence at Runecrafting 15 
 _Avoid_: Chaos rune, death rune
 
 **Improved item**:
-Gear of uncommon or rare Quality, which carries a Virtue. Making gives one, and so can a piece of gear in an enemy's loot (#376). Brightember and Duskite arrows and throwing knives can roll improved too (#387). One roll applies to a batch, and only matching Quality and Virtue stack together.
+Gear of uncommon or rare Quality, which carries a Virtue. Making gives one, and so can a piece of gear in an enemy's loot, at the 4% a maker at the gate gets (#376, #384). Brightember and Duskite arrows and throwing knives can roll improved too when made (#387), but an enemy never drops them improved. One roll applies to a batch, and only matching Quality and Virtue stack together.
 _Avoid_: Magic item, enchanted item, rare item (rare is one Quality)
 
 **Quality**:
