@@ -236,6 +236,8 @@ export function sellRefusal(item: string) {
   if (item === COINS) return "The store doesn't buy coins.";
   // Sold, it would sit on the shelf for anyone to buy, and the delivery would be lost.
   if (item === "parcel") return "Marta won't buy back her own parcel.";
+  // Wenna sells it and nothing else does, so it never reaches the shelf (#389).
+  if (item === "cider") return "The store doesn't buy Wenna's cider.";
   return undefined;
 }
 
