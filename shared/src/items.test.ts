@@ -71,7 +71,8 @@ describe("ITEMS", () => {
     // The enemies' curios add 31 (#382).
     // Brightember and Duskite add two ladders of 16 items each (#387).
     // Greypine adds its log, bow and staff (#388).
-    expect(Object.keys(ITEMS)).toHaveLength(237);
+    // Wenna's cider (#389).
+    expect(Object.keys(ITEMS)).toHaveLength(238);
   });
 
   test("the hides stack to 20, and a hands, feet, neck or ring piece takes a whole slot (#238)", () => {

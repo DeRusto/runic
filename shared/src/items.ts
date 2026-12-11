@@ -224,6 +224,8 @@ export const ITEMS = {
   cookedPerch: STACKS,
   cookedTrout: STACKS,
   cookedPike: STACKS,
+  /** Wenna's drink (#389): bought from her, never made, and it heals less than cooked Pike. */
+  cider: STACKS,
   berryPerch: STACKS,
   berryTrout: STACKS,
   berryPike: STACKS,

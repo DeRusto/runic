@@ -130,6 +130,8 @@ export const TILE_KINDS = {
   f: { ground: "thicket", villager: "bram", blocks: true },
   _: { ground: "moss", villager: "shrineKeeper", blocks: true },
   Y: { ground: "grass", villager: "tamsin", blocks: true },
+  "{": { ground: "cobble", villager: "brannoc", blocks: true },
+  "}": { ground: "cobble", villager: "wenna", blocks: true },
   U: { ground: "grass", mark: "drunk", blocks: true },
   J: { ground: "grass", mark: "pedlar", blocks: true },
   // Marta's stalls (#252): food, fish (q, for its catch) and gem (z).

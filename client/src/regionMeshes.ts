@@ -21,6 +21,7 @@ import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { BUILDING_LOOKS, HOUSE_MODELS, houseParts } from "./houseParts.ts";
 import { flameLook } from "./flame.ts";
+import { clusterStationTiles } from "./stationClusters.ts";
 import { showMoundRestored } from "./moundLook.ts";
 import { instancesModel } from "./instancesModel.ts";
 import { STATION_LOOKS, type StationPart } from "./stationLooks.ts";
@@ -643,14 +644,26 @@ export async function addRegionMeshes(scene: THREE.Scene, tiles: TileKind[][]) {
     showMoundRestored(damaged, restored);
   };
   setMoundRestored(false);
-  // One model per station, at the middle of the tiles it covers.
-  const placedStations: Partial<Record<FixedStation, THREE.Object3D>> = {};
+  // One model per station, at the middle of the tiles it covers; a kind with stations far apart (the smithy's furnace and Pickstead's) gets one model each.
+  const placedStations: Partial<Record<FixedStation, THREE.Object3D[]>> = {};
   for (const [kind, tilesUnder] of Object.entries(footprints)) {
-    if (!tilesUnder.length) continue;
-    const model = stations[kind as FixedStation];
-    new THREE.Box3().setFromPoints(tilesUnder).getCenter(model.position);
-    scene.add(model);
-    placedStations[kind as FixedStation] = model;
+    const stationKind = kind as FixedStation;
+    const apart = clusterStationTiles(
+      tilesUnder.map((point) => ({ x: point.x, y: point.z, point })),
+    );
+    placedStations[stationKind] = await Promise.all(
+      apart.map(async (cluster, i) => {
+        const model =
+          i === 0
+            ? stations[stationKind]
+            : await loadStation(STATION_LOOKS[stationKind]);
+        new THREE.Box3()
+          .setFromPoints(cluster.map(({ point }) => point))
+          .getCenter(model.position);
+        scene.add(model);
+        return model;
+      }),
+    );
   }
 
   const meshes = new Map<THREE.BufferGeometry, THREE.InstancedMesh>();

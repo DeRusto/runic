@@ -16,13 +16,13 @@ export const stationTile = (kind: StationKind, near: Tile) =>
     .reduce((a, b) => (tilesApart(b, near) < tilesApart(a, near) ? b : a));
 
 /**
- * Makes every station clickable on its drawn model, from `models` by kind, and on each of its tiles.
+ * Makes every station clickable on its drawn models, from `models` by kind, and on each of its tiles.
  * Nothing about them depends on the room, so they stay across rejoins. Returns what finds a
  * station's kind under a click's ray.
  */
 export function addStations(
   tiles: TileKind[][],
-  models: Partial<Record<StationKind, THREE.Object3D>>,
+  models: Partial<Record<StationKind, THREE.Object3D[]>>,
 ) {
   const own = new Map<StationKind, Tile[]>();
   tiles.forEach((row, y) =>
@@ -33,7 +33,8 @@ export function addStations(
   const clicks = propClicks<StationKind>();
   for (const [station, stationTiles] of own) {
     tilesOf.set(station, stationTiles);
-    clicks.add(station, stationTiles, models[station]);
+    clicks.add(station, stationTiles);
+    for (const model of models[station] ?? []) clicks.add(station, [], model);
   }
   return (raycaster: THREE.Raycaster) => clicks.under(raycaster)?.target;
 }

@@ -1,3 +1,4 @@
+import { PICKSTEAD_VILLAGERS } from "./pickstead.ts";
 import type { Tool } from "./tools.ts";
 
 /** A conversation's line, said by the villager or by the player, whose words the chosen choice puts in their mouth. */
@@ -9,10 +10,10 @@ export type VisitAction = "giveTools" | "openStore" | "openBank";
 /**
  * What the server does when a choice is picked, once it has checked the player is still beside
  * the villager. `quest` runs the villager's own quest: it starts it, or takes the turn-in the
- * player's stage or its repeats ask for (#231). `collect` takes the item another villager's
+ * player's stage or its repeats ask for (#231). `buyDrink` sells Wenna's cider, and like a quest it keeps the node when the purchase is refused (#389). `collect` takes the item another villager's
  * quest stage has this villager hand over, as Aldous hands over Marta's parcel.
  */
-export type DialogueAction = VisitAction | "quest" | "collect";
+export type DialogueAction = VisitAction | "quest" | "collect" | "buyDrink";
 
 /** `to` is the node the conversation moves to. */
 export type DialogueChoice = {
@@ -644,6 +645,7 @@ export const VILLAGERS = {
       bye: { lines: [you("Bye."), villager("Mind the Mages.")] },
     },
   },
+  ...PICKSTEAD_VILLAGERS,
 } satisfies Record<string, Villager>;
 
 export type VillagerId = keyof typeof VILLAGERS;

@@ -89,6 +89,8 @@ const IS = {
   fisher: (tile) => tile.villager === "tamsin",
   shrineKeeper: (tile) => tile.villager === "shrineKeeper",
   runekeeper: (tile) => tile.villager === "hollis",
+  foreman: (tile) => tile.villager === "brannoc",
+  barkeep: (tile) => tile.villager === "wenna",
   water: (tile) => tile.ground === "water",
   path: (tile) => tile.ground === "path",
   moss: (tile) => tile.ground === "moss",
@@ -204,15 +206,15 @@ describe("the region", () => {
     ["tarnOx", 4],
     ["bristleback", 4],
     ["cinderhorn", 3],
-    ["furnace", 4],
-    ["anvil", 1],
+    ["furnace", 8],
+    ["anvil", 2],
     ["range", 2],
     ["workbench", 2],
     ["altar", 4],
     ["blacksmith", 1],
     ["forester", 1],
     ["fisher", 1],
-    ["villager", 7],
+    ["villager", 9],
     ["mark", 2],
   ] as const)("has the right number of %s", (kind, count) => {
     expect(tilesOf(kind)).toHaveLength(count);
@@ -282,6 +284,43 @@ describe("the region", () => {
 
     it("reaches the hills' far corner on foot from the respawn tile", () => {
       expect(withoutWilderness.has(key(GRIMFELLS.right - 1, 93))).toBe(true);
+    });
+
+    describe("Pickstead (#389)", () => {
+      /** Pickstead's room: the clear ground at x 97–108, y 72–79. */
+      const inPickstead = ([x, y]: readonly [number, number]) =>
+        x >= 97 && x <= 108 && y >= 72 && y <= 79;
+      const stands = ["furnace", "anvil", "foreman", "barkeep"] as const;
+
+      it.each(stands)("has its %s inside the room", (kind) => {
+        // The furnace is drawn on a 2×2 footprint; every other kind is one tile.
+        expect(tilesOf(kind).filter(inPickstead)).toHaveLength(
+          kind === "furnace" ? 4 : 1,
+        );
+      });
+
+      it("builds Wenna's stall as a counter of barrels and a crate on the tiles in front of her", () => {
+        const [wx, wy] = tilesOf("barkeep")[0]!;
+        expect([105, 106, 107].map((x) => region[wy + 1]![x]!.prop)).toEqual([
+          "barrel",
+          "crate",
+          "barrel",
+        ]);
+        expect(wx).toBe(106);
+      });
+
+      it("lets a player walk from the respawn tile next to the furnace, the anvil, Brannoc and Wenna without entering the Wilderness", () => {
+        expect(
+          tilesOf(...stands)
+            .filter(inPickstead)
+            .filter(
+              (tile) =>
+                !tilesNextTo(tile).some(([x, y]) =>
+                  withoutWilderness.has(key(x, y)),
+                ),
+            ),
+        ).toEqual([]);
+      });
     });
 
     it("stands every Greypine tree on the hills, at least five of them", () => {
@@ -580,7 +619,9 @@ describe("the region", () => {
   });
 
   it("stands the furnace, anvil and Blacksmith at the crossroads' north-east corner", () => {
-    for (const [x, y] of tilesOf(...STATIONS_AND_BLACKSMITH)) {
+    for (const [x, y] of tilesOf(...STATIONS_AND_BLACKSMITH).filter(
+      ([x]) => x < 60,
+    )) {
       expect(x).toBeGreaterThanOrEqual(36);
       expect(x).toBeLessThanOrEqual(40);
       expect(y).toBeGreaterThanOrEqual(37);
@@ -590,7 +631,7 @@ describe("the region", () => {
 
   it("draws the furnace on a 2×2 footprint", () => {
     const [[x, y]] = tilesOf("furnace") as [[number, number]];
-    expect(tilesOf("furnace")).toEqual([
+    expect(tilesOf("furnace").filter(([fx]) => fx < 60)).toEqual([
       [x, y],
       [x + 1, y],
       [x, y + 1],

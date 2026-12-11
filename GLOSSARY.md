@@ -64,6 +64,10 @@ _Avoid_: Miner, overseer
 The barkeep, the villager in Pickstead who sells a drink that heals a little and passes on rumours about the Wilderness and the areas beyond (#379).
 _Avoid_: Innkeeper (the Inn is the village's building), tavern keeper
 
+**Wenna's drink**:
+The cider, the one drink Wenna sells, for 10 coins from her talk. It heals 300 a tick for 4 ticks, 1,200 in all, where cooked Pike heals 2,000, so it tops up without replacing Cooking. Only Wenna sells it, and nothing makes it (#389).
+_Avoid_: Ale, potion (a potion is mixed and buffs)
+
 **The Saltfen**:
 The salt marsh and tidal shore on the region's east edge, the safe area for levels 35 to 45, where sea spots, the Herblaw-30 marsh plant and a band-40 hide beast are found, with Brackwater among them. The region grows east to hold it, and players reach it from the village side and the Grimfells without crossing the Wilderness (#380).
 _Avoid_: Marsh, swamp, bog

@@ -1,9 +1,10 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, it, test } from "vitest";
 import { EMPTY_SLOT, INVENTORY_SLOTS } from "./index.ts";
 import { COINS, ITEMS } from "./items.ts";
 import {
   dealRefusal,
   dealTotals,
+  sellRefusal,
   STARTING_STOCK,
   storePaysFor,
   valueOf,
@@ -219,5 +220,11 @@ describe("a deal", () => {
         SHELF,
       ),
     ).toBe("The store doesn't have that many left.");
+  });
+});
+
+describe("Wenna's cider (#389)", () => {
+  it("should be refused by the store, since only Wenna sells it", () => {
+    expect(sellRefusal("cider")).toMatch(/cider/);
   });
 });
