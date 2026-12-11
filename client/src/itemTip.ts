@@ -27,6 +27,8 @@ import {
   type MakeItem,
   type PotionId,
   itemName,
+  CURIOS,
+  isCurio,
 } from "@runic/shared";
 import { tipLine } from "./tooltip.ts";
 
@@ -70,6 +72,7 @@ function kindOf(item: string) {
   if (gear)
     return `${SLOT_KINDS[gear.slot]}, needs ${gateOf(item)!.skill} ${gear.level}`;
   if (potionOf(itemParts(item).base)) return "Potion";
+  if (isCurio(itemParts(item).base)) return "Curio";
   const food = FOOD_HEALS.get(itemParts(item).base);
   if (food)
     return `Food, heals ${food.perTick * food.ticks} over ${food.ticks} ticks`;
@@ -86,7 +89,8 @@ export function itemTip(
   player?: Parameters<typeof gearRefusal>[1],
 ): ItemTip {
   const does = gearOf(item)?.does;
-  const potion = potionOf(itemParts(item).base);
+  const { base } = itemParts(item);
+  const potion = potionOf(base);
   // A gossamer cloak's bonus is a stat of its own, under its cape's armour line (#217).
   const variant = variantDoes(item);
   return {
@@ -102,7 +106,9 @@ export function itemTip(
           ? [`${POTION_LINE[potion]} for ${POTION_MINUTES} minutes.`]
           : itemParts(item).quality === "delicious"
             ? [DELICIOUS_LINE]
-            : []),
+            : isCurio(base)
+              ? [CURIOS[base].description]
+              : []),
       ...(variant ? [variant] : []),
     ],
     virtue: virtueDoes(item),

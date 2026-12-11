@@ -1,3 +1,4 @@
+import { CURIOS, type CurioId } from "./curios.ts";
 import { EMPTY_SLOT } from "./index.ts";
 
 /** How many of one material or food fit in a slot (spec §4). */
@@ -6,6 +7,10 @@ const STACKS = { stack: STACK_SIZE };
 const SINGLE = { stack: 1 };
 /** Arrows, throwing knives and runes are small and spent in fights, so a slot holds many (owner, 2026-11-27). */
 const AMMO = { stack: 200 };
+/** Curios stack and bank like a material (#382). */
+const CURIO_STACKS = Object.fromEntries(
+  Object.keys(CURIOS).map((curio) => [curio, STACKS]),
+) as Record<CurioId, typeof STACKS>;
 
 /** Every item, by the id saves and state hold. `berry` and `herb` are in existing saves, so they can't change (spec §6). */
 export const ITEMS = {
@@ -205,6 +210,7 @@ export const ITEMS = {
   spicedCinderhornHotpot: STACKS,
   /** All of a player's coins share one slot with no cap (village spec §3). */
   coins: { stack: Infinity },
+  ...CURIO_STACKS,
 } as const;
 export type ItemId = keyof typeof ITEMS;
 

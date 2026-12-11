@@ -6,7 +6,7 @@ export const ELITE_HEALTH_MULTIPLIER = 2;
 export const ELITE_ACCURACY_POINTS = 10;
 /** Multiply the kind's max hit, then round ties up (Enemy Expansion spec §7). */
 export const ELITE_MAX_HIT_MULTIPLIER = 1.25;
-/** Multiply the picks from each gear and material row (Enemy Expansion spec §7). */
+/** Multiply the picks from each gear, material and curio row (Enemy Expansion spec §7, #382). */
 export const ELITE_LOOT_MULTIPLIER = 2;
 /** Chance for an unblocked elite hit to be critical (Enemy Expansion spec §7). */
 export const ELITE_CRIT_CHANCE = 0.1;

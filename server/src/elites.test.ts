@@ -174,13 +174,20 @@ test("an elite Fenwing gives twice the Hitpoints experience through damage", () 
 });
 
 test.each([
-  ["fenwing", "rawFenwing", "feather", "bones", 3],
-  ["bristleback", "rawBristleback", "bristleHide", "bones", 1],
-  ["cinderhorn", "rawCinderhorn", "cinderHide", "heavyBones", 1],
-  ["spider", "rawSpiderLeg", "spiderSilk", undefined, 1],
+  ["fenwing", "rawFenwing", "feather", "smoothPebble", "bones", 3],
+  ["bristleback", "rawBristleback", "bristleHide", "bristleBrush", "bones", 1],
+  [
+    "cinderhorn",
+    "rawCinderhorn",
+    "cinderHide",
+    "charredHornTip",
+    "heavyBones",
+    1,
+  ],
+  ["spider", "rawSpiderLeg", "spiderSilk", "webbedFly", undefined, 1],
 ] as const)(
-  "an elite %s doubles its meat and other material picks",
-  (kind, meat, material, bone, count) => {
+  "an elite %s doubles its meat, other material and curio picks",
+  (kind, meat, material, curio, bone, count) => {
     const { sim, add, kill, returnWith } = encounter("j", kind);
     add("a");
     kill("a");
@@ -199,12 +206,14 @@ test.each([
       { item: material, count, owner: "a" },
       { item: meat, count: 1, owner: "a" },
       { item: meat, count: 1, owner: "a" },
+      { item: curio, count: 1, owner: "a" },
+      { item: curio, count: 1, owner: "a" },
       ...(bone ? [{ item: bone, count: 1, owner: "a" }] : []),
     ]);
   },
 );
 
-test("each damager gets two bag picks from an elite Gorger", () => {
+test("each damager gets two bag picks and two curio picks from an elite Gorger", () => {
   const { sim, add, kill, returnWith } = encounter("y");
   add("a");
   kill("a");
@@ -217,14 +226,18 @@ test("each damager gets two bag picks from an elite Gorger", () => {
     .filter(([id]) => !old.has(id))
     .map(([, { owner, item, count }]) => [owner, item, count]);
   expect(drops.sort()).toEqual([
+    ["a", "chewedBoot", 1],
+    ["a", "chewedBoot", 1],
     ["a", "spiderSilk", 1],
     ["a", "spiderSilk", 1],
+    ["b", "chewedBoot", 1],
+    ["b", "chewedBoot", 1],
     ["b", "spiderSilk", 1],
     ["b", "spiderSilk", 1],
   ]);
 });
 
-test("an elite Mage gives one sigil to each damager on the offering and heavy bones to both", () => {
+test("an elite Mage gives one sigil to each damager on the offering, and heavy bones and two curio picks to both", () => {
   const { sim, add, kill, returnWith } = encounter("Z");
   add("a", 1, { quests: { hollisRunes: { stage: "offering", turns: 0 } } });
   kill("a");
@@ -238,18 +251,27 @@ test("an elite Mage gives one sigil to each damager on the offering and heavy bo
     .map(([, { owner, item }]) => [owner, item]);
   expect(loot.sort()).toEqual([
     ["a", "boneSigil"],
+    ["a", "candleStub"],
+    ["a", "candleStub"],
     ["a", "heavyBones"],
+    ["b", "candleStub"],
+    ["b", "candleStub"],
     ["b", "heavyBones"],
   ]);
 });
 
-test("an elite Imp leaves nothing", () => {
+test("an elite Imp leaves only its two curio picks", () => {
   const { sim, add, kill, returnWith } = encounter("I", "imp");
   add("a");
   kill("a");
   returnWith(0);
+  const old = new Set(sim.state.groundItems.keys());
   kill("a");
-  expect(sim.state.groundItems.size).toBe(0);
+  expect(
+    [...sim.state.groundItems]
+      .filter(([id]) => !old.has(id))
+      .map(([, { item }]) => item),
+  ).toEqual(["tinyPitchfork", "tinyPitchfork"]);
 });
 
 test("an elite Mage still notices at three tiles, stands to shoot, and leashes at four", () => {

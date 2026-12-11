@@ -67,7 +67,8 @@ describe("ITEMS", () => {
     // (#217, #222, #225), plus Fletching's twenty: a shaft, a feather, five arrowheads, five
     // arrows, five knives, three bows (#228), and Odo's three proof essences and Hollis's two offering items (Runestone Hollow spec §4), two kinds of bones (#296), the three starter clothes, and Magic's two runes and three staves (Magic spec §2, §4).
     // Cooking adds five raw cuts, ten foods and three store ingredients, and Marta's delivery its parcel, and Nessa's restoration its cairnstone fragment.
-    expect(Object.keys(ITEMS)).toHaveLength(166);
+    // The enemies' curios add 31 (#382).
+    expect(Object.keys(ITEMS)).toHaveLength(197);
   });
 
   test("the hides stack to 20, and a hands, feet, neck or ring piece takes a whole slot (#238)", () => {

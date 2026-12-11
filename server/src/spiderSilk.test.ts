@@ -53,12 +53,12 @@ function run(s: Simulation, ticks = 1) {
 const toldTo = (events: WorldEvent[], id: string) =>
   events.flatMap((e) => (e.type === "told" && e.player === id ? [e.line] : []));
 
-/** "a" swings once and "b" lands the killing blow, each doing 100 damage; then each rolls a count. */
+/** "a" swings once and "b" lands the killing blow, each doing 100 damage; then each rolls a count and misses their curio. */
 function killedByTwo(s: Simulation, rolls: number[], ...counts: number[]) {
   s.addPlayer("a", SAVE, "a");
   s.addPlayer("b", { ...SAVE, x: 8 }, "b");
   spider(s).health = 200;
-  rolls.push(...SWING, ...SWING, ...counts);
+  rolls.push(...SWING, ...SWING, ...counts.flatMap((count) => [count, MISS]));
   s.queueTarget("a", "0");
   s.queueTarget("b", "0");
 }
