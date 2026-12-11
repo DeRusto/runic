@@ -48,11 +48,13 @@ test("every enemy has one curio row of two or three curios of its own, near 1 in
   expect([...seen].sort()).toEqual([...curioIds].sort());
 });
 
-test("each enemy's last curio is its rarest, the funniest of its row", () => {
+test("each enemy's last curio is its rarest and best paid, the funniest of its row", () => {
   for (const kind of Object.keys(ENEMIES) as EnemyKind[]) {
-    const weights = curioRows(kind)[0]!.items.map(({ weight = 1 }) => weight);
-    const rarest = weights.at(-1)!;
-    for (const weight of weights.slice(0, -1))
-      expect(weight, kind).toBeGreaterThan(rarest);
+    const { items } = curioRows(kind)[0]!;
+    const rarest = items.at(-1)!;
+    for (const { item, weight = 1 } of items.slice(0, -1)) {
+      expect(weight, kind).toBeGreaterThan(rarest.weight ?? 1);
+      expect(valueOf(item), kind).toBeLessThan(valueOf(rarest.item));
+    }
   }
 });
