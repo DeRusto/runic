@@ -16,6 +16,7 @@ import { addStalls } from "./stalls.ts";
 import { showEmptied } from "./emptied.ts";
 import { addStrongboxes } from "./strongboxes.ts";
 import { addVillagers } from "./villagers.ts";
+import { addJory } from "./jory.ts";
 import { showBottomBar } from "./bottomBar.ts";
 import { loadCharacters, loadEnemies } from "./characters.ts";
 import { walkOnClick } from "./clicks.ts";
@@ -63,25 +64,36 @@ const strongboxes = addStrongboxes(tiles);
 const obstacleUnder = addObstacles(tiles);
 const respawn = respawnTile(tiles);
 focusOn(respawn.x, respawn.y);
-const [newFigure, newEnemy, regionMeshes, villagerUnder, markUnder, stalls] =
-  await Promise.all([
-    loadCharacters(),
-    loadEnemies(),
-    addRegionMeshes(scene, tiles),
-    addVillagers(tiles),
-    addMarks(tiles),
-    addStalls(tiles),
-  ])
-    // Loads still in flight after a failure would look for a bar that is gone.
-    .finally(() => (DefaultLoadingManager.onProgress = () => {}))
-    .catch((error) => {
-      loading.dataset.failed = "";
-      loading.setAttribute("role", "alert");
-      loading.removeAttribute("aria-label");
-      loading.textContent = "Could not load the game. Reload to try again.";
-      throw error;
-    });
+const [
+  newFigure,
+  newEnemy,
+  regionMeshes,
+  standingVillagerUnder,
+  markUnder,
+  stalls,
+  jory,
+] = await Promise.all([
+  loadCharacters(),
+  loadEnemies(),
+  addRegionMeshes(scene, tiles),
+  addVillagers(tiles),
+  addMarks(tiles),
+  addStalls(tiles),
+  addJory(),
+])
+  // Loads still in flight after a failure would look for a bar that is gone.
+  .finally(() => (DefaultLoadingManager.onProgress = () => {}))
+  .catch((error) => {
+    loading.dataset.failed = "";
+    loading.setAttribute("role", "alert");
+    loading.removeAttribute("aria-label");
+    loading.textContent = "Could not load the game. Reload to try again.";
+    throw error;
+  });
 for (const id of spots) regionMeshes.setSiteLook(id, "gone");
+/** The villager under a click: one standing on the map's tiles, or Jory wherever his round has him. */
+const villagerUnder: typeof standingVillagerUnder = (raycaster) =>
+  standingVillagerUnder(raycaster) ?? jory.under(raycaster);
 // The splash stays behind the login form until the first join settles.
 loading.remove();
 const { setSiteLook, siteModel, stationModels, moundModels, setMoundRestored } =
@@ -100,6 +112,7 @@ function enterWorld(room: WorldConnection) {
   const { sayOverhead, otherPlayerUnder } = showPlayers(room, newFigure, tiles);
   const openMenu = showBottomBar(room, sayOverhead, tiles);
   const enemyUnder = showEnemies(room, newEnemy);
+  jory.follow(room);
   walkOnClick(
     room,
     tiles,

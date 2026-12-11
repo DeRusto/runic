@@ -217,6 +217,9 @@ export function walkOnClick(
         ...(offers(villager.villager, "openBank")
           ? ([["Bank", visit("openBank")]] as const)
           : []),
+        ...(offers(villager.villager, "openBarter")
+          ? ([["Barter", visit("openBarter")]] as const)
+          : []),
         ...(isPickpocketTarget(id)
           ? ([["Pickpocket", () => pickpocket(id, x, y)]] as const)
           : []),

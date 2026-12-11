@@ -947,6 +947,8 @@ const VILLAGER_MODELS: Record<
   // Pickstead's (#389): the foreman in the Barbarian's build, the barkeep in the Mage's robes.
   brannoc: "Barbarian",
   wenna: "Mage",
+  // A hooded traveller, empty-handed where Bram, in the same cloak, carries his axe (#251, #391).
+  jory: "Rogue_Hooded",
 };
 
 /** What a KayKit villager holds, by their model's node name for it. */
@@ -988,8 +990,6 @@ async function loadKayKitFigure(tile: Tile, file: string, held?: string) {
 /** Each mark's KayKit model, one no player or villager wears (#250). */
 const MARK_MODELS: Record<MarkId, string> = {
   drunk: "Barbarian",
-  // A hooded traveller, empty-handed where Bram, in the same cloak, carries his axe.
-  pedlar: "Rogue_Hooded",
 };
 
 /** A mark on their tile (#250). */

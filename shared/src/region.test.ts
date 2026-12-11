@@ -633,9 +633,9 @@ describe("the region", () => {
 
   it("lets a player walk beside both of Jory's stops from the respawn (#391)", () => {
     for (const stop of tilesOf("joryStop"))
-      expect(
-        tilesNextTo(stop).some(([x, y]) => reachable.has(key(x, y))),
-      ).toBe(true);
+      expect(tilesNextTo(stop).some(([x, y]) => reachable.has(key(x, y)))).toBe(
+        true,
+      );
   });
 
   it("stands the furnace, anvil and Blacksmith at the crossroads' north-east corner", () => {

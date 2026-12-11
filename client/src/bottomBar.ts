@@ -17,6 +17,7 @@ import {
 import { showCharacterSheet, type OpenMenu, xpTip } from "./characterSheet.ts";
 import { showAbilityBar } from "./abilityBar.ts";
 import { showBankWindow } from "./bankWindow.ts";
+import { showBarterWindow } from "./barterWindow.ts";
 import { showInventory } from "./inventorySlots.ts";
 import type { WorldConnection } from "./players.ts";
 import { createInventoryClicks } from "./slotTakeover.ts";
@@ -119,10 +120,12 @@ export function showBottomBar(
   const inventoryClicks = createInventoryClicks(openMenu);
   const store = showStoreWindow(room, openMenu, inventoryClicks);
   const bank = showBankWindow(room, openMenu, inventoryClicks);
+  const barter = showBarterWindow(room);
   const resetInventoryWindows = () => {
     inventoryClicks.reset();
     store.shut();
     bank.shut();
+    barter.shut();
   };
   room.onLeave(resetInventoryWindows);
   // The server forgets these windows on a drop without sending close events.
@@ -134,6 +137,8 @@ export function showBottomBar(
       if (event.type === "storeClosed") store.shut();
       if (event.type === "bankOpened") bank.open();
       if (event.type === "bankClosed") bank.shut();
+      if (event.type === "barterOpened") barter.open();
+      if (event.type === "barterClosed") barter.shut();
       if (event.type === "dealAnswered") store.answer(event.done);
     }
   });

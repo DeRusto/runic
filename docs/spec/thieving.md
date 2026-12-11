@@ -45,9 +45,9 @@ Pell is a mark: he stands at (12,44), just outside the inn's door, under the nam
 
 ## 6. Jory, the pedlar, and the villagers
 
-Jory is the second mark: a travelling pedlar who stands at (20,40), on the village square's cobbles, under the nameplate "Jory, pedlar". Like Pell, a left-click pickpockets him and a right-click offers Pickpocket.
+Jory, the travelling pedlar, was the second mark. Since #391 he is a villager who walks a round between the village square (20,40) and Pickstead (101,77), under the nameplate "Jory, pedlar", and barters wherever he stands. His Thieving numbers stayed the same, so the table above still holds for him.
 
-Marta, Odo and Hollis are villagers first. A left-click still talks to them, and a right-click adds Pickpocket after their other choices. Each pays the rare item that fits their work: a vial from the general store, an iron bar from the forge, and rune essence from the stones. Aldous, the banker, has no Pickpocket choice, and the server ignores a pickpocket aimed at him. No villager can be attacked.
+Marta, Odo, Hollis and Jory are villagers first. A left-click still talks to them, and a right-click adds Pickpocket after their other choices. Each pays the rare item that fits their work: a vial from the general store, an iron bar from the forge, and rune essence from the stones. Aldous, the banker, has no Pickpocket choice, and the server ignores a pickpocket aimed at him. No villager can be attacked.
 
 Pickpocketing a villager never closes their shop or conversation to the player: once the stun ends, talking and trading work as before.
 

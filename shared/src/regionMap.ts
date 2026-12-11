@@ -163,7 +163,7 @@ function place(tile: TileKind, object: TiledObject) {
     tile.blocks = true;
   } else if (object.type === "stop") {
     if (!isJoryStop(object.name))
-      fail(`unknown stop "${String(object.name)}"`);
+      return fail(`unknown stop "${String(object.name)}"`);
     tile.stop = object.name;
   } else if (object.type === "mark") {
     if (!Object.hasOwn(MARKS, String(object.name)))

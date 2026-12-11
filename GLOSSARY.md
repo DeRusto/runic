@@ -515,7 +515,7 @@ Stealing from a person, a villager or a mark, mostly for coins, now and then for
 _Avoid_: Steal from, rob
 
 **Mark**:
-A person who stands in the region only to be pickpocketed, with no job to offer, such as the drunk outside the inn. A mark is not a villager.
+A person who stands in the region only to be pickpocketed, with no job to offer, such as Pell, the drunk outside the inn. A mark is not a villager; Jory was one until he took to the road (#391).
 _Avoid_: Victim, target (alone), NPC
 
 **Pell**:
@@ -527,8 +527,16 @@ The travelling pedlar, a villager who travels on a fixed round with his pack, fr
 _Avoid_: Peddler, trader, merchant
 
 **Barter**:
-Jory's job: a short list of swaps, one item for another with no coins, that changes each time he arrives somewhere. A barter never gives current-tier bars or gear (#379).
+Jory's job: a short list of swaps, one item for another with no coins, that changes each time he arrives somewhere. A barter never gives current-tier bars or gear (#379): no bar or piece of gear of Emberite or a higher tier, the tiers Smithing alone gives (#391). The client sends only which swap the player picked; the server checks they hold what Jory asks for.
 _Avoid_: Trade (that is between players), deal, exchange
+
+**Round**:
+Jory's fixed walk from stop to stop: the village square, then Pickstead, then back, with the same stay of 10 minutes at each, about 20 minutes in all (#391). He stands at one stop at a time, and his round and list start over when the server does. Brackwater becomes a third stop with the Saltfen (#380).
+_Avoid_: Route, patrol, schedule
+
+**Stop**:
+One of the tiles on Jory's round where he stands and barters. A stop is plain ground while he is away (#391).
+_Avoid_: Station (that is where a player makes something), post
 
 **Stun**:
 A few ticks after a failed pickpocket when the player can't act or move and clicks are ignored. Enemies can still hit them.
