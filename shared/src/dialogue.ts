@@ -1,3 +1,4 @@
+import { JORY } from "./barter.ts";
 import { PICKSTEAD_VILLAGERS } from "./pickstead.ts";
 import type { Tool } from "./tools.ts";
 
@@ -5,7 +6,7 @@ import type { Tool } from "./tools.ts";
 export type DialogueLine = { speaker: "villager" | "you"; text: string };
 
 /** The actions a choice runs without a check that can refuse it, which a visit's `then` may also run. */
-export type VisitAction = "giveTools" | "openStore" | "openBank";
+export type VisitAction = "giveTools" | "openStore" | "openBank" | "openBarter";
 
 /**
  * What the server does when a choice is picked, once it has checked the player is still beside
@@ -646,6 +647,7 @@ export const VILLAGERS = {
     },
   },
   ...PICKSTEAD_VILLAGERS,
+  jory: JORY,
 } satisfies Record<string, Villager>;
 
 export type VillagerId = keyof typeof VILLAGERS;
@@ -661,8 +663,12 @@ export function choicesNodeOf(villager: VillagerId, node: string) {
   return nodes[node]?.then;
 }
 
-/** The actions a right-click shortcut may run without the talk: Trade and Bank. Tools are given only when asked (village spec §2). */
-const SHORTCUT_ACTIONS: readonly unknown[] = ["openStore", "openBank"];
+/** The actions a right-click shortcut may run without the talk: Trade, Bank and Barter. Tools are given only when asked (village spec §2). */
+const SHORTCUT_ACTIONS: readonly unknown[] = [
+  "openStore",
+  "openBank",
+  "openBarter",
+];
 
 /** Whether `action` is a shortcut and some choice in `villager`'s conversation runs it, so the shortcut may skip the talk. */
 export function offers(villager: VillagerId, action: unknown) {

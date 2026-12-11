@@ -120,6 +120,27 @@ export const Fire = schema(
   "Fire",
 );
 
+/**
+ * Jory, the travelling pedlar (#391): world state every player shares, never on `Player`. Where he
+ * stands, which arrival this is, and his barter list for this stay as four parallel arrays: what
+ * each swap asks of the player and how many, and what it gives and how many. Rebuilt on start, so never saved.
+ */
+export const Traveller = schema(
+  {
+    /** His stop, a `JoryStop`, or "" in a region without one. */
+    stop: t.string().default(""),
+    x: t.uint8().default(0),
+    y: t.uint8().default(0),
+    /** How many times he has arrived since the server started, so a barter click names the list it saw. */
+    arrival: t.uint32().default(0),
+    gives: t.array("string"),
+    giveCounts: t.array("uint32"),
+    gets: t.array("string"),
+    getCounts: t.array("uint32"),
+  },
+  "Traveller",
+);
+
 export const SITE_SCHEMAS = {
   bushes: Bush,
   veins: Vein,
@@ -143,6 +164,8 @@ export const WorldState = schema(
     /** The general store's shelf, the same for every player: item ids, and parallel to them how many. */
     shelf: t.array("string"),
     shelfCounts: t.array("uint32"),
+    /** Where Jory stands and what he barters this stay (#391). */
+    jory: t.ref(Traveller),
   },
   "WorldState",
 );

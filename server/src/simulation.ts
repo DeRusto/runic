@@ -24,6 +24,7 @@ import { GatheringSites } from "./gatheringSites.ts";
 import { Gear } from "./gear.ts";
 import { GeneralStore } from "./generalStore.ts";
 import { Inventory } from "./inventory.ts";
+import { JoryRound, type BarterIntent } from "./jory.ts";
 import { Logouts } from "./logouts.ts";
 import { Making } from "./making.ts";
 import { Mounds } from "./mounds.ts";
@@ -69,6 +70,7 @@ export class Simulation {
   private readonly windows: VillagerWindows;
   private readonly bank: Bank;
   private readonly store: GeneralStore;
+  private readonly jory: JoryRound;
   private readonly gear: Gear;
   private readonly eating: Eating;
   private readonly attacks: PlayerAttackAction;
@@ -97,6 +99,7 @@ export class Simulation {
     this.windows = new VillagerWindows(this.world, this.quests);
     this.bank = new Bank(this.world, this.windows);
     this.store = new GeneralStore(this.world, this.windows);
+    this.jory = new JoryRound(this.world, this.windows);
     this.inventory = new Inventory(this.world);
     this.taking = new Taking(this.world);
     this.sites = new GatheringSites(this.world);
@@ -379,6 +382,15 @@ export class Simulation {
     this.store.deal(id, intent);
   }
 
+  closeBarter(id: string) {
+    this.windows.close(id, "barter");
+  }
+
+  /** Comes straight off the network; see `JoryRound.barter`. */
+  barter(id: string, intent: BarterIntent) {
+    this.jory.barter(id, intent);
+  }
+
   /** `groundItem` comes straight off the network; see `Taking.takeIntent`. */
   queueTake(id: string, groundItem: string) {
     this.queue(id, () => this.taking.takeIntent(id, groundItem));
@@ -462,6 +474,7 @@ export class Simulation {
   /** One tick, in the order of spec §6. */
   tick() {
     this.state.tick++;
+    this.jory.advance();
     this.applyIntents();
     this.walking.advance();
     this.agility.advance();

@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { VILLAGERS } from "./dialogue.ts";
 import { xpForLevel } from "./skills.ts";
 import {
   FAIL_PERCENT_AT_REQUIREMENT,
@@ -71,13 +72,14 @@ test("a player below the target's level is refused, with the level they need", (
   expect(pickpocketRefusal(target, xpForLevel(10))).toBe(undefined);
 });
 
-test("Jory the pedlar is a level 10 mark", () => {
-  expect(MARKS.pedlar).toEqual({ name: "Jory", role: "pedlar" });
-  expect(PICKPOCKETS.pedlar).toMatchObject({ called: "Jory", level: 10 });
+test("Jory the pedlar is no longer a mark, but a level 10 villager to pickpocket (#391)", () => {
+  expect(Object.hasOwn(MARKS, "pedlar")).toBe(false);
+  expect(VILLAGERS.jory).toMatchObject({ name: "Jory", role: "pedlar" });
+  expect(PICKPOCKETS.jory).toMatchObject({ called: "Jory", level: 10 });
 });
 
 test.each([
-  ["pedlar", 10, "rope"],
+  ["jory", 10, "rope"],
   ["marta", 20, "vial"],
   ["odo", 30, "ironBar"],
   ["hollis", 45, "runeEssence"],
@@ -103,7 +105,7 @@ test.each([
 );
 
 test("a harder target pays more experience, more coins and a harder hit", () => {
-  const order = ["drunk", "pedlar", "marta", "odo", "hollis"] as const;
+  const order = ["drunk", "jory", "marta", "odo", "hollis"] as const;
   for (const [easier, harder] of order.slice(1).map((t, i) => [order[i]!, t])) {
     expect(PICKPOCKETS[harder].level).toBeGreaterThan(
       PICKPOCKETS[easier].level,
@@ -134,7 +136,7 @@ test("a target's pockets empty after 3 picks, for a minute at Pell up to 3 minut
 });
 
 test("a harder target's pockets stay empty longer", () => {
-  const order = ["drunk", "pedlar", "marta", "odo", "hollis"] as const;
+  const order = ["drunk", "jory", "marta", "odo", "hollis"] as const;
   for (const [easier, harder] of order.slice(1).map((t, i) => [order[i]!, t]))
     expect(PICKPOCKETS[harder].emptyTicks).toBeGreaterThan(
       PICKPOCKETS[easier].emptyTicks,

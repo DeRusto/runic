@@ -4,6 +4,7 @@ import {
   obstacleLanding,
   type ObstacleKind,
 } from "./agility.ts";
+import { isJoryStop } from "./barter.ts";
 import { VILLAGERS } from "./dialogue.ts";
 import { MARKS } from "./thieving.ts";
 import { STALLS } from "./stalls.ts";
@@ -157,8 +158,13 @@ function place(tile: TileKind, object: TiledObject) {
   } else if (object.type === "npc") {
     if (!Object.hasOwn(VILLAGERS, String(object.name)))
       fail(`unknown NPC "${String(object.name)}"`);
+    if (object.name === "jory") fail("Jory stands only at his stops");
     tile.villager = object.name as TileKind["villager"];
     tile.blocks = true;
+  } else if (object.type === "stop") {
+    if (!isJoryStop(object.name))
+      fail(`unknown stop "${String(object.name)}"`);
+    tile.stop = object.name;
   } else if (object.type === "mark") {
     if (!Object.hasOwn(MARKS, String(object.name)))
       fail(`unknown mark "${String(object.name)}"`);
@@ -245,6 +251,7 @@ export function loadRegion(
   const rectangles = placements.objects.filter((o) => o.type === "sitePool");
   const pools = rectangles.map(readPool);
   const taken = new Set<string>();
+  const stops = new Set<string>();
   const obstacles = new Map<ObstacleKind, Tile>();
   for (const object of placements.objects) {
     if (object.type === "sitePool") continue;
@@ -263,6 +270,9 @@ export function loadRegion(
       obstacles.set(object.name, obstacleLanding(object.name, { x, y }));
       continue;
     }
+    if (object.type === "stop" && stops.has(String(object.name)))
+      fail(`two ${String(object.name)} stops`);
+    if (object.type === "stop") stops.add(String(object.name));
     if (object.type !== "siteSpot") {
       place(tile, object);
       continue;

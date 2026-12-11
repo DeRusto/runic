@@ -2946,15 +2946,28 @@
                 {
                  "height":0,
                  "id":183,
-                 "name":"pedlar",
+                 "name":"villageSquare",
                  "opacity":1,
                  "point":true,
                  "rotation":0,
-                 "type":"mark",
+                 "type":"stop",
                  "visible":true,
                  "width":0,
                  "x":320,
                  "y":640
+                },
+                {
+                 "height":0,
+                 "id":232,
+                 "name":"pickstead",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"stop",
+                 "visible":true,
+                 "width":0,
+                 "x":1616,
+                 "y":1232
                 },
                 {
                  "height":0,
@@ -3724,7 +3737,7 @@
          "y":0
         }],
  "nextlayerid":4,
- "nextobjectid":232,
+ "nextobjectid":233,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.2",

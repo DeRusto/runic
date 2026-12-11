@@ -21,6 +21,11 @@ const WINDOWS = {
   talk: { closed: "talkEnded", hit: "stops talking" },
   store: { opened: "storeOpened", closed: "storeClosed", hit: "stops trading" },
   bank: { opened: "bankOpened", closed: "bankClosed", hit: "shuts the bank" },
+  barter: {
+    opened: "barterOpened",
+    closed: "barterClosed",
+    hit: "stops bartering",
+  },
 } as const;
 type VillagerWindow = keyof typeof WINDOWS;
 
@@ -42,6 +47,7 @@ export class VillagerWindows {
     giveTools: (id, villager) => this.quests.giveTools(id, villager),
     openStore: (id, villager) => this.openWindow(id, "store", villager),
     openBank: (id, villager) => this.openWindow(id, "bank", villager),
+    openBarter: (id, villager) => this.openWindow(id, "barter", villager),
   };
 
   constructor(
@@ -150,8 +156,12 @@ export class VillagerWindows {
     return true;
   }
 
-  /** Opens a store or bank window. */
-  private openWindow(id: string, kind: "store" | "bank", villager: VillagerId) {
+  /** Opens a store, bank or barter window. */
+  private openWindow(
+    id: string,
+    kind: Exclude<VillagerWindow, "talk">,
+    villager: VillagerId,
+  ) {
     this.replaceWindow(id, kind);
     this.windows.set(id, { kind, villager });
     this.world.events.push({ type: WINDOWS[kind].opened, player: id });
@@ -182,6 +192,12 @@ export class VillagerWindows {
     this.windows.delete(id);
     this.world.events.push({ type: "told", player: id, line });
     this.world.events.push({ type: WINDOWS[open.kind].closed, player: id });
+  }
+
+  /** Shuts every window open on `villager`, each with `line`: Jory moving on (#391). */
+  shutAllOn(villager: VillagerId, line: string) {
+    for (const [id, open] of this.windows)
+      if (open.villager === villager) this.shutWindow(id, line);
   }
 
   private beside(id: string, villager: VillagerId) {

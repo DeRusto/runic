@@ -17,6 +17,8 @@ import {
   GATHERING_SKILLS,
   CHOOSE_INTENT,
   CLOSE_STORE_INTENT,
+  BARTER_INTENT,
+  CLOSE_BARTER_INTENT,
   DEAL_INTENT,
   DROP_INTENT,
   MOVE_INTENT,
@@ -66,6 +68,7 @@ import {
 import { accountForToken } from "./accounts.ts";
 import { readSave, writeSave } from "./saves.ts";
 import { runCommand } from "./chatCommands.ts";
+import type { BarterIntent } from "./jory.ts";
 import { Simulation } from "./simulation.ts";
 import {
   ignoredBy,
@@ -126,6 +129,10 @@ export class WorldRoom extends Room {
       this.sim.deal(client.sessionId, deal),
     [CLOSE_STORE_INTENT]: (client: Client) =>
       this.sim.closeStore(client.sessionId),
+    [BARTER_INTENT]: (client: Client, intent: BarterIntent) =>
+      this.sim.barter(client.sessionId, intent),
+    [CLOSE_BARTER_INTENT]: (client: Client) =>
+      this.sim.closeBarter(client.sessionId),
     [PRAY_INTENT]: (client: Client, at: Tile) =>
       this.sim.queuePray(client.sessionId, at),
     [OFFER_INTENT]: (client: Client, at: Tile) =>
