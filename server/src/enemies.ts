@@ -211,9 +211,14 @@ export class Enemies {
       )
         continue;
       if (this.random() >= stats.wanderChance) continue;
+      // Idle roaming stays in the Wilderness band of the enemy's home, so outlaws never wander out of the deep band (#395).
+      const homeBand = this.tiles[memory.home.y]![memory.home.x]!.wilderness;
       const steps = legalSteps(this.tiles, enemy).filter(
-        (step) => tilesApart(step, memory.home) <= stats.wanderTiles,
+        (step) =>
+          this.tiles[step.y]![step.x]!.wilderness === homeBand &&
+          tilesApart(step, memory.home) <= stats.wanderTiles,
       );
+      if (!steps.length) continue;
       Object.assign(enemy, steps[Math.floor(this.random() * steps.length)]);
       memory.nextStepTick = tick + WALK_TICKS_PER_TILE;
     }

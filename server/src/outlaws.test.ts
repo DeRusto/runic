@@ -1,5 +1,6 @@
 import { parseRegion, type WorldEvent } from "@runic/shared";
 import { expect, test } from "vitest";
+import { MAX_XP } from "@runic/shared";
 import { newSave } from "./playerSave.ts";
 import type { PlayerSave } from "./saves.ts";
 import { Simulation } from "./simulation.ts";
@@ -15,10 +16,10 @@ function camp(
   const sim = new Simulation(tiles, () => 0.99);
   sim.addPlayer("veteran", {
     ...newSave({ x: 0, y: 0 }),
-    attackXp: 400_000,
-    strengthXp: 400_000,
-    defenseXp: 400_000,
-    hitpointsXp: 400_000,
+    attackXp: MAX_XP,
+    strengthXp: MAX_XP,
+    defenseXp: MAX_XP,
+    hitpointsXp: MAX_XP,
     health: 9000,
     ...fields,
   });
@@ -53,4 +54,24 @@ test("an Outlaw archer notices from six tiles, steps to five and shoots from the
   expect(swings.length).toBeGreaterThan(0);
   expect(enemy.state).toBe("fighting");
   expect(enemy.x).toBe(5);
+});
+
+test("an idle Outlaw never wanders out of its home's Wilderness band", () => {
+  const tiles = parseRegion(
+    "R" + ".".repeat(5) + "\n" + ".".repeat(6) + "\n" + ".".repeat(6),
+  );
+  tiles.forEach((row, y) =>
+    row.forEach((tile, x) => {
+      row[x] = { ...tile, wilderness: y === 0 ? "shallow" : "deep" };
+    }),
+  );
+  tiles[1]![2] = { ...tiles[1]![2]!, enemy: "outlaw" };
+  let seed = 7;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const sim = new Simulation(tiles, random);
+  const enemy = sim.state.enemies.get("0")!;
+  for (let tick = 0; tick < 400; tick++) {
+    sim.tick();
+    expect(tiles[enemy.y]![enemy.x]!.wilderness).toBe("deep");
+  }
 });
