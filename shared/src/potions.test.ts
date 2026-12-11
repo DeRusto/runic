@@ -11,6 +11,7 @@ import {
   potionOf,
   POTIONS,
   POTION_BUFF_TICKS,
+  potionEffect,
 } from "./potions.ts";
 import { describe, expect, it, test } from "vitest";
 
@@ -39,7 +40,7 @@ describe("POTIONS", () => {
   ] as const)(
     "%s carries %s, mixed from %s at Herblaw %i",
     (potion, virtue, plant, level) => {
-      expect(POTIONS[potion].virtue).toBe(virtue);
+      expect(Object.keys(POTIONS[potion].effects)).toEqual([virtue]);
       expect(POTIONS[potion].plant).toBe(plant);
       expect(POTIONS[potion].level).toBe(BUSHES[`${plant}Bush`].level);
       expect(potionFromPlant(plant)).toBe(potion);
@@ -73,6 +74,39 @@ describe("POTIONS", () => {
     expect(FORTITUDE_POTION_PERCENT).toBe(25);
     // A whole point: 10 tenths of gear.ts's Avoidance scale.
     expect(AVOIDANCE_POTION_POINTS * AVOIDANCE_TENTHS_PER_POINT).toBe(10);
+  });
+});
+
+describe("the Bloodthorn potion (#393)", () => {
+  const safe = ["mightPotion", "fortitudePotion", "avoidancePotion"] as const;
+
+  it("is mixed from the Bloodthorn at its Herblaw 35 pick gate", () => {
+    expect(BUSHES.bloodthornBush).toMatchObject({
+      level: 35,
+      item: "bloodthorn",
+    });
+    expect(POTIONS.bloodthornPotion.plant).toBe("bloodthorn");
+    expect(POTIONS.bloodthornPotion.level).toBe(35);
+    expect(potionFromPlant("bloodthorn")).toBe("bloodthornPotion");
+    expect(POTIONS.bloodthornPotion.xp).toBe(
+      MIX_XP_PER_PICK * BUSHES.bloodthornBush.xp,
+    );
+  });
+
+  it.each(["might", "fortitude", "avoidance"] as const)(
+    "gives more %s than any safe potion",
+    (virtue) => {
+      const best = Math.max(...safe.map((p) => potionEffect(p, virtue)));
+      expect(potionEffect("bloodthornPotion", virtue)).toBeGreaterThan(best);
+    },
+  );
+
+  test("is refused below Herblaw 35", () => {
+    const player = mixer(34, ["vial", 1], ["bloodthorn", 1]);
+    expect(mixRefusal("bloodthornPotion", player)).toBe("Needs Herblaw 35");
+    expect(
+      mixRefusal("bloodthornPotion", { ...player, herblawXp: xpForLevel(35) }),
+    ).toBeUndefined();
   });
 });
 

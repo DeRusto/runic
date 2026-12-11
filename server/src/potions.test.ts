@@ -183,3 +183,14 @@ describe("mixing a potion", () => {
     ]);
   });
 });
+
+describe("the Bloodthorn potion (#393)", () => {
+  test("mixes at Herblaw 35 from one vial and one Bloodthorn", () => {
+    addHolding(34, ["bloodthorn", 1], ["vial", 1]);
+    sim.mix("a", 0);
+    expect(lines()).toEqual(["Needs Herblaw 35"]);
+    addHolding(35, ["bloodthorn", 1], ["vial", 1]);
+    sim.mix("a", 0);
+    expect(items()).toEqual([["bloodthornPotion", 1]]);
+  });
+});

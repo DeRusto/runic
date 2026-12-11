@@ -1,9 +1,7 @@
 import {
-  AVOIDANCE_POTION_POINTS,
   AVOIDANCE_TENTHS_PER_POINT,
   augmentationOf,
   fireOf,
-  FORTITUDE_POTION_PERCENT,
   FOOD_HEALS,
   gateOf,
   gearOf,
@@ -15,7 +13,6 @@ import {
   makeRefusal,
   makingOf,
   materialLines,
-  MIGHT_POTION_HIT,
   POTION_BUFF_TICKS,
   potionOf,
   RUNES,
@@ -30,17 +27,12 @@ import {
   CURIOS,
   isCurio,
 } from "@runic/shared";
+import { potionDoes } from "./potionText.ts";
 import { tipLine } from "./tooltip.ts";
 
 /** What a Delicious item's tooltip says under its kind (#221). */
 const DELICIOUS_LINE = "Delicious: an extra healing tick for 60 seconds.";
 
-/** What each potion's tooltip says drinking it does, for its buff's two minutes (#222). */
-const POTION_LINE: Record<PotionId, string> = {
-  mightPotion: `Drink: +${MIGHT_POTION_HIT} to your hit`,
-  fortitudePotion: `Drink: +${FORTITUDE_POTION_PERCENT}% max health`,
-  avoidancePotion: `Drink: +${AVOIDANCE_POTION_POINTS} to your Avoidance`,
-};
 const POTION_MINUTES = (POTION_BUFF_TICKS * TICK_MS) / 60_000;
 
 /** The lines of an item's tooltip, top to bottom (spec §5). */
@@ -103,7 +95,7 @@ export function itemTip(
         ? [`${does}.`]
         : // A potion's drink line, then a Delicious food's own line (#221, #222).
           potion
-          ? [`${POTION_LINE[potion]} for ${POTION_MINUTES} minutes.`]
+          ? [`Drink: ${potionDoes(potion)} for ${POTION_MINUTES} minutes.`]
           : itemParts(item).quality === "delicious"
             ? [DELICIOUS_LINE]
             : isCurio(base)

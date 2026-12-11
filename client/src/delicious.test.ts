@@ -3,7 +3,7 @@ import {
   EVENTS,
   POTION_BUFF_TICKS,
   TICK_MS,
-  type Virtue,
+  type PotionId,
   type WorldEvent,
 } from "@runic/shared";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -70,10 +70,10 @@ const eat = (at: number, player = "me") => {
 };
 
 /** A `potion` event for our own player, at this many ms on the clock. */
-const drink = (at: number, virtue: Virtue = "might", player = "me") => {
+const drink = (at: number, potion: PotionId = "mightPotion", player = "me") => {
   now.mockReturnValue(at);
   showBuffs(room);
-  send({ type: "potion", player, virtue, ticks: POTION_BUFF_TICKS });
+  send({ type: "potion", player, potion, ticks: POTION_BUFF_TICKS });
 };
 
 test("an eat shows the buff's countdown, running down one second at a time", () => {
@@ -101,7 +101,7 @@ test("a second delicious fish refreshes it, and someone else's never shows", () 
 });
 
 test("a drink shows the potion's Virtue and what it does, for its two minutes (#222)", () => {
-  drink(0, "might");
+  drink(0, "mightPotion");
   expect(potionBuff.hidden).toBe(false);
   expect(potionBuff.textContent).toBe("Might: +100 to your hit for 120s");
   now.mockReturnValue(60_000);
@@ -110,10 +110,14 @@ test("a drink shows the potion's Virtue and what it does, for its two minutes (#
 });
 
 test.each([
-  ["fortitude", "Fortitude: +25% max health"],
-  ["avoidance", "Avoidance: +1 to your Avoidance"],
-] as const)("a %s potion's line says what it does (#222)", (virtue, does) => {
-  drink(0, virtue);
+  ["fortitudePotion", "Fortitude: +25% max health"],
+  ["avoidancePotion", "Avoidance: +1 to your Avoidance"],
+  [
+    "bloodthornPotion",
+    "Bloodthorn: +300 to your hit, +50% max health, +3 to your Avoidance",
+  ],
+] as const)("a %s's line says what it does (#222, #393)", (potion, does) => {
+  drink(0, potion);
   expect(potionBuff.textContent).toBe(`${does} for 120s`);
 });
 
@@ -127,7 +131,7 @@ test("a new drink refreshes the potion's countdown, and someone else's never sho
   send({
     type: "potion",
     player: "other",
-    virtue: "might",
+    potion: "mightPotion",
     ticks: POTION_BUFF_TICKS,
   });
   expect(fired).toHaveLength(timers);
@@ -135,7 +139,7 @@ test("a new drink refreshes the potion's countdown, and someone else's never sho
 
 test("a Delicious fish and a potion can run at once, and leaving hides both", () => {
   eat(0);
-  drink(0, "fortitude");
+  drink(0, "fortitudePotion");
   expect(fired).toHaveLength(2);
   leaves.forEach((leave) => leave());
   expect(buff.hidden).toBe(true);
