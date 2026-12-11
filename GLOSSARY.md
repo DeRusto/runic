@@ -159,6 +159,10 @@ _Avoid_: Price, worth
 An item with a value of 0. The general store takes it but pays nothing for it.
 _Avoid_: Junk, vendor trash
 
+**Curio**:
+An item an enemy leaves that has no use beyond its description and a few coins at the general store. Each enemy has its own two or three, found now and then. Unlike trash, a curio has a value.
+_Avoid_: Flavour item, trinket, junk
+
 **Counter**:
 The part of the general store's window where a player sets out a trade: what they will buy from the shelf, what they will sell from their inventory, and the coins each way. Nothing changes hands until the player makes the deal.
 _Avoid_: Cart, basket, trade window
@@ -764,7 +768,7 @@ A rune for Magic spells, made at the altar from rune essence at Runecrafting 15 
 _Avoid_: Chaos rune, death rune
 
 **Improved item**:
-Gear of uncommon or rare Quality, which carries a Virtue. Today only making gives one, but nothing rules out enemy loot giving one later.
+Gear of uncommon or rare Quality, which carries a Virtue. Making gives one, and so can a piece of gear in an enemy's loot (#376).
 _Avoid_: Magic item, enchanted item, rare item (rare is one Quality)
 
 **Quality**:
