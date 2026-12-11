@@ -199,19 +199,14 @@
         const accountRow = (a, p) => `<tr>
           <td><button class="link" onclick="openC('${a.username}')" aria-label="Open ${a.username}">${esc(a.username)}</button>${a.admin ? ' <span class="tag">admin</span>' : ""}${a.cutOff ? ' <span class="tag red">cut off</span>' : ""}</td>
           <td>${p ? `<span class="tag green">online</span> ${p.place}${onlineTags(p)}` : '<span class="dim">offline</span>'}</td>
-          <td class="row" style="justify-content:flex-end">
-            ${p ? `<button onclick="act('kick','${a.username}')">Kick</button>` : ""}
-            ${a.cutOff ? `<button class="ok" onclick="act('restore','${a.username}')">Restore</button>`
-              : `<button class="danger" onclick="act('cutOff','${a.username}','Cut off ${a.username}?${p ? " Their player is kicked at once." : ""}')">Cut off</button>`}
-            <button onclick="act('resetPassword','${a.username}','Reset ${a.username}\\'s password?')">Reset password</button>
-          </td></tr>`;
+</tr>`;
         let body;
         if (tab === "online") {
-          body = `<table><tr><th>Player</th><th>Status</th><th></th></tr>${d.online.map((p) => accountRow(d.accounts.find((a) => a.username === p.username), p)).join("")}</table>`;
+          body = `<table><tr><th>Player</th><th>Status</th></tr>${d.online.map((p) => accountRow(d.accounts.find((a) => a.username === p.username), p)).join("")}</table>`;
         } else if (tab === "accounts") {
           const list = d.accounts.filter((a) => a.username.toLowerCase().includes(query.toLowerCase()));
           body = `<input id="q" placeholder="Search accounts" value="${esc(query)}" aria-label="Search accounts" style="margin-bottom:8px">
-            <table><tr><th>Account</th><th>Status</th><th></th></tr>${list.map((a) => accountRow(a, d.online.find((p) => p.username === a.username))).join("")}</table>`;
+            <table><tr><th>Account</th><th>Status</th></tr>${list.map((a) => accountRow(a, d.online.find((p) => p.username === a.username))).join("")}</table>`;
         } else {
           body = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px">
               <div class="panel"><div class="dim">Uptime</div><div style="font-size:22px">${mins(d.status.uptime * 1000)}</div></div>
@@ -221,19 +216,20 @@
         }
         return `
           <div class="topbar"><h1>Runic admin</h1><span class="dim">Refreshed ${d.ago}</span></div>
-          <div style="display:flex;gap:16px;max-width:${openAccount ? 1260 : 900}px;margin:16px auto;padding:0 16px;align-items:flex-start">
+          <div style="display:flex;gap:16px;max-width:1260px;margin:16px auto;padding:0 16px;align-items:flex-start">
             <div style="flex:1;min-width:0">
               <div class="panel" style="margin-bottom:16px"><h2>Broadcast</h2>${broadcastBox("bcC")}</div>
               <div class="row" role="tablist" style="margin-bottom:8px">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${k === tab}" style="${k === tab ? "background:var(--gold);color:#111" : ""}" onclick="tabC('${k}')">${l}</button>`).join("")}</div>
               <div class="panel">${body}</div>
             </div>
-            ${openAccount ? drawerC(d) : ""}
+            ${drawerC(d)}
           </div>`;
       }
       // Player drawer, borrowed from B. Opens for any account, online or not.
       let openAccount = null;
       function drawerC(d) {
         const a = d.accounts.find((x) => x.username === openAccount);
+        if (!a) return `<aside class="panel" style="width:340px;position:sticky;top:16px" aria-label="Player"><p class="dim">Pick a player to inspect them and act on them.</p></aside>`;
         const p = d.online.find((x) => x.username === openAccount);
         const fake = fakeInspection(a.username);
         return `<aside class="panel" style="width:340px;position:sticky;top:16px" aria-label="${esc(a.username)}">
