@@ -155,6 +155,8 @@ const {
   iron: IRON,
   steel: STEEL,
   emberite: EMBERITE,
+  brightember: BRIGHTEMBER,
+  duskite: DUSKITE,
 } = TIER_LOOKS;
 
 /** The model turned to face us: a slight three-quarter view, with long items leaning corner to corner. */
@@ -190,6 +192,21 @@ const ICONS: Icon[] = [
     turn: FLAT,
     look: EMBERITE,
   },
+  ...(
+    [
+      ["brightember", BRIGHTEMBER],
+      ["duskite", DUSKITE],
+    ] as const
+  ).flatMap(([tier, look]) => [
+    { id: `${tier}Bar`, url: `${RESOURCE}/Iron_Bar.gltf`, turn: FLAT, look },
+    { id: `${tier}Sword`, url: `${WEAPONS}/sword_C.gltf`, turn: LEAN, look },
+    {
+      id: `${tier}Shield`,
+      url: `${WEAPONS}/shield_C.gltf`,
+      turn: SHIELD,
+      look,
+    },
+  ]),
   {
     id: "copperSword",
     url: `${WEAPONS}/sword_A.gltf`,

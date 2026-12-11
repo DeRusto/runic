@@ -90,19 +90,25 @@ const {
   iron: IRON,
   steel: STEEL,
   emberite: EMBERITE,
+  brightember: BRIGHTEMBER,
+  duskite: DUSKITE,
 } = TIER_LOOKS;
-/** Each tier's model and colour in hand, by item id (spec §7). Bronze and Steel reuse the model below them. */
+/** Each tier's model and colour in hand, by item id (spec §7). Later tiers can reuse a model with their own colours. */
 const GEAR_LOOKS: Record<string, TierLook & { file: string; hand: string }> = {
   copperSword: { file: "sword_A", hand: "handslotr", ...COPPER },
   bronzeSword: { file: "sword_A", hand: "handslotr", ...BRONZE },
   ironSword: { file: "sword_B", hand: "handslotr", ...IRON },
   steelSword: { file: "sword_B", hand: "handslotr", ...STEEL },
   emberiteSword: { file: "sword_C", hand: "handslotr", ...EMBERITE },
+  brightemberSword: { file: "sword_C", hand: "handslotr", ...BRIGHTEMBER },
+  duskiteSword: { file: "sword_C", hand: "handslotr", ...DUSKITE },
   copperShield: { file: "shield_A", hand: "handslotl", ...COPPER },
   bronzeShield: { file: "shield_A", hand: "handslotl", ...BRONZE },
   ironShield: { file: "shield_B", hand: "handslotl", ...IRON },
   steelShield: { file: "shield_B", hand: "handslotl", ...STEEL },
   emberiteShield: { file: "shield_C", hand: "handslotl", ...EMBERITE },
+  brightemberShield: { file: "shield_C", hand: "handslotl", ...BRIGHTEMBER },
+  duskiteShield: { file: "shield_C", hand: "handslotl", ...DUSKITE },
 };
 
 /** Between swings, holding anything. Holding nothing is the gait's own fight stance. */

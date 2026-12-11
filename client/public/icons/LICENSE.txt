@@ -86,6 +86,10 @@ the sources for regeneration. The file's number in its pack is in brackets.
 "50 RPG Lance Icons"
     the five arrowheads, the head cut from lance (2), recoloured by tier
 
+Brightember and Duskite item icons (#387) use recoloured Emberite icons of
+the same items. The Craftpix terms above apply to each except the two shields,
+which use the KayKit shield described in part 2.
+
 Terms:   https://craftpix.net/file-licenses/ (the licence link the packs ship in
          their license.txt)
 

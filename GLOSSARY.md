@@ -672,7 +672,7 @@ A material a vein sometimes gives along with its ore on a successful mine: tin f
 _Avoid_: Drop, extra, byproduct, bonus
 
 **Gem**:
-A rare find from an Emberite or Duskite vein, rarest last. An Emberite vein gives Ashstone, Cinderglass or Heartflame; a Duskite vein gives Murkstone, Gloamglass or Nightheart, split 70%, 25% and 5% the same way. Nothing uses the Duskite gems yet.
+A rare find from an Emberite or Duskite vein, rarest last. An Emberite vein gives Ashstone, Cinderglass or Heartflame; a Duskite vein gives Murkstone, Gloamglass or Nightheart, split 70%, 25% and 5% the same way. Jewelsmithing uses Murkstone for Brightember pieces and Gloamglass for Duskite pieces.
 _Avoid_: Jewel, stone
 
 **Duskite vein**:
@@ -769,7 +769,7 @@ Part of the arrow recipe. Fenwings leave feathers, and the general store sells t
 _Avoid_: Plume, quill
 
 **Throwing knife**:
-A ranged weapon smithed from one bar at the anvil, plus an Emberbone at Emberite. Up to 20 of the same tier fit in the weapon slot. Each attack spends one from that stack (#228, #279).
+A ranged weapon smithed from one bar at the anvil, plus an Emberbone at Emberite. Matching knives fit together in the weapon slot, up to 200. Each attack spends one from that stack (#228, #279).
 _Avoid_: Dagger, knife (alone)
 
 **Gear**:
@@ -777,7 +777,7 @@ What a player equips to fight better: a weapon (a sword raises how hard they hit
 _Avoid_: Equipment
 
 **Bow**:
-A weapon fletched at the workbench from a log and a rope: the birch bow, the oak bow and the charwood bow, from their own wood. It goes in the weapon slot, gated on Ranged at 1, 10 and 20, and adds 5, 10 or 15 points of Accuracy; it carries no hit bonus, since the arrow decides how hard a shot hits (#268). A bow worn before the Ranged gate came stays worn. Bows can still roll improved versions; arrows never do.
+A weapon fletched at the workbench from a log and a rope: the birch bow, the oak bow and the charwood bow, from their own wood. It goes in the weapon slot, gated on Ranged at 1, 10 and 20, and adds 5, 10 or 15 points of Accuracy; it carries no hit bonus, since the arrow decides how hard a shot hits (#268). A bow worn before the Ranged gate came stays worn. Bows can roll improved versions, as can Brightember and Duskite arrows.
 _Avoid_: Ranged weapon, longbow
 
 **Staff**:
@@ -840,7 +840,7 @@ A rune for Magic spells, made at the altar from rune essence at Runecrafting 15 
 _Avoid_: Chaos rune, death rune
 
 **Improved item**:
-Gear of uncommon or rare Quality, which carries a Virtue. Making gives one, and so can a piece of gear in an enemy's loot (#376).
+Gear of uncommon or rare Quality, which carries a Virtue. Making gives one, and so can a piece of gear in an enemy's loot (#376). Brightember and Duskite arrows and throwing knives can roll improved too (#387). One roll applies to a batch, and only matching Quality and Virtue stack together.
 _Avoid_: Magic item, enchanted item, rare item (rare is one Quality)
 
 **Quality**:
@@ -860,11 +860,11 @@ Gear worn on the back: small armour, on the hands' line, and the slot an augment
 _Avoid_: Cloak (that's the Gossamer cloak), mantle
 
 **Gloves**:
-The hands' gear, made from hides at the workbench: small armour on its own line, 1–5% by tier (#217, #238).
+The hands' gear, made from hides at the workbench: small armour on its own line, 1–7% by tier (#217, #238, #387).
 _Avoid_: Gauntlets, mitts
 
 **Boots**:
-The feet's gear, made from hides at the workbench: small armour on the helmet's line, 2–6% by tier (#217, #238).
+The feet's gear, made from hides at the workbench: small armour on the helmet's line, 2–8% by tier (#217, #238, #387).
 _Avoid_: Shoes, foot armour
 
 **Amulet**:
@@ -928,8 +928,14 @@ The panel a player opens with O or the Social button on the bottom bar. It has t
 _Avoid_: Friends panel, friends window
 
 **Tier**:
-One of the metals, from lowest to highest: Copper (1), Bronze (5), Iron (10), Steel (15) and Emberite (20), with Brightember (25) and Duskite (30) to come with the Grimfells (#379). A tier's bars and gear, and its ore where it has veins, all share its level gate. Only Copper, Iron, Emberite and Duskite have veins; Bronze, Steel and Brightember bars are smelted from another tier's ore and a find (Brightember from Emberite ore and bluestone, a Duskite vein's find).
+One of the metals, from lowest to highest: Copper (1), Bronze (5), Iron (10), Steel (15), Emberite (20), Brightember (25) and Duskite (30). A tier's bars and gear, and its ore where it has veins, all share its level gate. Only Copper, Iron, Emberite and Duskite have veins; Bronze, Steel and Brightember bars are smelted from another tier's ore and a find (Brightember from Emberite ore and bluestone, a Duskite vein's find).
 _Avoid_: Grade, rank
+
+**Brightember**:
+The level-25 metal. One Emberite ore and one bluestone smelt into a Brightember bar at a furnace (#387).
+
+**Duskite**:
+The level-30 metal. One Duskite ore smelts into a Duskite bar at a furnace (#387).
 
 **Tinderbox**:
 A tool the Forester gives players alongside the axe, free on ask in conversation. Lighting a fire takes one, along with a log.

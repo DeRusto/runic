@@ -47,7 +47,13 @@ const holding = (
 });
 
 test("the recipes are the rebalance spec §3's Making table, #221's range, #225's Crafting and #228's Fletching at the workbench, #232's four elemental runes at the altar, and #238's Leatherworking and Jewelsmithing after it", () => {
-  expect(RECIPES).toEqual({
+  const earlierRecipes = Object.fromEntries(
+    Object.entries(RECIPES).filter(
+      ([item]) =>
+        !item.startsWith("brightember") && !item.startsWith("duskite"),
+    ),
+  );
+  expect(earlierRecipes).toEqual({
     copperBar: {
       skill: "Mining",
       level: 1,

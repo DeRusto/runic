@@ -9,6 +9,8 @@ export const TIER_LOOKS: Record<Tier, TierLook> = {
   iron: { tint: 0xd5dde4 },
   steel: { tint: 0x76869e },
   emberite: { tint: 0x7a2a22, glow: 0xff4a10 },
+  brightember: { tint: 0xa67936, glow: 0xffd66b },
+  duskite: { tint: 0x394a75, glow: 0x92b9f9 },
 };
 
 export const GLOW_INTENSITY = 0.15;
