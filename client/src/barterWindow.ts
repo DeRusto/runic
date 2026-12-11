@@ -56,12 +56,18 @@ export function showBarterWindow(room: WorldConnection) {
   const panel = document.getElementById("barter")!;
   const list = document.getElementById("barter-rows")!;
   const status = document.getElementById("barter-status")!;
+  /** Why the last swap clicked can't be made, while it still can't. */
+  let note = "";
 
   const rows = Array.from({ length: BARTER_LIST_LENGTH }, (_, swap) => {
     const row = document.createElement("button");
     row.type = "button";
     row.onclick = () => {
-      if (row.ariaDisabled === "true") return;
+      if (row.ariaDisabled === "true") {
+        note = row.title;
+        return draw();
+      }
+      note = "";
       room.send(BARTER_INTENT, { swap, arrival: room.state.jory.arrival });
     };
     return row;
@@ -82,9 +88,14 @@ export function showBarterWindow(room: WorldConnection) {
       row.ariaDisabled = String(!!line.refusal);
       row.title = line.refusal ?? "Swap";
     });
-    status.textContent = lines.length
-      ? "Click a swap to make it. Jory swaps items only, never coins."
-      : "Jory has nothing to swap.";
+    // Once no swap is refused for that reason, as when the player now holds enough, it goes.
+    if (!lines.some(({ refusal }) => refusal === note)) note = "";
+    status.classList.toggle("refused", !!note);
+    status.textContent =
+      note ||
+      (lines.length
+        ? "Click a swap to make it. Jory swaps items only, never coins."
+        : "Jory has nothing to swap.");
   };
 
   const shut = () => {
@@ -105,6 +116,7 @@ export function showBarterWindow(room: WorldConnection) {
   });
   return {
     open() {
+      note = "";
       draw();
       if (!panel.hidden) return;
       panel.hidden = false;
