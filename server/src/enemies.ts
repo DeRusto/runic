@@ -17,7 +17,14 @@ import {
 } from "./enemyHealth.ts";
 import { EnemyEffects } from "./enemyEffects.ts";
 import { Enemy, type EnemyWorld, type SyncedEnemy } from "./enemyState.ts";
-import { findPath, legalSteps, nextTo, pathToFirst } from "./pathfinding.ts";
+import {
+  findPath,
+  legalSteps,
+  nextTo,
+  pathToFirst,
+  pathToNearest,
+  tilesNextTo,
+} from "./pathfinding.ts";
 
 export { Enemy, type EnemyWorld } from "./enemyState.ts";
 
@@ -361,10 +368,31 @@ export class Enemies {
       this.canAttack(enemy, target)
     )
       return true;
-    const path = this.pathToTarget(enemy, target);
+    const pack =
+      memory.pack === undefined ? undefined : this.packs.get(memory.pack);
+    const path =
+      (pack && this.pathAroundTarget(enemy, target, pack)) ??
+      this.pathToTarget(enemy, target);
     if (!path) return false;
     if (path.length) this.step(tick, enemy, memory, path[0]!);
     return true;
+  }
+
+  /** Give each member room to attack when a target has more than one approach. */
+  private pathAroundTarget(
+    enemy: SyncedEnemy,
+    target: Tile,
+    pack: PackMember[],
+  ) {
+    const approaches = tilesNextTo(this.tiles, target).filter((tile) =>
+      pack.every(
+        ({ enemy: other }) =>
+          other === enemy ||
+          other.state === "dead" ||
+          tilesApart(other, tile) !== 0,
+      ),
+    );
+    if (approaches.length) return pathToNearest(this.tiles, enemy, approaches);
   }
 
   private goHome(tick: number, enemy: SyncedEnemy, memory: Memory) {

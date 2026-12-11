@@ -47,6 +47,19 @@ test("all three Briarwolves attack a high-level player who enters notice range",
   ).toBe(3);
 });
 
+test("a Briarwolf pack spreads out around the player when there is room", () => {
+  const tiles = packRegion();
+  const home = tiles[1]![5]!;
+  tiles[1]![5] = { ground: "grass", blocks: false, wilderness: "shallow" };
+  tiles[2]![6] = home;
+  const sim = new Simulation(tiles, () => 0.99);
+  sim.addPlayer("a", newSave({ x: 3, y: 2 }));
+  for (let tick = 0; tick < 12; tick++) sim.tick();
+  const wolves = [...sim.state.enemies.values()];
+  expect(wolves.map(({ state }) => state)).toEqual(Array(3).fill("fighting"));
+  expect(new Set(wolves.map(({ x, y }) => `${x},${y}`)).size).toBe(3);
+});
+
 test("an idle Briarwolf pack changes tiles together within the shallow band", () => {
   const rolls = [0, 0, 0, 0.99, 0, 0];
   const sim = new Simulation(packRegion(), () => rolls.shift() ?? 0);
