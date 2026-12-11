@@ -52,6 +52,9 @@ _Avoid_: Quarry Hills (its working name), mountains
 The area along the region's south edge, south-west of the Grimfells, where players may fight each other and anyone who dies drops everything but the Toolbelt. A line of standing stones marks its border. It deepens southward in two bands, shallow (levels 20 to 30) and deep (30 to 40), each with denser veins and trees than the safe areas, and the deep band holds the outlaws' ruined camp and a herb found nowhere else (#378).
 _Avoid_: Wild, PvP zone, field
 
+**Wilderness border**:
+The closed line of standing stones around the Wilderness. Players walk between the stones and see a chat line each time they enter or leave (#392).
+
 **Pickstead**:
 The small mining town in the Grimfells, with a furnace and an anvil but no bank. Brannoc and Wenna live there, and Jory visits on his rounds (#379).
 _Avoid_: Village (that is where players spawn), camp

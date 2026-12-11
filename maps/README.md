@@ -6,17 +6,19 @@ Open `region.tmj` in Tiled to paint it, or edit it through the `tiled` MCP serve
 
 ## Layers
 
-| Layer        | Type    | Holds                                                              | Rule                        |
-| ------------ | ------- | ------------------------------------------------------------------ | --------------------------- |
-| `ground`     | Tiles   | grass, thicket, path, cobble, ashen, water, moss                   | Every cell is filled        |
-| `features`   | Tiles   | props, trees, stations, stalls, strongboxes, house walls and doors | At most one per tile        |
-| `placements` | Objects | the respawn, enemy homes, NPCs, marks, site pools and spots        | One per tile, snapped to it |
+| Layer        | Type    | Holds                                                                                | Rule                            |
+| ------------ | ------- | ------------------------------------------------------------------------------------ | ------------------------------- |
+| `ground`     | Tiles   | grass, thicket, path, cobble, ashen, water, moss                                     | Every cell is filled            |
+| `features`   | Tiles   | props, trees, stations, stalls, strongboxes, house walls and doors                   | At most one per tile            |
+| `placements` | Objects | the respawn, enemy homes, NPCs, marks, stops, site pools, spots and Wilderness bands | Points snap to individual tiles |
 
 If it's just what stands on a tile, it's a tile in `features`. If it has a name, its own settings, or something refers to it, it's an object in `placements`.
 
 A pooled site has no tile in `features`: its spot is plain ground, and the server puts a site on `active` of a pool's spots at random. When one runs out it disappears, and after its regrow time a full one comes back at a free spot of the same pool. The loader refuses a spot outside every pool and a pool with fewer spots than `active`.
 
-The south wall's double gate at x 18–19, row 63, is open: the town's south road runs through it and on as a 2-wide road along y 64–65 to x 94, then south to the Grimfells (#386). It is the only way into the south third, so the road keeps the Grimfells clear of the south-west corner (x up to 33, y from 67) that the Wilderness will take. The Grimfells, about 32×24 tiles in the south-east corner of the south third (x 95–126, y 71–94), is hills of thicket and ashen scree with rock outcrops, holding the Duskite vein pool. Pickstead's room is the clear ground at x 97–108, y 72–79. Inside the room, on cobble, the furnace (2×2, x 99–100, y 73–74) and anvil (x 102, y 74) stand beside Brannoc (x 104, y 74) and Wenna (x 106, y 76); Pickstead has no bank and no store (#389). A counter of two barrels and a crate (x 105–107, y 77) makes Wenna's stall. Six Greypine trees stand on the east scree at x 119–121, y 81–89 (#388).
+The south wall's double gate at x 18–19, row 63, is open: the town's south road runs through it and on as a 2-wide road along y 64–65 to x 94, then south to the Grimfells (#386). The gate is the only way into the south third. The eastbound road reaches the Grimfells outside the Wilderness. The Grimfells, about 32×24 tiles in the south-east corner of the south third (x 95–126, y 71–94), is hills of thicket and ashen scree with rock outcrops, holding the Duskite vein pool. Pickstead's room is the clear ground at x 97–108, y 72–79. Inside the room, on cobble, the furnace (2×2, x 99–100, y 73–74) and anvil (x 102, y 74) stand beside Brannoc (x 104, y 74) and Wenna (x 106, y 76); Pickstead has no bank and no store (#389). A counter of two barrels and a crate (x 105–107, y 77) makes Wenna's stall. Six Greypine trees stand on the east scree at x 119–121, y 81–89 (#388).
+
+The Wilderness fills x 2–33 in the south-west, with its shallow band at y 71–82 and its deep band at y 83–94. The road continues south through its standing stones. The `wildernessBand` rectangles mark which tiles count as inside, and walkable standing stones mark the outer border. Each band has ten fixed trees and a vein pool with eight active veins across twelve spots.
 
 Fishing spots are the one pooled site on water: a `fishingSpot` pool's spots must be water tiles, fished from the bank beside them. Every water tile at the Lake's bank is a spot.
 
@@ -34,15 +36,16 @@ Whether a feature tile blocks walking comes from its `blocks` property in the ti
 
 An object's class is one of these:
 
-| Class       | Needs                                                                                                                                                            |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `respawn`   | Nothing. There's exactly one                                                                                                                                     |
-| `enemyHome` | An `enemy` string property: `spider`, `thornling`, `fenwing`, `gorger`, `cairnWarden`, `skeleton`, `skeletonMage`, `imp`, `tarnOx`, `bristleback`, `cinderhorn`  |
-| `npc`       | Its name: a villager id, `odo`, `marta`, `aldous`, `bram`, `tamsin`, `hollis`, `shrineKeeper`                                                                    |
-| `mark`      | Its name: a mark id, `drunk`                                                                                                                                     |
-| `stop`      | Its name: one of Jory's stops, `villageSquare` or `pickstead`. At most one of each, on ground that doesn't block. Jory stands on one at a time (#391)            |
-| `sitePool`  | A rectangle with `site` (`vein`, `bush`, `fishingSpot`), `kind` and `active` (an int)                                                                            |
-| `siteSpot`  | A point inside a `sitePool`, on a tile that doesn't block, or on water for a fishing spot. Where pools overlap, its name is the `kind` of the pool it belongs to |
+| Class            | Needs                                                                                                                                                            |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `respawn`        | Nothing. There's exactly one                                                                                                                                     |
+| `enemyHome`      | An `enemy` string property: `spider`, `thornling`, `fenwing`, `gorger`, `cairnWarden`, `skeleton`, `skeletonMage`, `imp`, `tarnOx`, `bristleback`, `cinderhorn`  |
+| `npc`            | Its name: a villager id, `odo`, `marta`, `aldous`, `bram`, `tamsin`, `hollis`, `shrineKeeper`                                                                    |
+| `mark`           | Its name: a mark id, `drunk`                                                                                                                                     |
+| `stop`           | Its name: one of Jory's stops, `villageSquare` or `pickstead`. At most one of each, on ground that doesn't block. Jory stands on one at a time (#391)            |
+| `wildernessBand` | A rectangle snapped to the grid and named `shallow` or `deep`. Bands can cover features and other placements.                                                    |
+| `sitePool`       | A rectangle with `site` (`vein`, `bush`, `fishingSpot`), `kind` and `active` (an int)                                                                            |
+| `siteSpot`       | A point inside a `sitePool`, on a tile that doesn't block, or on water for a fishing spot. Where pools overlap, its name is the `kind` of the pool it belongs to |
 
 ## Before committing
 

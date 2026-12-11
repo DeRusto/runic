@@ -603,6 +603,11 @@ export async function addRegionMeshes(scene: THREE.Scene, tiles: TileKind[][]) {
       } else if (isTexturedProp(prop!)) {
         texturedProps.push({ prop: prop as TexturedProp, at });
       } else {
+        // Border stones stand at tile corners so walkers can pass between them.
+        if (prop === "standingStone" && !tile.blocks) {
+          at.x += 0.5;
+          at.z += 0.5;
+        }
         const options = propVariants[prop!];
         const geometry = options[((hash >>> 8) & 255) % options.length]!;
         const { scale, fixed } =
