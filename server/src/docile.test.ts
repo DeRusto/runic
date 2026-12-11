@@ -76,6 +76,8 @@ test("the region's shore, field and Boneyard's edge start a Tarn Ox, Bristleback
     true,
   );
   expect(kinds("cinderhorn").every(({ health }) => health === 2600)).toBe(true);
+  expect(kinds("screeRam")).toHaveLength(6);
+  expect(kinds("screeRam").every(({ health }) => health === 4200)).toBe(true);
 });
 
 // #297: each fights back at its hide band's strength, but still starts nothing and chases little.
