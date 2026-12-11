@@ -10,6 +10,10 @@ A multiplayer online RPG for a small group of friends: a shared, persistent worl
 One contiguous, walkable piece of the world, made of tiles. The first playable slice has exactly one.
 _Avoid_: Map, zone, level
 
+**Area**:
+A named part of a region that players walk into from the rest of it, such as the Village, the Lake, the Cairns or the Wilderness.
+_Avoid_: Zone
+
 **Village**:
 The part of a region where players spawn and respawn, and gather to talk.
 _Avoid_: Town, hub, spawn
