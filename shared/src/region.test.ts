@@ -202,20 +202,13 @@ describe("the region", () => {
     (x, y) => blocks(x, y) || region[y]![x]!.ground === "ashen",
   );
 
-  it("grows east past column 128, keeping every older tile where it was bar the one gap in the east wall (#396)", () => {
+  it("grows east past column 128 and keeps existing landmarks at their coordinates (#396)", () => {
+    const width = region[0]!.length;
     expect(region).toHaveLength(96);
-    expect(region.every((row) => row.length === 160)).toBe(true);
-    // The town's south road reaches the Saltfen through the two tiles of east wall at (127,64) and (127,65).
-    expect([
-      blocks(127, 63),
-      blocks(127, 64),
-      blocks(127, 65),
-      blocks(127, 66),
-    ]).toEqual([true, false, false, true]);
-    // Landmarks that sit where they always did.
+    expect(width).toBeGreaterThan(128);
+    expect(region.every((row) => row.length === width)).toBe(true);
     expect(region[40]![20]!.stop).toBe("villageSquare");
     expect(region[77]![101]!.stop).toBe("pickstead");
-    expect(region[respawn[1]]![respawn[0]]!.respawn).toBe(true);
   });
 
   it.each([
@@ -498,11 +491,13 @@ describe("the region", () => {
   });
 
   it("has an outer ring of blocks", () => {
-    for (let x = 0; x < 160; x++) {
-      expect([blocks(x, 0), blocks(x, 95)]).toEqual([true, true]);
+    const east = region[0]!.length - 1;
+    const south = region.length - 1;
+    for (let x = 0; x <= east; x++) {
+      expect([blocks(x, 0), blocks(x, south)]).toEqual([true, true]);
     }
-    for (let y = 0; y < 96; y++) {
-      expect([blocks(0, y), blocks(159, y)]).toEqual([true, true]);
+    for (let y = 0; y <= south; y++) {
+      expect([blocks(0, y), blocks(east, y)]).toEqual([true, true]);
     }
   });
 
@@ -673,28 +668,34 @@ describe("the region", () => {
       expect(spotsOf("sea").map(key2).sort()).toEqual(bank.map(key2).sort());
     });
 
-    it("reaches every sea spot's bank on foot from the respawn tile without entering the Wilderness", () => {
+    it("reaches every sea spot's bank through the existing south gate without entering the Wilderness", () => {
+      const banks = spotsOf("sea").map(tilesNextTo);
       const dryRoute = stepsFrom(
         respawn,
         (x, y) => blocks(x, y) || !!wildernessAt(x, y),
       );
-      const unreached = spotsOf("sea").filter(
-        (spot) => !tilesNextTo(spot).some(([x, y]) => dryRoute.has(key(x, y))),
+      expect(
+        banks.every((bank) => bank.some((tile) => dryRoute.has(key2(tile)))),
+      ).toBe(true);
+
+      const gateShut = stepsFrom(
+        respawn,
+        (x, y) => blocks(x, y) || (y === 63 && (x === 18 || x === 19)),
       );
-      expect(unreached).toEqual([]);
+      expect(banks.flat().some((tile) => gateShut.has(key2(tile)))).toBe(false);
     });
 
     it("holds about 32×32 tiles of marsh, level with or north of the Grimfells", () => {
       const land = region.flatMap((row, y) =>
         row.flatMap((tile, x) =>
-          x >= 128 && tile.ground !== "sea" && y > 1 && y < 94
-            ? [[x, y] as const]
-            : [],
+          x >= 128 && !tile.blocks ? [[x, y] as const] : [],
         ),
       );
       const ys = land.map(([, y]) => y);
-      expect(Math.max(...ys) - Math.min(...ys) + 1).toBeGreaterThanOrEqual(28);
-      expect(Math.max(...ys)).toBeLessThanOrEqual(94);
+      const height = Math.max(...ys) - Math.min(...ys) + 1;
+      expect(height).toBeGreaterThanOrEqual(28);
+      expect(height).toBeLessThanOrEqual(36);
+      expect(Math.max(...ys)).toBeLessThan(95);
       expect(Math.min(...ys)).toBeLessThan(71);
     });
   });

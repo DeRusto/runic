@@ -20,7 +20,7 @@ The south wall's double gate at x 18–19, row 63, is open: the town's south roa
 
 The Wilderness fills x 2–33 in the south-west, with its shallow band at y 71–82 and its deep band at y 83–94. The road continues south through its standing stones. The `wildernessBand` rectangles mark which tiles count as inside, and walkable standing stones mark the outer border. Each band has ten fixed trees and a vein pool with eight active veins across twelve spots. The deep band also holds the one `bloodthornBush` pool, with two active bushes across four spots on small thicket patches in its west half (#393).
 
-The map is 160×96. The Saltfen (#396) fills the strip east of column 127, about 32×32 tiles: marsh of thicket and grass at x 128–152, y 52–83, with the sea (`sea` ground, which blocks like water) around it. The town's south road reaches it along y 64–65 through the two-tile gap in the east wall at (127, 64) and (127, 65), outside the Wilderness. The sea's bank tiles are all spots of one `sea` fishing pool.
+The map is 160×96. The Saltfen (#396) fills about 32×32 tiles east of column 127, with a marsh at x 128–152, y 52–83 and sea around it. From the town, take the existing south gate at x 18–19, then head east along y 64–65. The route crosses the former map edge south of the gate wall and stays outside the Wilderness. Sea tiles block walking, and every sea bank tile is a spot in one `sea` fishing pool.
 
 Fishing spots are the one pooled site on water: a `fishingSpot` pool's spots must be water tiles, fished from the bank beside them. Every water tile at the Lake's bank is a spot.
 
