@@ -327,6 +327,16 @@ export const ENEMY_LOOKS: Record<EnemyKind, EnemyLook> = {
     swing: HEADBUTT,
     hit: "Idle_HitReact1",
   },
+  // Gobkit's Goat from Free Animal Pack Vol. 2 (CC0, like the Vol. 5 pack's licence beside it), its one baked track split into idle, walk, attack and dead (#390).
+  screeRam: {
+    file: "ScreeRam.glb",
+    fit: { width: 1.2 },
+    clips: "own",
+    gait: { idle: "idle", move: "walk", moveSpeed: 1.5, fight: "idle" },
+    swing: () => ({ clip: "attack", contactMs: 600 }),
+    death: "dead",
+    returns: "reappear",
+  },
 };
 
 /** Gives every elite a name, including kinds that have no ordinary pointer label. */

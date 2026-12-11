@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { ENEMIES } from "./enemies.ts";
+import { AREA_TIER_LEVEL, ENEMIES } from "./enemies.ts";
 import { RUNES } from "./runecrafting.ts";
 import { STRONGBOXES } from "./strongboxes.ts";
 
@@ -174,4 +174,25 @@ test("a Skeleton's numbers are spec §5's, and otherwise a Spider's", () => {
       },
     ],
   });
+});
+
+test("a Scree Ram is a band-30 hide beast that waits to be hit, chases 2 tiles and leaves hide, cuts, bones and curios (#390)", () => {
+  expect(ENEMIES.screeRam).toMatchObject({
+    level: 30,
+    beast: true,
+    elitePieces: ["gloves", "boots", "cape"],
+    health: 4200,
+    wanderChance: 0,
+    wanderTiles: 0,
+    leashTiles: 2,
+    bone: { item: "heavyBones" },
+    loot: [
+      { category: "material", chance: 1, items: [{ item: "screeHide" }] },
+      { category: "material", chance: 1, items: [{ item: "rawScreeRam" }] },
+      { category: "curio" },
+    ],
+  });
+  expect(ENEMIES.screeRam.noticeTiles).toBeUndefined();
+  expect(ENEMIES.screeRam.docile).toBeUndefined();
+  expect(AREA_TIER_LEVEL.screeRam).toBe(30);
 });

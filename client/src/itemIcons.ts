@@ -44,6 +44,9 @@ const CURIO_ICONS: Record<CurioId, ItemId> = {
   tuskPolish: "vial",
   charredHornTip: "emberbone",
   smokeRing: "ironRing",
+  hornShaving: "emberbone",
+  gravelPouch: "ashstone",
+  headbuttWaiver: "parcel",
 };
 
 /** Where an item's or tool's icon is. The PNGs are rendered by client/render-icons and committed. An improved item shows its common form's, and a curio the one it borrows. */

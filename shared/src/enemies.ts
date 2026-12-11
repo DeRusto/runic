@@ -13,6 +13,7 @@ export type EnemyKind =
   | "tarnOx"
   | "bristleback"
   | "cinderhorn"
+  | "screeRam"
   | "skeletonMage"
   | "cairnWarden"
   | "imp";
@@ -451,6 +452,36 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
       ]),
     ],
   },
+  // #390: the Grimfells' hide beast, on hide band 30. It fights back only once hit, like the
+  // Cinderhorn, and chases only 2 tiles. Its numbers sit between the Cinderhorn's and the Duskite outlaws'.
+  screeRam: {
+    level: 30,
+    beast: true,
+    // Its elite row is Duskite hide gear, caught in its hide (#377).
+    elitePieces: ["gloves", "boots", "cape"],
+    health: 4200,
+    hitChance: 0.6,
+    accuracy: 10,
+    style: "melee",
+    maxDamage: 650,
+    swingIntervalTicks: 8,
+    firstSwingDelayTicks: 4,
+    returnTicks: 200,
+    wanderChance: 0,
+    wanderTiles: 0,
+    leashTiles: 2,
+    bone: { item: "heavyBones", chance: BONE_DROP_CHANCE },
+    // Every player who damaged it finds its hide and a cut (#390).
+    loot: [
+      { category: "material", chance: 1, items: [{ item: "screeHide" }] },
+      { category: "material", chance: 1, items: [{ item: "rawScreeRam" }] },
+      curioRow([
+        ["hornShaving", 6],
+        ["gravelPouch", 3],
+        ["headbuttWaiver", 1],
+      ]),
+    ],
+  },
 };
 
 /**
@@ -468,4 +499,5 @@ export const AREA_TIER_LEVEL: Record<EnemyKind, number> = {
   cairnWarden: 20,
   imp: 20,
   cinderhorn: 20,
+  screeRam: 30,
 };

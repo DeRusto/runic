@@ -27,7 +27,7 @@ function encounter(glyph: string, kind?: EnemyKind) {
     return sim.state.players.get(id)!;
   };
   const advanceUntil = (type: "enemyDied" | "enemyReturned") => {
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < 1500; i++) {
       sim.tick();
       if (sim.events.splice(0).some((event) => event.type === type)) return;
     }
@@ -200,6 +200,15 @@ test.each([
     "heavyBones",
     1,
     "emberiteGloves",
+  ],
+  [
+    "screeRam",
+    "rawScreeRam",
+    "screeHide",
+    "hornShaving",
+    "heavyBones",
+    1,
+    "duskiteGloves",
   ],
   [
     "spider",

@@ -124,6 +124,8 @@ export const ITEMS = {
   tarnHide: STACKS,
   bristleHide: STACKS,
   cinderHide: STACKS,
+  /** The Scree Ram's hide, one per winner every kill (#390). */
+  screeHide: STACKS,
   /** Crafting's utilities (#225), dormant until Agility's shortcuts and dark places want them. */
   rope: STACKS,
   torch: STACKS,
@@ -242,6 +244,7 @@ export const ITEMS = {
   rawSpiderLeg: STACKS,
   rawBristleback: STACKS,
   rawCinderhorn: STACKS,
+  rawScreeRam: STACKS,
   spiceBlend: STACKS,
   onion: STACKS,
   carrot: STACKS,

@@ -2640,6 +2640,120 @@
                  "y":848
                 }, 
                 {
+                 "height":0,
+                 "id":266,
+                 "name":"",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"enemy",
+                         "type":"string",
+                         "value":"screeRam"
+                        }],
+                 "rotation":0,
+                 "type":"enemyHome",
+                 "visible":true,
+                 "width":0,
+                 "x":1792,
+                 "y":1360
+                }, 
+                {
+                 "height":0,
+                 "id":267,
+                 "name":"",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"enemy",
+                         "type":"string",
+                         "value":"screeRam"
+                        }],
+                 "rotation":0,
+                 "type":"enemyHome",
+                 "visible":true,
+                 "width":0,
+                 "x":1824,
+                 "y":1376
+                }, 
+                {
+                 "height":0,
+                 "id":268,
+                 "name":"",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"enemy",
+                         "type":"string",
+                         "value":"screeRam"
+                        }],
+                 "rotation":0,
+                 "type":"enemyHome",
+                 "visible":true,
+                 "width":0,
+                 "x":1808,
+                 "y":1392
+                }, 
+                {
+                 "height":0,
+                 "id":269,
+                 "name":"",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"enemy",
+                         "type":"string",
+                         "value":"screeRam"
+                        }],
+                 "rotation":0,
+                 "type":"enemyHome",
+                 "visible":true,
+                 "width":0,
+                 "x":1760,
+                 "y":1440
+                }, 
+                {
+                 "height":0,
+                 "id":270,
+                 "name":"",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"enemy",
+                         "type":"string",
+                         "value":"screeRam"
+                        }],
+                 "rotation":0,
+                 "type":"enemyHome",
+                 "visible":true,
+                 "width":0,
+                 "x":1776,
+                 "y":1456
+                }, 
+                {
+                 "height":0,
+                 "id":271,
+                 "name":"",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"enemy",
+                         "type":"string",
+                         "value":"screeRam"
+                        }],
+                 "rotation":0,
+                 "type":"enemyHome",
+                 "visible":true,
+                 "width":0,
+                 "x":1792,
+                 "y":1456
+                }, 
+                {
                  "height":240,
                  "id":164,
                  "name":"essence",
@@ -4210,7 +4324,7 @@
          "y":0
         }],
  "nextlayerid":4,
- "nextobjectid":266,
+ "nextobjectid":272,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.2",

@@ -36,16 +36,16 @@ Whether a feature tile blocks walking comes from its `blocks` property in the ti
 
 An object's class is one of these:
 
-| Class            | Needs                                                                                                                                                            |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `respawn`        | Nothing. There's exactly one                                                                                                                                     |
-| `enemyHome`      | An `enemy` string property: `spider`, `thornling`, `fenwing`, `gorger`, `cairnWarden`, `skeleton`, `skeletonMage`, `imp`, `tarnOx`, `bristleback`, `cinderhorn`  |
-| `npc`            | Its name: a villager id, `odo`, `marta`, `aldous`, `bram`, `tamsin`, `hollis`, `shrineKeeper`                                                                    |
-| `mark`           | Its name: a mark id, `drunk`                                                                                                                                     |
-| `stop`           | Its name: one of Jory's stops, `villageSquare` or `pickstead`. At most one of each, on ground that doesn't block. Jory stands on one at a time (#391)            |
-| `wildernessBand` | A rectangle snapped to the grid and named `shallow` or `deep`. Bands can cover features and other placements.                                                    |
-| `sitePool`       | A rectangle with `site` (`vein`, `bush`, `fishingSpot`), `kind` and `active` (an int)                                                                            |
-| `siteSpot`       | A point inside a `sitePool`, on a tile that doesn't block, or on water for a fishing spot. Where pools overlap, its name is the `kind` of the pool it belongs to |
+| Class            | Needs                                                                                                                                                                       |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `respawn`        | Nothing. There's exactly one                                                                                                                                                |
+| `enemyHome`      | An `enemy` string property: `spider`, `thornling`, `fenwing`, `gorger`, `cairnWarden`, `skeleton`, `skeletonMage`, `imp`, `tarnOx`, `bristleback`, `cinderhorn`, `screeRam` |
+| `npc`            | Its name: a villager id, `odo`, `marta`, `aldous`, `bram`, `tamsin`, `hollis`, `shrineKeeper`                                                                               |
+| `mark`           | Its name: a mark id, `drunk`                                                                                                                                                |
+| `stop`           | Its name: one of Jory's stops, `villageSquare` or `pickstead`. At most one of each, on ground that doesn't block. Jory stands on one at a time (#391)                       |
+| `wildernessBand` | A rectangle snapped to the grid and named `shallow` or `deep`. Bands can cover features and other placements.                                                               |
+| `sitePool`       | A rectangle with `site` (`vein`, `bush`, `fishingSpot`), `kind` and `active` (an int)                                                                                       |
+| `siteSpot`       | A point inside a `sitePool`, on a tile that doesn't block, or on water for a fishing spot. Where pools overlap, its name is the `kind` of the pool it belongs to            |
 
 ## Before committing
 

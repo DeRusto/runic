@@ -89,6 +89,13 @@ test.each([
     ["cinderHide", "rawCinderhorn"],
     [NO_CURIO],
   ],
+  [
+    "Scree Ram",
+    "screeRam",
+    "heavyBones",
+    ["screeHide", "rawScreeRam"],
+    [NO_CURIO],
+  ],
 ] as const)(
   "%s leaves its bone kind with a two-in-three chance",
   (_, tile, bone, other, rolls) => {
