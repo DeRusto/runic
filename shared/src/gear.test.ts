@@ -54,6 +54,91 @@ test("swords add 100, 150, 200, 250 and 300 by tier", () => {
   expect(GEAR.get("emberiteSword")?.hitBonus).toBe(300);
 });
 
+test.each([
+  ["brightember", 25, 350, 0.35, 7, 19],
+  ["duskite", 30, 400, 0.4, 8, 22],
+] as const)(
+  "%s gear extends the stat ladder and wears at level %i",
+  (tier, level, hitBonus, blockChance, lightArmour, jewellery) => {
+    const pieces = [
+      ["Sword", "Attack", attack, { slot: "weapon", hitBonus }],
+      ["Arrow", "Ranged", ranged, { slot: "ammo", hitBonus }],
+      [
+        "ThrowingKnife",
+        "Ranged",
+        ranged,
+        { slot: "weapon", hitBonus, thrown: true },
+      ],
+      ["Shield", "Defense", defense, { slot: "shield", blockChance }],
+      [
+        "Helmet",
+        "Defense",
+        defense,
+        { slot: "head", armourPercent: lightArmour },
+      ],
+      [
+        "Chestplate",
+        "Defense",
+        defense,
+        { slot: "body", armourPercent: 2 * lightArmour },
+      ],
+      [
+        "Leggings",
+        "Defense",
+        defense,
+        { slot: "legs", armourPercent: lightArmour },
+      ],
+      [
+        "MightCape",
+        "Defense",
+        defense,
+        { slot: "cape", armourPercent: lightArmour - 1 },
+      ],
+      [
+        "FortitudeCape",
+        "Defense",
+        defense,
+        { slot: "cape", armourPercent: lightArmour - 1 },
+      ],
+      [
+        "AvoidanceCape",
+        "Defense",
+        defense,
+        { slot: "cape", armourPercent: lightArmour - 1 },
+      ],
+      [
+        "Gloves",
+        "Defense",
+        defense,
+        { slot: "hands", armourPercent: lightArmour - 1 },
+      ],
+      [
+        "Boots",
+        "Defense",
+        defense,
+        { slot: "feet", armourPercent: lightArmour },
+      ],
+      [
+        "Amulet",
+        "Defense",
+        defense,
+        { slot: "neck", avoidanceTenths: jewellery },
+      ],
+      ["Ring", "Defense", defense, { slot: "ring", accuracy: jewellery }],
+    ] as const;
+    for (const [piece, skill, withXp, stats] of pieces) {
+      const item = `${tier}${piece}`;
+      const improved = `${item}:uncommon:might`;
+      expect(gearOf(item)).toMatchObject({ gate: skill, level, ...stats });
+      expect(gearOf(improved)).toEqual(gearOf(item));
+      expect(gearRefusal(improved, withXp(xpForLevel(level) - 1))).toBe(
+        `You need ${skill} ${level} to equip this.`,
+      );
+      expect(gearRefusal(improved, withXp(xpForLevel(level)))).toBeUndefined();
+    }
+  },
+);
+
 test("each tier's sword is gated at its Attack level", () => {
   expect(gearRefusal("copperSword", attack(0))).toBeUndefined();
   expect(gearRefusal("bronzeSword", attack(xpForLevel(4)))).toBe(
@@ -341,9 +426,9 @@ test("an improved piece has its common form's base stats and gate", () => {
 });
 
 test.each([
-  ["fortitude", [20, 40, 60, 80, 100]],
-  ["might", [3, 6, 9, 12, 15]],
-  ["avoidance", [1, 2, 3, 4, 5]],
+  ["fortitude", [20, 40, 60, 80, 100, 120, 140]],
+  ["might", [3, 6, 9, 12, 15, 18, 21]],
+  ["avoidance", [1, 2, 3, 4, 5, 6, 7]],
 ] as const)(
   "%s is its unit × the tier on an uncommon piece, doubled on a rare",
   (virtue, sizes) => {

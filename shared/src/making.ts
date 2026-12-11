@@ -6,6 +6,7 @@ import {
   VIRTUES,
   type HasInventory,
   type ItemId,
+  ITEMS,
   itemParts,
   itemTag,
   removeItems,
@@ -94,6 +95,21 @@ export const RECIPES = {
     costs: { emberiteOre: 1 },
     ticks: 6,
     xp: 12,
+  },
+  // Phase 13 (#387): Brightember is the alloy step between Emberite and Duskite.
+  brightemberBar: {
+    skill: "Mining",
+    level: 25,
+    costs: { emberiteOre: 1, bluestone: 1 },
+    ticks: 6,
+    xp: 15,
+  },
+  duskiteBar: {
+    skill: "Mining",
+    level: 30,
+    costs: { duskiteOre: 1 },
+    ticks: 6,
+    xp: 18,
   },
   copperSword: {
     skill: "Smithing",
@@ -270,6 +286,76 @@ export const RECIPES = {
     ticks: 12,
     xp: 108,
   },
+  brightemberSword: {
+    skill: "Smithing",
+    level: 25,
+    costs: { brightemberBar: 3 },
+    ticks: 12,
+    xp: 135,
+  },
+  brightemberShield: {
+    skill: "Smithing",
+    level: 25,
+    costs: { brightemberBar: 4 },
+    ticks: 16,
+    xp: 180,
+  },
+  brightemberHelmet: {
+    skill: "Smithing",
+    level: 25,
+    costs: { brightemberBar: 2 },
+    ticks: 8,
+    xp: 90,
+  },
+  brightemberChestplate: {
+    skill: "Smithing",
+    level: 25,
+    costs: { brightemberBar: 5 },
+    ticks: 20,
+    xp: 225,
+  },
+  brightemberLeggings: {
+    skill: "Smithing",
+    level: 25,
+    costs: { brightemberBar: 3 },
+    ticks: 12,
+    xp: 135,
+  },
+  duskiteSword: {
+    skill: "Smithing",
+    level: 30,
+    costs: { duskiteBar: 3 },
+    ticks: 12,
+    xp: 162,
+  },
+  duskiteShield: {
+    skill: "Smithing",
+    level: 30,
+    costs: { duskiteBar: 4 },
+    ticks: 16,
+    xp: 216,
+  },
+  duskiteHelmet: {
+    skill: "Smithing",
+    level: 30,
+    costs: { duskiteBar: 2 },
+    ticks: 8,
+    xp: 108,
+  },
+  duskiteChestplate: {
+    skill: "Smithing",
+    level: 30,
+    costs: { duskiteBar: 5 },
+    ticks: 20,
+    xp: 270,
+  },
+  duskiteLeggings: {
+    skill: "Smithing",
+    level: 30,
+    costs: { duskiteBar: 3 },
+    ticks: 12,
+    xp: 162,
+  },
   /** #228's anvil pieces: arrowheads for Fletching's arrows, and throwing knives for Phase 8's combat. A tier's batch of arrowheads costs one bar and pays 6, and a knife one bar, plus an Emberbone at Emberite like the gear. */
   copperArrowhead: {
     skill: "Smithing",
@@ -311,6 +397,22 @@ export const RECIPES = {
     yield: 10,
     xp: 6,
   },
+  brightemberArrowhead: {
+    skill: "Smithing",
+    level: 25,
+    costs: { brightemberBar: 1 },
+    ticks: 6,
+    yield: 10,
+    xp: 6,
+  },
+  duskiteArrowhead: {
+    skill: "Smithing",
+    level: 30,
+    costs: { duskiteBar: 1 },
+    ticks: 6,
+    yield: 10,
+    xp: 6,
+  },
   copperThrowingKnife: {
     skill: "Smithing",
     level: 1,
@@ -345,6 +447,20 @@ export const RECIPES = {
     costs: { emberiteBar: 1, emberbone: 1 },
     ticks: 6,
     xp: 36,
+  },
+  brightemberThrowingKnife: {
+    skill: "Smithing",
+    level: 25,
+    costs: { brightemberBar: 1 },
+    ticks: 6,
+    xp: 45,
+  },
+  duskiteThrowingKnife: {
+    skill: "Smithing",
+    level: 30,
+    costs: { duskiteBar: 1 },
+    ticks: 6,
+    xp: 54,
   },
   /** #221's range: one raw fish each, and the same fish again with a berry or a herb (spec #219's shape). Each pays Cooking, and all take as long as a bar. A fire cooks these too, adding its log's burn points (#224). */
   cookedPerch: {
@@ -574,6 +690,22 @@ export const RECIPES = {
     yield: 10,
     xp: 8,
   },
+  brightemberArrow: {
+    skill: "Fletching",
+    level: 25,
+    costs: { arrowShaft: 10, brightemberArrowhead: 10, feather: 10 },
+    ticks: 6,
+    yield: 10,
+    xp: 8,
+  },
+  duskiteArrow: {
+    skill: "Fletching",
+    level: 30,
+    costs: { arrowShaft: 10, duskiteArrowhead: 10, feather: 10 },
+    ticks: 6,
+    yield: 10,
+    xp: 8,
+  },
   birchBow: {
     skill: "Fletching",
     level: 1,
@@ -721,6 +853,35 @@ export const RECIPES = {
     ticks: 8,
     xp: 50,
   },
+  // These pieces use the available Cinderhorn hide. #390 brings in the Scree Ram hide.
+  brightemberGloves: {
+    skill: "Leatherworking",
+    level: 25,
+    costs: { brightemberBar: 1, cinderHide: 2 },
+    ticks: 8,
+    xp: 60,
+  },
+  brightemberBoots: {
+    skill: "Leatherworking",
+    level: 25,
+    costs: { brightemberBar: 1, cinderHide: 2 },
+    ticks: 8,
+    xp: 60,
+  },
+  duskiteGloves: {
+    skill: "Leatherworking",
+    level: 30,
+    costs: { duskiteBar: 1, cinderHide: 2 },
+    ticks: 8,
+    xp: 70,
+  },
+  duskiteBoots: {
+    skill: "Leatherworking",
+    level: 30,
+    costs: { duskiteBar: 1, cinderHide: 2 },
+    ticks: 8,
+    xp: 70,
+  },
   /**
    * #238's 15 capes, the Crafting build's pieces: the band's hides, a third at Bronze and Steel,
    * the rope for the cord, and the plant of the Virtue's potion (#237, owner 2026-11-27).
@@ -831,6 +992,48 @@ export const RECIPES = {
     ticks: 12,
     xp: 75,
   },
+  brightemberMightCape: {
+    skill: "Leatherworking",
+    level: 25,
+    costs: { brightemberBar: 1, cinderHide: 2, rope: 1, dewpetal: 1 },
+    ticks: 12,
+    xp: 90,
+  },
+  brightemberFortitudeCape: {
+    skill: "Leatherworking",
+    level: 25,
+    costs: { brightemberBar: 1, cinderHide: 2, rope: 1, nightbloom: 1 },
+    ticks: 12,
+    xp: 90,
+  },
+  brightemberAvoidanceCape: {
+    skill: "Leatherworking",
+    level: 25,
+    costs: { brightemberBar: 1, cinderHide: 2, rope: 1, emberbloom: 1 },
+    ticks: 12,
+    xp: 90,
+  },
+  duskiteMightCape: {
+    skill: "Leatherworking",
+    level: 30,
+    costs: { duskiteBar: 1, cinderHide: 2, rope: 1, dewpetal: 1 },
+    ticks: 12,
+    xp: 105,
+  },
+  duskiteFortitudeCape: {
+    skill: "Leatherworking",
+    level: 30,
+    costs: { duskiteBar: 1, cinderHide: 2, rope: 1, nightbloom: 1 },
+    ticks: 12,
+    xp: 105,
+  },
+  duskiteAvoidanceCape: {
+    skill: "Leatherworking",
+    level: 30,
+    costs: { duskiteBar: 1, cinderHide: 2, rope: 1, emberbloom: 1 },
+    ticks: 12,
+    xp: 105,
+  },
   /**
    * #238's Jewelsmithing, at the anvil: a neck and a ring of every tier, from a bar alone
    * at Copper and Bronze and with the tier-matched gem from Iron up (#237). Experience is
@@ -905,6 +1108,34 @@ export const RECIPES = {
     costs: { emberiteBar: 1, heartflame: 1 },
     ticks: 6,
     xp: 75,
+  },
+  brightemberAmulet: {
+    skill: "Jewelsmithing",
+    level: 25,
+    costs: { brightemberBar: 1, murkstone: 1 },
+    ticks: 6,
+    xp: 90,
+  },
+  brightemberRing: {
+    skill: "Jewelsmithing",
+    level: 25,
+    costs: { brightemberBar: 1, murkstone: 1 },
+    ticks: 6,
+    xp: 90,
+  },
+  duskiteAmulet: {
+    skill: "Jewelsmithing",
+    level: 30,
+    costs: { duskiteBar: 1, gloamglass: 1 },
+    ticks: 6,
+    xp: 105,
+  },
+  duskiteRing: {
+    skill: "Jewelsmithing",
+    level: 30,
+    costs: { duskiteBar: 1, gloamglass: 1 },
+    ticks: 6,
+    xp: 105,
   },
 } as const satisfies Partial<Record<ItemId, Recipe>>;
 export type RecipeItem = keyof typeof RECIPES;
@@ -1022,7 +1253,7 @@ export const BURN_PERCENT_AT_GATE = 25;
 /** Taken off the burn chance, in percent, per Cooking level above the recipe's, floored at 0 (#221). */
 export const BURN_PERCENT_PER_LEVEL = 1;
 
-/** The id of one `item` made at this Smithing level: gear rolls whether it is improved, then rare, then its Virtue (spec §2). Anything else, ammo included, is never improved. */
+/** The id of a batch made at this Making skill level: gear rolls whether it is improved, then rare, then its Virtue (spec §2). Only eligible gear rolls. */
 export function madeItem(
   item: RecipeItem,
   level: number,
@@ -1193,28 +1424,28 @@ export function make(
       if (!inventoryCounts[slot]) inventory[slot] = EMPTY_SLOT;
     });
   }
-  // On the copy, so the last ore in a full inventory leaves room for its bar. Gear that can be
-  // improved never stacks, and ammo never rolls improved (Ranged spec §2), so the plain item
-  // needs the same room as an improved one, and a refused make rolls nothing.
-  if (slotFor(recipe, { inventory, inventoryCounts }) < 0) return FULL;
-  // The improved chance is the making skill's, so a bow rolls on Fletching (#228).
+  // Check room after removing materials, before spending a Quality roll. For stackable
+  // improvements a partially filled stack of this base item may be the only room.
+  if (
+    slotFor(recipe, { inventory, inventoryCounts }) < 0 &&
+    !(
+      ITEMS[recipe].stack > 1 &&
+      canBeImproved(recipe) &&
+      inventory.some(
+        (held, slot) =>
+          inventoryCounts[slot]! < ITEMS[recipe].stack &&
+          itemParts(held).base === recipe,
+      )
+    )
+  )
+    return FULL;
+  // One roll applies to the whole batch. Only matching compound ids can stack together.
   const made = cooks
     ? cookedItem(recipe, level, random)
     : madeItem(recipe, level, random);
-  // A Delicious fish can't join a stack of plain ones, so it needs room of its own; a plain
-  // batch tops up every stack of it with room before filling empty slots, refusing whole if it
-  // doesn't all fit (#228). At a rune's doubling level one essence makes two runes, and each
-  // rune pays its experience (#232).
   const times = doublesAt(recipe, level) ? 2 : 1;
-  if (made === recipe) {
-    if (addItems(inventory, inventoryCounts, made, yieldOf(recipe) * times))
-      return FULL;
-  } else {
-    const slot = slotFor(made, { inventory, inventoryCounts });
-    if (slot < 0) return FULL;
-    inventory[slot] = made;
-    inventoryCounts[slot]!++;
-  }
+  if (addItems(inventory, inventoryCounts, made, yieldOf(recipe) * times))
+    return FULL;
   return {
     inventory,
     inventoryCounts,

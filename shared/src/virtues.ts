@@ -37,11 +37,11 @@ const VIRTUE_EFFECTS: Record<
  */
 const CAPE_COMMON_VIRTUES: Record<
   Virtue,
-  [number, number, number, number, number]
+  readonly number[] & { length: (typeof TIERS)["length"] }
 > = {
-  fortitude: [10, 20, 30, 40, 50],
-  might: [1, 3, 4, 6, 7],
-  avoidance: [1, 1, 2, 2, 3],
+  fortitude: [10, 20, 30, 40, 50, 60, 70],
+  might: [1, 3, 4, 6, 7, 9, 10],
+  avoidance: [1, 1, 2, 2, 3, 3, 4],
 };
 
 /** The Virtue a cape's recipe names, from its base id, or undefined for any other piece (#217). */

@@ -171,10 +171,10 @@ test("starts closed, and opens at a station with that station's rows", () => {
   open("furnace");
   expect(panel().hidden).toBe(false);
   expect(byId.get("smithing-title")!.textContent).toBe("Furnace");
-  expect(shownRows()).toHaveLength(5);
+  expect(shownRows()).toHaveLength(7);
   open("anvil");
   expect(byId.get("smithing-title")!.textContent).toBe("Anvil");
-  expect(shownRows()).toHaveLength(45);
+  expect(shownRows()).toHaveLength(63);
 });
 
 test("the range lists every cooking recipe under one Cooking section (#221)", () => {
@@ -193,7 +193,7 @@ test("the range lists every cooking recipe under one Cooking section (#221)", ()
   ]);
 });
 
-test("the workbench lists Crafting's and Fletching's recipes under two sections (#225, #228)", () => {
+test("the workbench groups recipes by Crafting, Fletching and Leatherworking", () => {
   open("workbench");
   expect(byId.get("smithing-title")!.textContent).toBe("Workbench");
   expect(headers()).toEqual([
@@ -201,7 +201,7 @@ test("the workbench lists Crafting's and Fletching's recipes under two sections 
     ["Fletching", "", true],
     ["Leatherworking", "", true],
   ]);
-  expect(shownRows()).toHaveLength(41);
+  expect(shownRows()).toHaveLength(53);
   expect(texts(rowNamed("Rope")).slice(1, 2)).toEqual(["Rope"]);
   expect(line(rowNamed("Torch"))).toEqual([
     "Torch",
@@ -347,16 +347,18 @@ test("the anvil at Smithing 1 opens Copper and folds the other tiers with their 
     ["Iron", "Smithing 10", false],
     ["Steel", "Smithing 15", false],
     ["Emberite", "Smithing 20", false],
+    ["Brightember", "Smithing 25", false],
+    ["Duskite", "Smithing 30", false],
     ["Jewelsmithing", "", true],
   ]);
 });
 
-test("the anvil lists the ten necks and rings under one Jewelsmithing section (#238)", () => {
+test("the anvil lists the amulets and rings under one Jewelsmithing section (#238)", () => {
   open("anvil");
   const jewels = sections().find(
     (s: any) => texts(s.children[0])[0] === "Jewelsmithing",
   )!;
-  expect(jewels.children).toHaveLength(11);
+  expect(jewels.children).toHaveLength(15);
   expect(texts(jewels.children[1])).toEqual([
     expect.any(String),
     "Copper amulet",
@@ -402,7 +404,7 @@ test("the workbench lists Leatherworking's hides and capes under its own section
   const leather = sections().find(
     (s: any) => texts(s.children[0])[0] === "Leatherworking",
   )!;
-  expect(leather.children).toHaveLength(26);
+  expect(leather.children).toHaveLength(36);
   expect(texts(rowNamed("Tarn hide gloves")).slice(1, 3)).toEqual([
     "Tarn hide gloves",
     "2 Tarn hide · Not enough materials",
@@ -466,6 +468,8 @@ test("the furnace folds on Mining, whatever the Smithing level", () => {
     ["Iron", "", true],
     ["Steel", "", true],
     ["Emberite", "Mining 20", false],
+    ["Brightember", "Mining 25", false],
+    ["Duskite", "Mining 30", false],
   ]);
 });
 
@@ -677,7 +681,7 @@ describe("clicking a station from afar", () => {
     patch(me([], { x: 7, y: 2 }));
     expect(panel().hidden).toBe(false);
     expect(byId.get("smithing-title")!.textContent).toBe("Anvil");
-    expect(shownRows()).toHaveLength(45);
+    expect(shownRows()).toHaveLength(63);
   });
 
   test("already next to it, opens at once and leaves the action alone", () => {

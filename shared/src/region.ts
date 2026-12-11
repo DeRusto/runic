@@ -34,12 +34,20 @@ export type PropKind =
   | "carrotCrate"
   | "fruitBasket";
 /** The five metals, lowest first. Each tier's item ids start with it (`bronzeSword`). */
-export const TIERS = ["copper", "bronze", "iron", "steel", "emberite"] as const;
+export const TIERS = [
+  "copper",
+  "bronze",
+  "iron",
+  "steel",
+  "emberite",
+  "brightember",
+  "duskite",
+] as const;
 export type Tier = (typeof TIERS)[number];
 /** The tiers that have veins: Bronze and Steel are smelted from another tier's ore and a find. */
-export type VeinTier = Exclude<Tier, "bronze" | "steel">;
-/** Every kind of vein: a tier's ore, the Grimfells' Duskite (whose tier's gear comes later), or Runestone Hollow's essence rock. */
-export type VeinKind = VeinTier | "duskite" | "essence";
+export type VeinTier = Exclude<Tier, "bronze" | "steel" | "brightember">;
+/** Every kind of vein: a tier's ore or Runestone Hollow's essence rock. */
+export type VeinKind = VeinTier | "essence";
 export type TileKind = {
   ground: GroundKind;
   prop?: PropKind;
