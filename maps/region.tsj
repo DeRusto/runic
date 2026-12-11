@@ -1,11 +1,11 @@
-{ "columns":47,
+{ "columns":48,
  "image":"region.png",
  "imageheight":16,
- "imagewidth":752,
+ "imagewidth":768,
  "margin":0,
  "name":"region",
  "spacing":0,
- "tilecount":47,
+ "tilecount":48,
  "tiledversion":"1.12.2",
  "tileheight":16,
  "tiles":[
@@ -625,6 +625,15 @@
                  "name":"tree",
                  "type":"string",
                  "value":"greypine"
+                }]
+        },
+        {
+         "id":47,
+         "properties":[
+                {
+                 "name":"prop",
+                 "type":"string",
+                 "value":"standingStone"
                 }]
         }],
  "tilewidth":16,

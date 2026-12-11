@@ -163,7 +163,18 @@ export class Walking {
           : findPath(this.world.tiles, player, unsynced.path.at(-1)!);
       }
       if (!unsynced.path.length || this.world.stopIfHeld(id)) continue;
-      Object.assign(player, unsynced.path.shift());
+      const step = unsynced.path.shift()!;
+      const wasInWilderness =
+        !!this.world.tiles[player.y]?.[player.x]?.wilderness;
+      const isInWilderness = !!this.world.tiles[step.y]?.[step.x]?.wilderness;
+      Object.assign(player, step);
+      if (wasInWilderness !== isInWilderness)
+        this.world.tell(
+          id,
+          isInWilderness
+            ? "You enter the Wilderness."
+            : "You leave the Wilderness.",
+        );
       unsynced.nextStepTick = this.world.state.tick + WALK_TICKS_PER_TILE;
     }
   }

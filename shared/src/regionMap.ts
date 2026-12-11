@@ -30,6 +30,8 @@ type TiledObject = {
   y: number;
   width?: number;
   height?: number;
+  rotation?: number;
+  ellipse?: boolean;
   properties?: TiledProperty[];
 };
 type TiledLayer = {
@@ -51,7 +53,7 @@ type TiledTileset = {
   tiles?: { id: number; properties?: TiledProperty[] }[];
 };
 type TileProperties = Partial<
-  Omit<TileKind, "enemy" | "villager" | "obstacle">
+  Omit<TileKind, "enemy" | "villager" | "obstacle" | "wilderness">
 >;
 
 const LAYERS = ["ground", "features", "placements"];
@@ -205,6 +207,39 @@ function readPool(object: TiledObject): SitePool {
   return { skill, kind: String(kind), active: active as number, spots: [] };
 }
 
+/** Applies one named Wilderness band without changing the ground or what stands on it. */
+function paintWilderness(
+  map: TiledMap,
+  tiles: TileKind[][],
+  object: TiledObject,
+) {
+  const band = object.name;
+  if (band !== "shallow" && band !== "deep")
+    return fail(`unknown Wilderness band "${String(band)}"`);
+  const left = object.x / map.tilewidth;
+  const top = object.y / map.tileheight;
+  const width = (object.width ?? 0) / map.tilewidth;
+  const height = (object.height ?? 0) / map.tileheight;
+  if (
+    object.rotation ||
+    object.ellipse ||
+    ![left, top, width, height].every(Number.isInteger) ||
+    width < 1 ||
+    height < 1 ||
+    left < 0 ||
+    top < 0 ||
+    left + width > map.width ||
+    top + height > map.height
+  )
+    return fail(`the ${band} Wilderness band needs a rectangle on the grid`);
+  for (let y = top; y < top + height; y++)
+    for (let x = left; x < left + width; x++) {
+      const tile = tiles[y]![x]!;
+      if (tile.wilderness) fail(`Wilderness bands overlap at ${x},${y}`);
+      tile.wilderness = band;
+    }
+}
+
 /** The region from a Tiled map and its tileset: its tiles, indexed [y][x], and its site pools. Throws on anything the game couldn't use. */
 export function loadRegion(
   mapText: string,
@@ -255,6 +290,10 @@ export function loadRegion(
   const obstacles = new Map<ObstacleKind, Tile>();
   for (const object of placements.objects) {
     if (object.type === "sitePool") continue;
+    if (object.type === "wildernessBand") {
+      paintWilderness(map, tiles, object);
+      continue;
+    }
     const x = object.x / map.tilewidth;
     const y = object.y / map.tileheight;
     const tile = tiles[y]?.[x];

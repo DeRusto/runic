@@ -21,6 +21,13 @@ const TILESET = {
 };
 const at = (x: number, y: number) => ({ x: x * 16, y: y * 16 });
 const respawn = { type: "respawn", ...at(0, 0) };
+const wildernessBand = (name: string, x: number, y: number) => ({
+  type: "wildernessBand",
+  name,
+  ...at(x, y),
+  width: 16,
+  height: 16,
+});
 
 /** A 3×2 region: path then grass, with a tree, a tuft and a vein. gids are local ids + 1. */
 const mapWith = (changes: object = {}, objects: object[] = [respawn]) => ({
@@ -78,6 +85,32 @@ const lake = (objects: object[], ground = [2, 1, 1, 1, 6, 1]) =>
   mapWith(withLayer("ground", ground, mapWith({}, objects)));
 
 describe("loadRegion", () => {
+  it("paints Wilderness bands over existing ground and features", () => {
+    const { tiles } = load(
+      mapWith({}, [
+        respawn,
+        { ...wildernessBand("shallow", 1, 0), width: 32 },
+        wildernessBand("deep", 1, 1),
+      ]),
+    );
+    expect(tiles.map((row) => row.map((tile) => tile.wilderness))).toEqual([
+      [undefined, "shallow", "shallow"],
+      [undefined, "deep", undefined],
+    ]);
+    expect(tiles[0]![1]).toMatchObject({ prop: "tree", blocks: true });
+  });
+
+  it.each([
+    [wildernessBand("middle", 2, 0), "unknown Wilderness band"],
+    [{ ...wildernessBand("deep", 2, 0), width: 32 }, "on the grid"],
+    [{ ...wildernessBand("deep", 2, 0), height: 8 }, "on the grid"],
+    [wildernessBand("deep", 1, 0), "Wilderness bands overlap"],
+  ])("refuses an invalid Wilderness band rectangle (%j)", (band, message) => {
+    expect(() =>
+      load(mapWith({}, [respawn, wildernessBand("shallow", 1, 0), band])),
+    ).toThrow(message);
+  });
+
   it.each([
     ["stall", "fish", "two fish stalls"],
     ["strongbox", "boneyard", "two boneyard strongboxes"],

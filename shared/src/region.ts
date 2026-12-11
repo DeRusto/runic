@@ -16,8 +16,8 @@ export type GroundKind =
 /** Water can never be walked on, with or without a site on it. */
 export const groundBlocks = (ground: GroundKind) => ground === "water";
 /**
- * `gate` is the locked gate on the south road; `column` and `standingStone` are Runestone Hollow's
- * ruins; `appleBarrel`, `carrotCrate` and `fruitBasket` are the goods outside the general store.
+ * `standingStone` marks the Wilderness border and stands among Runestone Hollow's ruins.
+ * `appleBarrel`, `carrotCrate` and `fruitBasket` are the goods outside the general store.
  */
 export type PropKind =
   | "tree"
@@ -49,8 +49,11 @@ export type Tier = (typeof TIERS)[number];
 export type VeinTier = Exclude<Tier, "bronze" | "steel" | "brightember">;
 /** Every kind of vein: a tier's ore or Runestone Hollow's essence rock. */
 export type VeinKind = VeinTier | "essence";
+/** The Wilderness deepens from the shallow band (20 to 30) to the deep band (30 to 40). */
+export type WildernessBand = "shallow" | "deep";
 export type TileKind = {
   ground: GroundKind;
+  wilderness?: WildernessBand;
   prop?: PropKind;
   bush?: BushKind;
   vein?: VeinKind;
