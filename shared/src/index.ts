@@ -35,6 +35,10 @@ export const END_TALK_INTENT = "endTalk";
 export const DEAL_INTENT = "deal";
 /** The close store intent's message type, for closing the store window; it has no payload. */
 export const CLOSE_STORE_INTENT = "closeStore";
+/** The barter intent's message type, for picking one of Jory's swaps (#391); its payload is `{ swap, arrival }`: the swap's index in his list, and the arrival whose list it was. */
+export const BARTER_INTENT = "barter";
+/** The close barter intent's message type, for closing Jory's barter window; it has no payload. */
+export const CLOSE_BARTER_INTENT = "closeBarter";
 /** The bury intent carries the inventory slot of the bone to bury. */
 export const BURY_INTENT = "bury";
 /** The pray intent carries the clicked shrine's Tile. */
@@ -262,6 +266,10 @@ export type WorldEvent =
   | { type: "storeOpened"; player: string }
   /** The server closed a store window, on a walk away or a hit. */
   | { type: "storeClosed"; player: string }
+  /** Jory's barter window opens for `player` (#391). */
+  | { type: "barterOpened"; player: string }
+  /** The server shut a barter window, on a walk away, a hit or Jory moving on. */
+  | { type: "barterClosed"; player: string }
   /** The player's bank window opens (village spec §6). */
   | { type: "bankOpened"; player: string }
   /** The server shut the bank window, on a walk away or a hit. */
@@ -283,6 +291,7 @@ export type WorldEvent =
   | { type: "slipped"; player: string; damage: number };
 
 export * from "./bank.ts";
+export * from "./barter.ts";
 export * from "./combat.ts";
 export * from "./dialogue.ts";
 export * from "./elites.ts";

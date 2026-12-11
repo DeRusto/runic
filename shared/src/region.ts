@@ -1,5 +1,6 @@
 import type { VillagerId } from "./dialogue.ts";
 import type { MarkId } from "./thieving.ts";
+import type { JoryStop } from "./barter.ts";
 import type { StallKind } from "./stalls.ts";
 import type { ObstacleKind } from "./agility.ts";
 import type { StrongboxKind } from "./strongboxes.ts";
@@ -60,6 +61,8 @@ export type TileKind = {
   /** A fire is never a tile's station: no map places one (#224). */
   station?: FixedStation;
   villager?: VillagerId;
+  /** One of Jory's stops: plain ground he blocks only while he stands on it (#391). */
+  stop?: JoryStop;
   /** A mark to pickpocket, who blocks like a villager (#250). */
   mark?: MarkId;
   /** One of Marta's stalls outside the general store, which blocks like a station (#252). */
@@ -133,7 +136,9 @@ export const TILE_KINDS = {
   "{": { ground: "cobble", villager: "brannoc", blocks: true },
   "}": { ground: "cobble", villager: "wenna", blocks: true },
   U: { ground: "grass", mark: "drunk", blocks: true },
-  J: { ground: "grass", mark: "pedlar", blocks: true },
+  // Jory's stops (#391): the village square's (J), and Pickstead's (7) on cobble.
+  J: { ground: "grass", stop: "villageSquare", blocks: false },
+  "7": { ground: "cobble", stop: "pickstead", blocks: false },
   // Marta's stalls (#252): food, fish (q, for its catch) and gem (z).
   s: { ground: "grass", stall: "food", blocks: true },
   q: { ground: "grass", stall: "fish", blocks: true },

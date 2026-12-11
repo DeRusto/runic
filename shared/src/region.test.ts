@@ -105,6 +105,7 @@ const IS = {
   blacksmith: (tile) => tile.villager === "odo",
   villager: (tile) => !!tile.villager,
   mark: (tile) => !!tile.mark,
+  joryStop: (tile) => !!tile.stop,
   boneyardStrongbox: (tile) => tile.strongbox === "boneyard",
   hollowStrongbox: (tile) => tile.strongbox === "hollow",
   house: (tile) => !!tile.house,
@@ -215,7 +216,8 @@ describe("the region", () => {
     ["forester", 1],
     ["fisher", 1],
     ["villager", 9],
-    ["mark", 2],
+    ["mark", 1],
+    ["joryStop", 2],
   ] as const)("has the right number of %s", (kind, count) => {
     expect(tilesOf(kind)).toHaveLength(count);
   });
@@ -613,9 +615,27 @@ describe("the region", () => {
     expect(region[45]![12]!.station).toBe("range");
   });
 
-  it("stands Jory, the pedlar, in the village square, on its cobbles (#251)", () => {
-    expect(region[40]![20]!.mark).toBe("pedlar");
-    expect(region[40]![20]!.ground).toBe("cobble");
+  it("puts Jory's first stop in the village square, on its cobbles (#251, #391)", () => {
+    expect(region[40]![20]).toMatchObject({
+      stop: "villageSquare",
+      ground: "cobble",
+      blocks: false,
+    });
+  });
+
+  it("puts Jory's second stop inside Pickstead, on its cobbles (#391)", () => {
+    expect(region[77]![101]).toMatchObject({
+      stop: "pickstead",
+      ground: "cobble",
+      blocks: false,
+    });
+  });
+
+  it("lets a player walk beside both of Jory's stops from the respawn (#391)", () => {
+    for (const stop of tilesOf("joryStop"))
+      expect(tilesNextTo(stop).some(([x, y]) => reachable.has(key(x, y)))).toBe(
+        true,
+      );
   });
 
   it("stands the furnace, anvil and Blacksmith at the crossroads' north-east corner", () => {

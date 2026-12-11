@@ -5,7 +5,6 @@ import { levelFor } from "./skills.ts";
 /** A person who stands in the region only to be pickpocketed (#235): their name and what they are, for the nameplate ("Pell, drunk"). Add one by adding a row. */
 export const MARKS = {
   drunk: { name: "Pell", role: "drunk" },
-  pedlar: { name: "Jory", role: "pedlar" },
 } as const;
 export type MarkId = keyof typeof MARKS;
 
@@ -40,7 +39,8 @@ export const PICKPOCKETS = {
     failHit: 100,
     emptyTicks: 200, // 1 minute
   },
-  pedlar: {
+  // A villager since he took to the road (#391), on a mark's numbers from before.
+  jory: {
     called: "Jory",
     level: 10,
     xp: 20,

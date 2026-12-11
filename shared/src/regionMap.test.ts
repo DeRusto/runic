@@ -121,6 +121,17 @@ describe("loadRegion", () => {
     ]);
   });
 
+  it("marks one of Jory's stops on plain ground he blocks only while there (#391)", () => {
+    const { tiles } = load(
+      mapWith({}, [respawn, { type: "stop", name: "pickstead", ...at(1, 1) }]),
+    );
+    expect(tiles[1]![1]).toEqual({
+      ground: "grass",
+      stop: "pickstead",
+      blocks: false,
+    });
+  });
+
   it("stands a mark on its tile, where it blocks like a villager (#250)", () => {
     const { tiles } = load(
       mapWith({}, [respawn, { type: "mark", name: "drunk", ...at(1, 1) }]),
@@ -281,6 +292,25 @@ describe("loadRegion", () => {
       "an unknown NPC",
       mapWith({}, [respawn, { type: "npc", name: "Bob", ...at(1, 1) }]),
       "Bob",
+    ],
+    [
+      "an unknown stop of Jory's",
+      mapWith({}, [respawn, { type: "stop", name: "harbour", ...at(1, 1) }]),
+      "harbour",
+    ],
+    [
+      "a second stop of the same name",
+      mapWith({}, [
+        respawn,
+        { type: "stop", name: "pickstead", ...at(1, 1) },
+        { type: "stop", name: "pickstead", ...at(2, 1) },
+      ]),
+      "two pickstead stops",
+    ],
+    [
+      "Jory standing as an NPC, off his round",
+      mapWith({}, [respawn, { type: "npc", name: "jory", ...at(1, 1) }]),
+      "stops",
     ],
     [
       "an unknown mark",
