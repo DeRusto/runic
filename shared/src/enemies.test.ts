@@ -65,6 +65,9 @@ test("only carriers and the Gorger's bag list coins, and only the Mage lists run
 
 test("a Spider keeps its combat stats and drops silk and a leg", () => {
   expect(ENEMIES.spider).toEqual({
+    level: 4,
+    beast: true,
+    elitePieces: ["ring", "amulet"],
     health: 800,
     hitChance: 0.35,
     accuracy: 0,
@@ -138,6 +141,8 @@ test("a Bristleback and a Cinderhorn fight back at their hide band's strength (#
 
 test("a Skeleton's numbers are spec §5's, and otherwise a Spider's", () => {
   expect(ENEMIES.skeleton).toEqual({
+    level: 12,
+    elitePieces: ["sword", "shield", "helmet"],
     health: 2400,
     hitChance: 0.55,
     accuracy: 0,

@@ -174,8 +174,24 @@ test("an elite Fenwing gives twice the Hitpoints experience through damage", () 
 });
 
 test.each([
-  ["fenwing", "rawFenwing", "feather", "smoothPebble", "bones", 3],
-  ["bristleback", "rawBristleback", "bristleHide", "bristleBrush", "bones", 1],
+  [
+    "fenwing",
+    "rawFenwing",
+    "feather",
+    "smoothPebble",
+    "bones",
+    3,
+    "copperRing",
+  ],
+  [
+    "bristleback",
+    "rawBristleback",
+    "bristleHide",
+    "bristleBrush",
+    "bones",
+    1,
+    "ironGloves",
+  ],
   [
     "cinderhorn",
     "rawCinderhorn",
@@ -183,11 +199,20 @@ test.each([
     "charredHornTip",
     "heavyBones",
     1,
+    "emberiteGloves",
   ],
-  ["spider", "rawSpiderLeg", "spiderSilk", "webbedFly", undefined, 1],
+  [
+    "spider",
+    "rawSpiderLeg",
+    "spiderSilk",
+    "webbedFly",
+    undefined,
+    1,
+    "copperRing",
+  ],
 ] as const)(
-  "an elite %s doubles its meat, other material and curio picks",
-  (kind, meat, material, curio, bone, count) => {
+  "an elite %s doubles its meat, other material and curio picks, then rolls its elite row",
+  (kind, meat, material, curio, bone, count, piece) => {
     const { sim, add, kill, returnWith } = encounter("j", kind);
     add("a");
     kill("a");
@@ -209,11 +234,12 @@ test.each([
       { item: curio, count: 1, owner: "a" },
       { item: curio, count: 1, owner: "a" },
       ...(bone ? [{ item: bone, count: 1, owner: "a" }] : []),
+      { item: `${piece}:rare:fortitude`, count: 1, owner: "a" },
     ]);
   },
 );
 
-test("each damager gets two bag picks and two curio picks from an elite Gorger", () => {
+test("each damager gets two bag picks, two curio picks and an elite row roll from an elite Gorger", () => {
   const { sim, add, kill, returnWith } = encounter("y");
   add("a");
   kill("a");
@@ -226,10 +252,12 @@ test("each damager gets two bag picks and two curio picks from an elite Gorger",
     .filter(([id]) => !old.has(id))
     .map(([, { owner, item, count }]) => [owner, item, count]);
   expect(drops.sort()).toEqual([
+    ["a", "bronzeSword:rare:fortitude", 1],
     ["a", "chewedBoot", 1],
     ["a", "chewedBoot", 1],
     ["a", "spiderSilk", 1],
     ["a", "spiderSilk", 1],
+    ["b", "bronzeSword:rare:fortitude", 1],
     ["b", "chewedBoot", 1],
     ["b", "chewedBoot", 1],
     ["b", "spiderSilk", 1],
@@ -258,6 +286,7 @@ test("an elite Mage doubles ordinary picks, gives heavy bones and rolls the offe
     ["a", "coins"],
     ["a", "coins"],
     ["a", "heavyBones"],
+    ["a", "steelRing:rare:fortitude"],
     ["b", "airRune"],
     ["b", "airRune"],
     ["b", "candleStub"],
@@ -265,10 +294,11 @@ test("an elite Mage doubles ordinary picks, gives heavy bones and rolls the offe
     ["b", "coins"],
     ["b", "coins"],
     ["b", "heavyBones"],
+    ["b", "steelRing:rare:fortitude"],
   ]);
 });
 
-test("an elite Imp doubles its curio and coin picks", () => {
+test("an elite Imp doubles its curio and coin picks, then rolls its elite row", () => {
   const { sim, add, kill, returnWith } = encounter("I", "imp");
   add("a");
   kill("a");
@@ -279,7 +309,13 @@ test("an elite Imp doubles its curio and coin picks", () => {
     [...sim.state.groundItems]
       .filter(([id]) => !old.has(id))
       .map(([, { item }]) => item),
-  ).toEqual(["tinyPitchfork", "tinyPitchfork", "coins", "coins"]);
+  ).toEqual([
+    "tinyPitchfork",
+    "tinyPitchfork",
+    "coins",
+    "coins",
+    "ironGloves:rare:fortitude",
+  ]);
 });
 
 test("an elite Mage still notices at three tiles, stands to shoot, and leashes at four", () => {
@@ -310,4 +346,61 @@ test("an elite Mage still notices at three tiles, stands to shoot, and leashes a
     elite: true,
     health: 6400,
   });
+});
+
+/** The loot an elite of this kind leaves when every roll of the fight and the loot is `roll`, with the lines its damagers are told. */
+function eliteLoot(kind: EnemyKind, roll: number, damagers = ["a"]) {
+  const { sim, add, kill, returnWith, setRoll } = encounter("j", kind);
+  const strong = { attackXp: 400_000, strengthXp: 400_000 };
+  damagers.forEach((id, i) => add(id, 1 + 2 * i, strong));
+  kill(damagers[0]!);
+  returnWith(0);
+  expect(sim.state.enemies.get("0")!.elite).toBe(true);
+  const old = new Set(sim.state.groundItems.keys());
+  setRoll(roll);
+  for (const id of damagers) sim.queueTarget(id, "0");
+  const told: string[] = [];
+  for (
+    let i = 0;
+    i < 300 && sim.state.enemies.get("0")!.state !== "dead";
+    i++
+  ) {
+    sim.tick();
+    for (const event of sim.events.splice(0))
+      if (event.type === "told") told.push(event.line);
+  }
+  const drops = [...sim.state.groundItems]
+    .filter(([id]) => !old.has(id))
+    .map(([, { owner, item }]) => [owner, item]);
+  return { drops, told };
+}
+
+test("an elite Skeleton gives each damager a piece of Iron gear when the row's roll lands", () => {
+  const { drops } = eliteLoot("skeleton", 0, ["a", "b"]);
+  expect(drops).toContainEqual(["a", "ironSword:rare:fortitude"]);
+  expect(drops).toContainEqual(["b", "ironSword:rare:fortitude"]);
+});
+
+test("an elite Skeleton gives no piece when the row's roll misses 1 in 4", () => {
+  const { drops } = eliteLoot("skeleton", 0.25);
+  expect(drops.filter(([, item]) => item!.startsWith("iron"))).toEqual([]);
+});
+
+test("an elite Cinderhorn's Emberite piece lands as a hoard", () => {
+  const { drops, told } = eliteLoot("cinderhorn", 0);
+  expect(drops).toContainEqual(["a", "emberiteGloves:rare:fortitude"]);
+  expect(told).toContain(
+    "From its hoard, you find [Cinder hide gloves of Fortitude]. It is on the ground.",
+  );
+});
+
+test("an ordinary Skeleton never rolls the elite row", () => {
+  const { sim, add, kill } = encounter("j", "skeleton");
+  add("a");
+  kill("a");
+  expect(
+    [...sim.state.groundItems.values()].filter(({ item }) =>
+      item.startsWith("iron"),
+    ),
+  ).toEqual([]);
 });

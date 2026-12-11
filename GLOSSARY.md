@@ -243,6 +243,19 @@ _Avoid_: Mob, monster, NPC
 **Elite**:
 A tougher enemy of the same kind that can appear when a non-docile enemy returns after death. It has double health, higher Accuracy and a higher max hit. Among enemies, only elites can land critical hits (#304). Its gear and material loot roll twice for each damager, and its bone kind drops every kill if it has one (#303). It also has a row no ordinary enemy has: gear at its own tier, 1 in 4 for each damager and often improved (#377).
 
+**Enemy level**:
+The level an enemy kind fights at, set with its other numbers when it is built: the Skeleton is level 12 and the Cinderhorn level 20. Players don't see it yet. The elite row's metal tier follows it (#385).
+_Avoid_: Combat level (a player's)
+
+**Elite row**:
+The loot row only an elite rolls, after its doubled ordinary loot and its bones. Each damager gets a piece 1 time in 4, at the highest metal tier whose gate is at or below the enemy level. A piece is improved 40% of the time, and one improved piece in five is rare. Each enemy sets which pieces it gives, such as rings and amulets for the Skeleton Mage; one that sets none gives swords, bows, chestplates and helmets. Arrows are never on it (#377, #385).
+
+**Beast**:
+An enemy that is a creature rather than an armed person or caster: the Spider, Thornling, Fenwing, Gorger and the three hide creatures, the Tarn Ox included. It leaves what it is made of, and never something it would have to use, such as runes or a sword in its hand (#376).
+
+**Hoard**:
+Something a beast swallowed or got caught in its hide, web or thorns. An elite beast's elite row piece lands as one, and its finder is told it came from the beast's hoard (#377).
+
 **Spider**:
 The weaker enemy: a large spider that fights back only when attacked, unlike a Skeleton.
 _Avoid_: Thornback (its old name)
