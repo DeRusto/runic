@@ -251,7 +251,7 @@ _Avoid_: Combat level (a player's)
 The loot row only an elite rolls, after its doubled ordinary loot and its bones. Each damager gets a piece 1 time in 4, at the highest metal tier whose gate is at or below the enemy level. A piece is improved 40% of the time, and one improved piece in five is rare. Each enemy sets which pieces it gives, such as rings and amulets for the Skeleton Mage; one that sets none gives swords, bows, chestplates and helmets. Arrows are never on it (#377, #385).
 
 **Beast**:
-An enemy that is a creature rather than an armed person or caster: the Spider, Thornling, Fenwing, Gorger and the hide creatures. It leaves what it is made of, and never something it would have to use, such as runes or a sword in its hand (#376).
+An enemy that is a creature rather than an armed person or caster: the Spider, Thornling, Fenwing, Gorger and the three hide creatures, the Tarn Ox included. It leaves what it is made of, and never something it would have to use, such as runes or a sword in its hand (#376).
 
 **Hoard**:
 Something a beast swallowed or got caught in its hide, web or thorns. An elite beast's elite row piece lands as one, and its finder is told it came from the beast's hoard (#377).
