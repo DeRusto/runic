@@ -410,3 +410,20 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
     ],
   },
 };
+
+/**
+ * The gate level of the top metal in each enemy's area. Its loot lists gear only below this, so Smithing stays the route to the area's tier (#384).
+ */
+export const AREA_TIER_LEVEL: Record<EnemyKind, number> = {
+  spider: 1,
+  thornling: 1,
+  fenwing: 1,
+  tarnOx: 1,
+  gorger: 10,
+  bristleback: 10,
+  skeleton: 20,
+  skeletonMage: 20,
+  cairnWarden: 20,
+  imp: 20,
+  cinderhorn: 20,
+};

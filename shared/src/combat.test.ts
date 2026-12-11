@@ -353,9 +353,9 @@ describe("rollLoot", () => {
       },
       { category: "quest", chance: 0.05, items: [{ item: "emberbone" }] },
     ] as const;
-    // Gear: a hit picking 0.8 of 4 (the shield), then a miss. Coins: 0 of 16 steps.
+    // Gear: a hit picking 0.8 of 4 (the shield), not improved, then a miss. Coins: 0 of 16 steps.
     // Quest: a miss.
-    expect(rollLoot(loot, ["a"], rolls(0.1, 0.8, 0.9, 0, 0.5))).toEqual([
+    expect(rollLoot(loot, ["a"], rolls(0.1, 0.8, 0.99, 0.9, 0, 0.5))).toEqual([
       { player: "a", item: "copperShield", count: 1 },
       { player: "a", item: "coins", count: 10 },
     ]);

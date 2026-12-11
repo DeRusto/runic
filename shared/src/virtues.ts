@@ -1,10 +1,11 @@
 import {
   AVOIDANCE_TENTHS_PER_POINT,
+  canBeImproved,
   GEAR,
   GEAR_SLOTS,
   type GearSlot,
 } from "./gear.ts";
-import { itemParts, type Virtue } from "./items.ts";
+import { itemParts, VIRTUES, type Virtue } from "./items.ts";
 import { TIERS } from "./region.ts";
 
 /** Each wood's tier number, at the metal tier its bow's gate matches (#228). */
@@ -132,3 +133,22 @@ export const capeOfGossamer = (item: string) =>
   itemParts(item).variant === "gossamer"
     ? item.split(":").slice(0, -1).join(":")
     : undefined;
+
+/** One improved item in five is rare; the rest are uncommon (spec §3). */
+export const RARE_SHARE_OF_IMPROVED = 1 / 5;
+
+/**
+ * The id of one `item` that rolls improvement at `perMille` tenths of a percent: gear rolls whether it is improved, then rare, then its Virtue (spec §2).
+ * Anything that can't be improved, ammo included, comes back plain and takes no roll.
+ */
+export function improvedItem(
+  item: string,
+  perMille: number,
+  random: () => number,
+): string {
+  if (!canBeImproved(item)) return item;
+  if (random() >= perMille / 1000) return item;
+  const quality = random() < RARE_SHARE_OF_IMPROVED ? "rare" : "uncommon";
+  const virtue = VIRTUES[Math.floor(random() * VIRTUES.length)];
+  return `${item}:${quality}:${virtue}`;
+}

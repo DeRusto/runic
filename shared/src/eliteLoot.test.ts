@@ -7,7 +7,7 @@ test("elite loot rolls gear and material independently twice, quest once and bon
     { category: "material", chance: 0.5, items: [{ item: "spiderSilk" }] },
     { category: "quest", chance: 0.5, items: [{ item: "boneSigil" }] },
   ] as const;
-  const rolls = [0.9, 0.1, 0.1, 0.1, 0.9, 0.9, 0.9, 0.1, 0.9, 0.1];
+  const rolls = [0.9, 0.1, 0.99, 0.1, 0.1, 0.9, 0.9, 0.9, 0.1, 0.9, 0.1];
   const random = () => rolls.shift() ?? 0.99;
   expect(
     rollLoot(table, ["a", "b"], random, { item: "bones", chance: 0 }, true),

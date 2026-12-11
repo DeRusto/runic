@@ -10,7 +10,7 @@ export function placeLootOf(
   enemy: InstanceType<typeof Enemy>,
   loot: LootWon[],
 ) {
-  const questLoot = new Set(
+  const questLoot = new Set<string>(
     ENEMIES[enemy.kind].loot
       .filter(({ category }) => category === "quest")
       .flatMap(({ items }) => items.map(({ item }) => item)),

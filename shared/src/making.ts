@@ -1,9 +1,8 @@
 import { EMPTY_SLOT } from "./index.ts";
 import { canBeImproved, gearOf } from "./gear.ts";
-import { gossamerItem } from "./virtues.ts";
+import { gossamerItem, improvedItem } from "./virtues.ts";
 import {
   addItems,
-  VIRTUES,
   type HasInventory,
   type ItemId,
   ITEMS,
@@ -1238,8 +1237,6 @@ export const IMPROVED_PER_MILLE_AT_GATE = 40;
 export const IMPROVED_PER_MILLE_PER_LEVEL = 2;
 /** The most the improved chance reaches, in tenths of a percent (spec §3). */
 export const IMPROVED_PER_MILLE_CAP = 200;
-/** One improved item in five is rare; the rest are uncommon (spec §3). */
-export const RARE_SHARE_OF_IMPROVED = 1 / 5;
 
 /** The chance, in tenths of a percent, that food cooked at its recipe's level comes out Delicious (#221). */
 export const DELICIOUS_PER_MILLE_AT_GATE = 40;
@@ -1259,16 +1256,12 @@ export function madeItem(
   level: number,
   random: () => number,
 ): string {
-  if (!canBeImproved(item)) return item;
   const perMille = Math.min(
     IMPROVED_PER_MILLE_AT_GATE +
       IMPROVED_PER_MILLE_PER_LEVEL * (level - RECIPES[item].level),
     IMPROVED_PER_MILLE_CAP,
   );
-  if (random() >= perMille / 1000) return item;
-  const quality = random() < RARE_SHARE_OF_IMPROVED ? "rare" : "uncommon";
-  const virtue = VIRTUES[Math.floor(random() * VIRTUES.length)];
-  return `${item}:${quality}:${virtue}`;
+  return improvedItem(item, perMille, random);
 }
 
 /** The id of one `item` cooked at this Cooking level: food rolls whether it comes out Delicious, by the improved-item formula (#221). */

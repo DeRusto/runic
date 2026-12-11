@@ -265,7 +265,7 @@ export class Quests {
   }
 
   /** Whether a stage this player is on still asks for more of `item` than they hold: its turn-in's count, or 1 for an item it only finds. */
-  questWants(id: string, item: ItemId) {
+  questWants(id: string, item: string) {
     const held = countOf(item, this.world.state.players.get(id)!);
     return this.currentStages(id).some((stage) => {
       const asked = turnInsOf(stage).find((turnIn) => turnIn.item === item);
