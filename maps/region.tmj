@@ -5509,6 +5509,112 @@
                  "width":0,
                  "x":2240,
                  "y":1344
+                },
+                {
+                 "height":224,
+                 "id":355,
+                 "name":"brinewortBush",
+                 "opacity":1,
+                 "properties":[
+                        {
+                         "name":"active",
+                         "type":"int",
+                         "value":3
+                        },
+                        {
+                         "name":"kind",
+                         "type":"string",
+                         "value":"brinewortBush"
+                        },
+                        {
+                         "name":"site",
+                         "type":"string",
+                         "value":"bush"
+                        }],
+                 "rotation":0,
+                 "type":"sitePool",
+                 "visible":true,
+                 "width":240,
+                 "x":2144,
+                 "y":1056
+                },
+                {
+                 "height":0,
+                 "id":356,
+                 "name":"brinewortBush",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"siteSpot",
+                 "visible":true,
+                 "width":0,
+                 "x":2176,
+                 "y":1136
+                },
+                {
+                 "height":0,
+                 "id":357,
+                 "name":"brinewortBush",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"siteSpot",
+                 "visible":true,
+                 "width":0,
+                 "x":2240,
+                 "y":1088
+                },
+                {
+                 "height":0,
+                 "id":358,
+                 "name":"brinewortBush",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"siteSpot",
+                 "visible":true,
+                 "width":0,
+                 "x":2240,
+                 "y":1184
+                },
+                {
+                 "height":0,
+                 "id":359,
+                 "name":"brinewortBush",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"siteSpot",
+                 "visible":true,
+                 "width":0,
+                 "x":2272,
+                 "y":1248
+                },
+                {
+                 "height":0,
+                 "id":360,
+                 "name":"brinewortBush",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"siteSpot",
+                 "visible":true,
+                 "width":0,
+                 "x":2320,
+                 "y":1104
+                },
+                {
+                 "height":0,
+                 "id":361,
+                 "name":"brinewortBush",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"siteSpot",
+                 "visible":true,
+                 "width":0,
+                 "x":2336,
+                 "y":1168
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -5517,7 +5623,7 @@
          "y":0
         }],
  "nextlayerid":4,
- "nextobjectid":355,
+ "nextobjectid":362,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.2",

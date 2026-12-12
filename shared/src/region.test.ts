@@ -68,6 +68,7 @@ const IS = {
   nightbloomBush: (tile) => tile.bush === "nightbloomBush",
   emberbloomBush: (tile) => tile.bush === "emberbloomBush",
   bloodthornBush: (tile) => tile.bush === "bloodthornBush",
+  brinewortBush: (tile) => tile.bush === "brinewortBush",
   fenwing: (tile) => tile.enemy === "fenwing",
   cairnWarden: (tile) => tile.enemy === "cairnWarden",
   burialMound: (tile) => tile.prop === "burialMound",
@@ -163,6 +164,7 @@ const BUSHES = [
   "nightbloomBush",
   "emberbloomBush",
   "bloodthornBush",
+  "brinewortBush",
 ] as const;
 const STATIONS_AND_BLACKSMITH = [
   "furnace",
@@ -696,6 +698,31 @@ describe("the region", () => {
         (x, y) => blocks(x, y) || (y === 63 && (x === 18 || x === 19)),
       );
       expect(banks.flat().some((tile) => gateShut.has(key2(tile)))).toBe(false);
+    });
+
+    it("grows the Brinewort only in the marsh, in one pool of 3 active spots out of 6, all reachable without the Wilderness (#397)", () => {
+      const brinewort = pools.filter(({ kind }) => kind === "brinewortBush");
+      expect(
+        brinewort.map(({ skill, active, spots }) => [
+          skill,
+          active,
+          spots.length,
+        ]),
+      ).toEqual([["herblaw", 3, 6]]);
+      const spots = spotsOf("brinewortBush");
+      expect(spots.every(inSaltfen)).toBe(true);
+      const spotKeys = new Set(spots.map(key2));
+      const approaches = stepsFrom(
+        respawn,
+        (x, y) =>
+          blocks(x, y) || !!wildernessAt(x, y) || spotKeys.has(key(x, y)),
+      );
+      expect(
+        spots.filter(
+          (tile) =>
+            !tilesNextTo(tile).some((side) => approaches.has(key2(side))),
+        ),
+      ).toEqual([]);
     });
 
     it("holds about 32×32 tiles of marsh, level with or north of the Grimfells", () => {

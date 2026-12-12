@@ -112,6 +112,9 @@ test("a drink shows the potion's Virtue and what it does, for its two minutes (#
 test.each([
   ["fortitudePotion", "Fortitude: +25% max health"],
   ["avoidancePotion", "Avoidance: +1 to your Avoidance"],
+  ["strongMightPotion", "Strong Might: +200 to your hit"],
+  ["strongFortitudePotion", "Strong Fortitude: +40% max health"],
+  ["strongAvoidancePotion", "Strong Avoidance: +2 to your Avoidance"],
   [
     "bloodthornPotion",
     "Bloodthorn: +300 to your hit, +50% max health, +3 to your Avoidance",

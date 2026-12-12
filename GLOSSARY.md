@@ -100,7 +100,7 @@ The part of the village where the furnace, anvil, workbench and Blacksmith stand
 _Avoid_: Forge, workshop
 
 **Bush**:
-A site in a thicket that can be picked. Every bush belongs to a site pool: one that runs out disappears from its spot, and after a while a full bush comes back at another. Comes in six kinds: a **berry bush** anyone can pick, the **herb**, **dewpetal**, **nightbloom** and **emberbloom** bushes that need a higher Herblaw level, and the **bloodthorn** bush that grows only in the Wilderness's deep band.
+A site in a thicket that can be picked. Every bush belongs to a site pool: one that runs out disappears from its spot, and after a while a full bush comes back at another. Comes in seven kinds: a **berry bush** anyone can pick, the **herb**, **dewpetal**, **nightbloom** and **emberbloom** bushes that need a higher Herblaw level, the **brinewort** bush of the Saltfen marsh, and the **bloodthorn** bush that grows only in the Wilderness's deep band.
 _Avoid_: Node, resource, plant
 
 **Vein**:
@@ -689,6 +689,14 @@ _Avoid_: Redthorn, wilderness herb
 **Bloodthorn potion**:
 The one potion the Wilderness gives, mixed at Herblaw 35. Drinking it starts all three Virtues at once for two minutes: +300 to the hit, +50% max health and +3 to Avoidance, each more than any safe potion gives. Like every potion, drinking again refreshes it and it is not saved on logout (#393).
 _Avoid_: Wilderness potion, super potion
+
+**Brinewort**:
+A grey-green marsh plant picked from its own bush in the Saltfen, at Herblaw 30. Not mixed with a vial: used on a finished Might, Fortitude or Avoidance potion, it makes that potion's strong form. Not food (#397).
+_Avoid_: Saltwort
+
+**Strong potion**:
+A **Strong might**, **Strong fortitude** or **Strong avoidance** potion, made at Herblaw 30 by mixing one Brinewort into one finished plain potion of that Virtue; mixing pays experience like any other mix. It carries the same Virtue for the same two minutes at a larger size (+200 to the hit, +40% max health, +2 to Avoidance), above the plain potion and below the Bloodthorn potion. Drinking one refreshes any potion buff, never stacking (#397).
+_Avoid_: Super potion, greater potion
 
 **Vial**:
 A small empty bottle the general store sells from day one, and Crafting makes a second supply of from a cinderglass at the workbench (#225). One holds a potion while it is mixed, and is used up with the plant.
