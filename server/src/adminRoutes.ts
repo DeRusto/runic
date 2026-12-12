@@ -5,6 +5,7 @@ import { accountForToken } from "./accounts.ts";
 import { db } from "./db.ts";
 import { accounts } from "./schema.ts";
 import type { WorldRoom } from "./WorldRoom.ts";
+import { z } from "zod";
 
 /** One server log line per admin command, which Coolify's log view keeps. */
 export function logAdminCommand(
@@ -51,9 +52,49 @@ const online = createEndpoint(
   async (ctx) => {
     const room = await worldRoom();
     if (!room) throw ctx.error(503, { message: "The world is not running" });
-    return room.onlineForAdmin();
+    const admins = new Set(
+      db
+        .select({ username: accounts.username })
+        .from(accounts)
+        .where(eq(accounts.isAdmin, true))
+        .all()
+        .map(({ username }) => username),
+    );
+    return room
+      .onlineForAdmin()
+      .map((player) => ({ ...player, admin: admins.has(player.username) }));
+  },
+);
+
+/** Whether the account with this username in any case is an admin; undefined if there is none. */
+function isAdminNamed(username: string) {
+  return db
+    .select({ isAdmin: accounts.isAdmin })
+    .from(accounts)
+    .where(eq(accounts.usernameLower, username.toLowerCase()))
+    .get()?.isAdmin;
+}
+
+const kick = createEndpoint(
+  "/api/admin/kick",
+  {
+    method: "POST",
+    use: [requireAdmin],
+    body: z.object({ username: z.string() }),
+  },
+  async (ctx) => {
+    const { username } = ctx.body;
+    // Only the CLI acts on an admin, so a stolen admin token can't lock out the rest.
+    if (isAdminNamed(username))
+      throw ctx.error(403, { message: "Admins can't be kicked from here" });
+    const room = await worldRoom();
+    if (!room) throw ctx.error(503, { message: "The world is not running" });
+    const kicked = room.kick(username);
+    if (!kicked) throw ctx.error(404, { message: `${username} isn't online` });
+    logAdminCommand(ctx.context.admin.username, "kick", kicked);
+    return { kicked };
   },
 );
 
 /** Every `/api/admin/*` endpoint; each one lists `requireAdmin` in `use`. */
-export const adminEndpoints = { online };
+export const adminEndpoints = { online, kick };

@@ -3,7 +3,18 @@ import { storedToken } from "./login.ts";
 /** How often the dashboard reloads its data, with no live push (map #403). */
 const POLL_MS = 5000;
 
-type OnlinePlayer = { username: string; dropped: boolean };
+type OnlinePlayer = { username: string; dropped: boolean; admin: boolean };
+
+const token = storedToken();
+/** The latest online list, which the drawer reads between polls. */
+let online: OnlinePlayer[] = [];
+/** The account open in the drawer, or null for none. */
+let openName: string | null = null;
+/** The outcome of the last command run from the drawer, shown under its buttons. */
+let note = "";
+/** What the drawer and the online table last drew, so a poll with no change leaves keyboard focus alone. */
+let drawn = "";
+let tableDrawn = "";
 
 const app = document.querySelector<HTMLElement>("#app")!;
 const refreshed = document.querySelector<HTMLElement>("#refreshed")!;
@@ -67,6 +78,9 @@ function buildShell() {
 }
 
 function showOnline(players: OnlinePlayer[]) {
+  const key = JSON.stringify(players);
+  if (key === tableDrawn) return;
+  tableDrawn = key;
   tabs.firstElementChild!.textContent = `Online (${players.length})`;
   if (players.length === 0) {
     onlinePanel.replaceChildren(
@@ -74,11 +88,21 @@ function showOnline(players: OnlinePlayer[]) {
     );
     return;
   }
-  const rows = players.map(({ username, dropped }) =>
+  const rows = players.map(({ username, dropped, admin }) =>
     el(
       "tr",
       {},
-      el("td", {}, el("button", { className: "name", textContent: username })),
+      el(
+        "td",
+        {},
+        el("button", {
+          className: "name",
+          textContent: username,
+          onclick: () => openDrawer(username),
+        }),
+        admin ? " " : "",
+        admin ? el("span", { className: "tag", textContent: "admin" }) : "",
+      ),
       el(
         "td",
         {},
@@ -103,8 +127,80 @@ function showOnline(players: OnlinePlayer[]) {
   );
 }
 
+function openDrawer(username: string) {
+  openName = username;
+  note = "";
+  showDrawer();
+}
+
+/** Draws the open account: its status, and Kick unless it is an admin or offline. */
+function showDrawer() {
+  const player = online.find((other) => other.username === openName);
+  const key = JSON.stringify([openName, player, note]);
+  if (key === drawn) return;
+  drawn = key;
+  if (!openName) {
+    drawer.replaceChildren(
+      el("p", { className: "dim", textContent: "Pick a player" }),
+    );
+    return;
+  }
+  const status = !player
+    ? "offline"
+    : player.dropped
+      ? "online, connection dropped"
+      : "online";
+  const actions = player?.admin
+    ? el("p", {
+        className: "dim",
+        textContent:
+          "Admins can only be changed from the server's command line.",
+      })
+    : player
+      ? el("button", {
+          textContent: "Kick",
+          onclick: () => kick(player.username),
+        })
+      : "";
+  drawer.replaceChildren(
+    el(
+      "div",
+      { className: "drawer-head" },
+      el("h2", { textContent: openName }),
+      el("button", {
+        textContent: "×",
+        ariaLabel: "Close",
+        onclick: () => {
+          openName = null;
+          showDrawer();
+        },
+      }),
+    ),
+    el("p", { textContent: status }),
+    actions,
+    el("p", { className: "dim", role: "status", textContent: note }),
+  );
+}
+
+async function kick(username: string) {
+  const res = await fetch("/api/admin/kick", {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${token}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ username }),
+  }).catch(() => null);
+  const body = await res?.json().catch(() => null);
+  note = res?.ok
+    ? `Kicked ${username}.`
+    : (body?.message ?? "Can't reach the server; try again.");
+  if (openName === username) showDrawer();
+  await refresh();
+}
+
 /** Loads the online list; false once the dashboard has been refused. */
-async function refresh(token: string) {
+async function refresh() {
   const res = await fetch("/api/admin/online", {
     headers: { authorization: `Bearer ${token}` },
   }).catch(() => null);
@@ -123,15 +219,16 @@ async function refresh(token: string) {
     return true;
   }
   if (!tabs.isConnected) buildShell();
+  online = players;
   showOnline(players);
+  showDrawer();
   refreshed.textContent = `Refreshed ${new Date().toLocaleTimeString()}`;
   return true;
 }
 
-const token = storedToken();
 if (!token) showRefusal("Log in to the game first, then come back.");
-else if (await refresh(token)) {
+else if (await refresh()) {
   const poll = setInterval(async () => {
-    if (!(await refresh(token))) clearInterval(poll);
+    if (!(await refresh())) clearInterval(poll);
   }, POLL_MS);
 }
