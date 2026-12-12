@@ -55,7 +55,7 @@ export const EAT_INTENT = "eat";
 export const DROP_INTENT = "drop";
 /** The move intent's message type, for a drag in the inventory; its payload is `{ from, to }`, two slots' indexes. */
 export const MOVE_INTENT = "move";
-/** The mix intent's message type, for using a vial on a plant (#222); its payload is the plant's inventory slot's index. */
+/** The mix intent's message type, for using a vial on a plant (#222); its payload is `{ slot, base? }`: the plant's inventory slot and, to strengthen a plain potion with a Brinewort, that potion's item (#397). */
 export const MIX_INTENT = "mix";
 /** The light intent's message type, for lighting a fire (#224); its payload is the clicked inventory slot's index, holding a log. */
 export const LIGHT_INTENT = "light";

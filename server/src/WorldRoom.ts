@@ -147,8 +147,8 @@ export class WorldRoom extends Room {
       this.sim.queueDrop(client.sessionId, drop?.slot, drop?.amount),
     [MOVE_INTENT]: (client: Client, move: { from: number; to: number }) =>
       this.sim.moveItem(client.sessionId, move?.from, move?.to),
-    [MIX_INTENT]: (client: Client, mix: { slot: number }) =>
-      this.sim.mix(client.sessionId, mix?.slot),
+    [MIX_INTENT]: (client: Client, mix: { slot: number; base?: string }) =>
+      this.sim.mix(client.sessionId, mix?.slot, mix?.base),
     [LIGHT_INTENT]: (client: Client, slot: number) =>
       this.sim.queueLight(client.sessionId, slot),
     [DEPOSIT_INTENT]: (

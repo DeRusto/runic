@@ -76,8 +76,9 @@ describe("ITEMS", () => {
     // The Scree Ram adds its hide, its cut and three curios (#390).
     // The sea fish and their cooked forms (#396).
     // The Briarwolf's hide and two curios (#394).
+    // The Brinewort and the three strong potions (#397).
     // Six outlaw curios (#395).
-    expect(Object.keys(ITEMS)).toHaveLength(260);
+    expect(Object.keys(ITEMS)).toHaveLength(264);
   });
 
   test("the hides stack to 20, and a hands, feet, neck or ring piece takes a whole slot (#238)", () => {

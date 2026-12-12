@@ -411,9 +411,9 @@ export class Simulation {
     this.inventory.moveItem(id, from, to);
   }
 
-  /** `slot` comes straight off the network; see `mixPotion`. */
-  mix(id: string, slot: number) {
-    mixPotion(this.world, id, slot);
+  /** `slot` and `base` come straight off the network; see `mixPotion`. */
+  mix(id: string, slot: number, base?: unknown) {
+    mixPotion(this.world, id, slot, base);
   }
 
   /** Comes straight off the network; see `editAbilityBar`. */

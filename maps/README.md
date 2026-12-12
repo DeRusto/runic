@@ -26,6 +26,8 @@ Briarwolves roam the shallow band in three packs. Place each pack as three `enem
 
 The map is 160×96. The Saltfen (#396) fills about 32×32 tiles east of column 127, with a marsh at x 128–152, y 52–83 and sea around it. From the town, take the existing south gate at x 18–19, then head east along y 64–65. The route crosses the former map edge south of the gate wall and stays outside the Wilderness. Sea tiles block walking, and every sea bank tile is a spot in one `sea` fishing pool.
 
+The marsh also holds the one `brinewortBush` pool, with three active bushes across six spots on thicket tiles at x 136–146, y 68–78 (#397).
+
 Fishing spots are the one pooled site on water: a `fishingSpot` pool's spots must be water tiles, fished from the bank beside them. Every water tile at the Lake's bank is a spot.
 
 Trees are fixed sites: a Birch, Oak, Charwood or Greypine tile in `features` always stands there, shows a stump while it's run out, and grows back in place. A `tree` prop is scenery and can't be chopped. The loader refuses a `tree` pool.
