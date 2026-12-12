@@ -1,0 +1,29 @@
+name: PR Agent
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, synchronize]
+  issue_comment:
+
+jobs:
+  pr_agent:
+    if: ${{ github.event.sender.type != 'Bot' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: the-pr-agent/pr-agent@main
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OPENAI__KEY: ${{ secrets.OPENCODE_API_KEY }}
+          # OpenCode Go's OpenAI-compatible endpoint. If calls 404, try https://opencode.ai/zen/go/v1
+          OPENAI__API_BASE: https://opencode.ai/inference/go/openai/v1
+          config.model: openai/muse-spark-1.3-contributor
+          config.fallback_models: "[]"
+          config.custom_model_max_tokens: "128000"
+          github_action_config.auto_review: "true"
+          github_action_config.auto_describe: "true"
+          github_action_config.auto_improve: "true"
