@@ -1,10 +1,6 @@
 import { INVENTORY_SLOTS, parseRegion, xpForLevel } from "@runic/shared";
 import { beforeEach, expect, test } from "vitest";
-import {
-  addGatherer,
-  gatheringHarness,
-  seededRandom,
-} from "./gatheringHarness.ts";
+import { addGatherer, gatheringHarness } from "./gatheringHarness.ts";
 import { Simulation } from "./simulation.ts";
 
 // The respawn tile is (1,1), a walk of 3 steps from standing next to the Copper vein at (5,1).
@@ -22,10 +18,12 @@ const DOUBLE = 0;
 
 let sim: Simulation;
 let roll: number;
+let rolls: number[];
 
 beforeEach(() => {
   roll = SUCCEED;
-  sim = new Simulation(TILES, () => roll);
+  rolls = [];
+  sim = new Simulation(TILES, () => rolls.shift() ?? roll);
   addAt("a", 0, 1, 1);
 });
 
@@ -116,86 +114,89 @@ test("a vein that holds 3 runs out after 3 successes, whatever they gave", () =>
   expect(minesLeft(COPPER)).toBe(0);
 });
 
-/** The share of `mines` successes on `vein` that gave 2 ore, and how many of each find they gave, driving a fresh simulation per mine so the vein is always full. */
-const mineMany = (vein: string, x: number, y: number, mines: number) => {
-  const random = seededRandom(12345);
-  let doubles = 0;
-  let successes = 0;
-  const finds = new Map<string, number>();
-  for (let i = 0; i < mines; i++) {
-    const fresh = new Simulation(TILES, random);
-    addGatherer(fresh, "mining", "a", xpForLevel(99), { x, y }, ["pickaxe"]);
-    fresh.queueGather("a", "mining", vein);
-    for (let t = 0; t < 8; t++) {
-      fresh.tick();
-      for (const event of fresh.events.splice(0)) {
-        if (event.type !== "mine" || !event.success) continue;
-        successes++;
-        if (event.count === 2) doubles++;
-        for (const found of event.finds)
-          finds.set(found, (finds.get(found) ?? 0) + 1);
-      }
-    }
-  }
-  expect(successes).toBe(mines);
-  return { doubles: doubles / mines, finds };
-};
+test.each([
+  ["Copper", COPPER, 4, 1, 0.3],
+  ["Iron", IRON, 6, 2, 0.25],
+  ["Emberite", EMBERITE, 7, 2, 0.2],
+] as const)(
+  "%s ore doubles below the vein's double chance",
+  (_tier, vein, x, y, chance) => {
+    addAt("b", xpForLevel(99), x, y);
+    roll = FAIL;
+    rolls = [SUCCEED, chance - 0.001];
+    expect(mine(vein, "b")).toEqual([
+      { type: "mine", player: "b", success: true, count: 2, finds: [] },
+    ]);
+    rolls = [SUCCEED, chance];
+    expect(mine(vein, "b")).toEqual([
+      { type: "mine", player: "b", success: true, count: 1, finds: [] },
+    ]);
+  },
+);
 
-test("over many mines the share of doubles matches each tier's chance", () => {
-  for (const [vein, x, y, chance] of [
-    [COPPER, 4, 1, 0.3],
-    [IRON, 6, 2, 0.25],
-    [EMBERITE, 7, 2, 0.2],
-  ] as const) {
-    const { doubles } = mineMany(vein, x, y, 500);
-    expect(doubles).toBeGreaterThan(chance - 0.07);
-    expect(doubles).toBeLessThan(chance + 0.07);
-  }
-});
-
-test("over many mines each find's share matches its vein's chance, and none on the others", () => {
-  const share = (found: Map<string, number>, item: string, mines: number) =>
-    (found.get(item) ?? 0) / mines;
-  const copper = mineMany(COPPER, 4, 1, 500).finds;
-  expect(share(copper, "tin", 500)).toBeGreaterThan(1 / 3 - 0.07);
-  expect(share(copper, "tin", 500)).toBeLessThan(1 / 3 + 0.07);
-  // Every vein also rolls the essence find, still masked (#232).
-  expect(share(copper, "strangeMaterial", 500)).toBeGreaterThan(0.2 - 0.07);
-  expect(share(copper, "strangeMaterial", 500)).toBeLessThan(0.2 + 0.07);
-  expect(copper.get("coal")).toBeUndefined();
-  expect(copper.get("ashstone")).toBeUndefined();
-  expect(copper.get("cinderglass")).toBeUndefined();
-  expect(copper.get("heartflame")).toBeUndefined();
-  const iron = mineMany(IRON, 6, 2, 500).finds;
-  expect(share(iron, "tin", 500)).toBeGreaterThan(1 / 6 - 0.05);
-  expect(share(iron, "tin", 500)).toBeLessThan(1 / 6 + 0.05);
-  expect(share(iron, "coal", 500)).toBeGreaterThan(1 / 2 - 0.07);
-  expect(share(iron, "coal", 500)).toBeLessThan(1 / 2 + 0.07);
-  expect(share(iron, "strangeMaterial", 500)).toBeGreaterThan(0.2 - 0.07);
-  expect(share(iron, "strangeMaterial", 500)).toBeLessThan(0.2 + 0.07);
-  expect(iron.get("ashstone")).toBeUndefined();
-  expect(iron.get("cinderglass")).toBeUndefined();
-  expect(iron.get("heartflame")).toBeUndefined();
-  const emberite = mineMany(EMBERITE, 7, 2, 5000).finds;
-  const gems =
-    (emberite.get("ashstone") ?? 0) +
-    (emberite.get("cinderglass") ?? 0) +
-    (emberite.get("heartflame") ?? 0);
-  expect(gems / 5000).toBeGreaterThan(1 / 20 - 0.015);
-  expect(gems / 5000).toBeLessThan(1 / 20 + 0.015);
-  expect((emberite.get("ashstone") ?? 0) / gems).toBeGreaterThan(0.7 - 0.15);
-  expect((emberite.get("ashstone") ?? 0) / gems).toBeLessThan(0.7 + 0.15);
-  expect((emberite.get("cinderglass") ?? 0) / gems).toBeGreaterThan(
-    0.25 - 0.15,
-  );
-  expect((emberite.get("cinderglass") ?? 0) / gems).toBeLessThan(0.25 + 0.15);
-  expect((emberite.get("heartflame") ?? 0) / gems).toBeGreaterThan(0.05 - 0.04);
-  expect((emberite.get("heartflame") ?? 0) / gems).toBeLessThan(0.05 + 0.1);
-  expect(share(emberite, "strangeMaterial", 5000)).toBeGreaterThan(0.2 - 0.05);
-  expect(share(emberite, "strangeMaterial", 5000)).toBeLessThan(0.2 + 0.05);
-  expect(emberite.get("tin")).toBeUndefined();
-  expect(emberite.get("coal")).toBeUndefined();
-});
+test.each([
+  [
+    "Copper finds land",
+    COPPER,
+    4,
+    1,
+    [0.332, 0.199],
+    ["tin", "strangeMaterial"],
+  ],
+  ["Copper finds miss", COPPER, 4, 1, [1 / 3, 0.2], []],
+  [
+    "Iron finds land",
+    IRON,
+    6,
+    2,
+    [0.166, 0.499, 0.199],
+    ["tin", "coal", "strangeMaterial"],
+  ],
+  ["Iron finds miss", IRON, 6, 2, [1 / 6, 0.5, 0.2], []],
+  [
+    "Emberite gives Ashstone",
+    EMBERITE,
+    7,
+    2,
+    [0.049, 0.699, 0.199],
+    ["ashstone", "strangeMaterial"],
+  ],
+  [
+    "Emberite gives Cinderglass at 70%",
+    EMBERITE,
+    7,
+    2,
+    [0.049, 0.7, 0.2],
+    ["cinderglass"],
+  ],
+  [
+    "Emberite gives Cinderglass below 95%",
+    EMBERITE,
+    7,
+    2,
+    [0.049, 0.949, 0.2],
+    ["cinderglass"],
+  ],
+  [
+    "Emberite gives Heartflame at 95%",
+    EMBERITE,
+    7,
+    2,
+    [0.049, 0.95, 0.2],
+    ["heartflame"],
+  ],
+  ["Emberite finds miss", EMBERITE, 7, 2, [0.05, 0.2], []],
+] as const)(
+  "each find follows its vein's rolls when %s",
+  (_name, vein, x, y, finds, expected) => {
+    addAt("b", xpForLevel(99), x, y);
+    rolls = [SUCCEED, FAIL, ...finds];
+    roll = FAIL;
+    expect(mine(vein, "b")).toEqual([
+      { type: "mine", player: "b", success: true, count: 1, finds: expected },
+    ]);
+  },
+);
 
 test("a double with one free slot puts one ore in it and one on the ground, owned by the miner", () => {
   addAt("b", 0);

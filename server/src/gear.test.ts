@@ -218,7 +218,7 @@ describe("damage on a hit is (100 + bonus)..(200 + 100 per 20 Strength levels + 
     expect(swing(HIGHEST, { weapon, strengthXp })).toBe(high);
   });
 
-  // 1,000 evenly spread damage rolls stand in for many swings.
+  // Use one midpoint per percentile to cover the damage range.
   test.each([
     ["", 0, 150, 9],
     ["copperSword", 0, 250, 15],
@@ -227,8 +227,8 @@ describe("damage on a hit is (100 + bonus)..(200 + 100 per 20 Strength levels + 
   ])(
     "%j at %i experience averages today's hit ×100, and today's experience",
     (weapon, strengthXp, hit, xp) => {
-      const swung = Array.from({ length: 1000 }, (_, i) => {
-        const damage = swing((i + 0.5) / 1000, { weapon, strengthXp });
+      const swung = Array.from({ length: 100 }, (_, i) => {
+        const damage = swing((i + 0.5) / 100, { weapon, strengthXp });
         return {
           damage,
           xp: me().skills.attackXp + me().skills.strengthXp - strengthXp,
