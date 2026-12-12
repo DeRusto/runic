@@ -68,6 +68,7 @@ export const RAW_VALUES: Partial<Record<ItemId, number>> = {
   bristleHide: 12,
   cinderHide: 30,
   screeHide: 45,
+  saltbackHide: 55,
   briarwolfHide: 30,
   // Raw fish, priced like logs (#210).
   perch: 3,
@@ -85,6 +86,7 @@ export const RAW_VALUES: Partial<Record<ItemId, number>> = {
   rawBristleback: 8,
   rawCinderhorn: 12,
   rawScreeRam: 16,
+  rawSaltback: 20,
   spiceBlend: 4,
   onion: 3,
   carrot: 3,

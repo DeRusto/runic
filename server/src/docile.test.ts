@@ -150,6 +150,36 @@ describe.each([
   });
 });
 
+test("a Saltback waits for a landed hit, fights back, and gives up after two tiles", () => {
+  let roll = MISS;
+  const s = new Simulation(parseRegion("TR.4.....T"), () => roll);
+  placed(s, "a", 4, 0);
+  const saltback = s.state.enemies.get("0")!;
+  expect(saltback).toMatchObject({ kind: "saltback", health: 6000 });
+
+  expect(events(run(s, 20), "enemySwing")).toEqual([]);
+  s.queueTarget("a", "0");
+  expect(damages(run(s, 1))).toEqual([0]);
+  expect(events(run(s, 20), "enemySwing")).toEqual([]);
+  expect(saltback.state).toBe("idle");
+
+  roll = 0;
+  expect(events(run(s, 12), "enemySwing")).toMatchObject([
+    { player: "a", damage: 100 },
+  ]);
+  expect(saltback.target).toBe("a");
+
+  roll = MISS;
+  s.queueWalk("a", { x: 6, y: 0 });
+  run(s, 4);
+  expect(s.state.players.get("a")!.x).toBe(6);
+  expect(saltback.state).toBe("fighting");
+
+  s.queueWalk("a", { x: 7, y: 0 });
+  run(s, 8);
+  expect(saltback).toMatchObject({ x: 3, state: "idle", target: "" });
+});
+
 describe("a docile creature", () => {
   test("never targets a player, however close they stand, and never wanders", () => {
     const s = world(CORRIDOR);

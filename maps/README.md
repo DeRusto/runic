@@ -24,7 +24,7 @@ The outlaws' ruined camp (#395) fills x 10–17, y 84–87 in the deep band: bro
 
 Briarwolves roam the shallow band in three packs. Place each pack as three `enemyHome` points with `enemy: briarwolf` and the same `pack` string. Leave room for all three to take a step together (#394).
 
-The map is 160×96. The Saltfen (#396) fills about 32×32 tiles east of column 127, with a marsh at x 128–152, y 52–83 and sea around it. From the town, take the existing south gate at x 18–19, then head east along y 64–65. The route crosses the former map edge south of the gate wall and stays outside the Wilderness. Sea tiles block walking, and every sea bank tile is a spot in one `sea` fishing pool.
+The map is 160×96. The Saltfen (#396) fills about 32×32 tiles east of column 127, with a marsh at x 128–152, y 52–83 and sea around it. From the town, take the existing south gate at x 18–19, then head east along y 64–65. The route crosses the former map edge south of the gate wall and stays outside the Wilderness. Sea tiles block walking, and every sea bank tile is a spot in one `sea` fishing pool. Three Saltback homes sit in the marsh north of the path (#398).
 
 The marsh also holds the one `brinewortBush` pool, with three active bushes across six spots on thicket tiles at x 136–146, y 68–78 (#397).
 
@@ -44,16 +44,16 @@ Whether a feature tile blocks walking comes from its `blocks` property in the ti
 
 An object's class is one of these:
 
-| Class            | Needs                                                                                                                                                                                                              |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `respawn`        | Nothing. There's exactly one                                                                                                                                                                                       |
-| `enemyHome`      | An `enemy` string property: `spider`, `thornling`, `fenwing`, `gorger`, `cairnWarden`, `skeleton`, `skeletonMage`, `imp`, `tarnOx`, `bristleback`, `cinderhorn`, `screeRam`, `briarwolf`, `outlaw`, `outlawArcher` |
-| `npc`            | Its name: a villager id, `odo`, `marta`, `aldous`, `bram`, `tamsin`, `hollis`, `shrineKeeper`                                                                                                                      |
-| `mark`           | Its name: a mark id, `drunk`                                                                                                                                                                                       |
-| `stop`           | Its name: one of Jory's stops, `villageSquare` or `pickstead`. At most one of each, on ground that doesn't block. Jory stands on one at a time (#391)                                                              |
-| `wildernessBand` | A rectangle snapped to the grid and named `shallow` or `deep`. Bands can cover features and other placements.                                                                                                      |
-| `sitePool`       | A rectangle with `site` (`vein`, `bush`, `fishingSpot`), `kind` and `active` (an int)                                                                                                                              |
-| `siteSpot`       | A point inside a `sitePool`, on a tile that doesn't block, or on water for a fishing spot. Where pools overlap, its name is the `kind` of the pool it belongs to                                                   |
+| Class            | Needs                                                                                                                                                                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `respawn`        | Nothing. There's exactly one                                                                                                                                                                                                   |
+| `enemyHome`      | An `enemy` string property: `spider`, `thornling`, `fenwing`, `gorger`, `cairnWarden`, `skeleton`, `skeletonMage`, `imp`, `tarnOx`, `bristleback`, `cinderhorn`, `screeRam`, `briarwolf`, `outlaw`, `outlawArcher`, `saltback` |
+| `npc`            | Its name: a villager id, `odo`, `marta`, `aldous`, `bram`, `tamsin`, `hollis`, `shrineKeeper`                                                                                                                                  |
+| `mark`           | Its name: a mark id, `drunk`                                                                                                                                                                                                   |
+| `stop`           | Its name: one of Jory's stops, `villageSquare` or `pickstead`. At most one of each, on ground that doesn't block. Jory stands on one at a time (#391)                                                                          |
+| `wildernessBand` | A rectangle snapped to the grid and named `shallow` or `deep`. Bands can cover features and other placements.                                                                                                                  |
+| `sitePool`       | A rectangle with `site` (`vein`, `bush`, `fishingSpot`), `kind` and `active` (an int)                                                                                                                                          |
+| `siteSpot`       | A point inside a `sitePool`, on a tile that doesn't block, or on water for a fishing spot. Where pools overlap, its name is the `kind` of the pool it belongs to                                                               |
 
 ## Before committing
 

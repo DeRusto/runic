@@ -199,6 +199,19 @@ export const CURIOS = {
     description: "From the Greypine fair. There were three archers.",
     value: 13,
   },
+  // Saltback
+  saltCrust: {
+    description: "A flake of salt thick enough to have a tide line.",
+    value: 5,
+  },
+  bentEelHook: {
+    description: "Bent straight. Whatever pulled on it got away.",
+    value: 8,
+  },
+  tideTable: {
+    description: "Someone has written BITE beside every low tide.",
+    value: 13,
+  },
 } as const satisfies Record<string, Curio>;
 export type CurioId = keyof typeof CURIOS;
 

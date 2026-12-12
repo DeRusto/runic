@@ -78,7 +78,8 @@ describe("ITEMS", () => {
     // The Briarwolf's hide and two curios (#394).
     // The Brinewort and the three strong potions (#397).
     // Six outlaw curios (#395).
-    expect(Object.keys(ITEMS)).toHaveLength(264);
+    // The Saltback adds its hide, cut, three curios, gloves and boots (#398).
+    expect(Object.keys(ITEMS)).toHaveLength(271);
   });
 
   test("the hides stack to 20, and a hands, feet, neck or ring piece takes a whole slot (#238)", () => {

@@ -70,6 +70,7 @@ test("the recipes are the rebalance spec §3's Making table, #221's range, #225'
       ([item]) =>
         !item.startsWith("brightember") &&
         !item.startsWith("duskite") &&
+        !item.startsWith("saltback") &&
         !SEA_DISHES.includes(item),
     ),
   );

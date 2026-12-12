@@ -132,6 +132,7 @@ export const ITEMS = {
   cinderHide: STACKS,
   /** The Scree Ram's hide, one per winner every kill (#390). */
   screeHide: STACKS,
+  saltbackHide: STACKS,
   briarwolfHide: STACKS,
   /** Crafting's utilities (#225), dormant until Agility's shortcuts and dark places want them. */
   rope: STACKS,
@@ -201,6 +202,7 @@ export const ITEMS = {
   emberiteGloves: SINGLE,
   brightemberGloves: SINGLE,
   duskiteGloves: SINGLE,
+  saltbackGloves: SINGLE,
   /** #238's Leatherworking pieces: the feet of every tier, on the helmet's armour line. */
   copperBoots: SINGLE,
   bronzeBoots: SINGLE,
@@ -209,6 +211,7 @@ export const ITEMS = {
   emberiteBoots: SINGLE,
   brightemberBoots: SINGLE,
   duskiteBoots: SINGLE,
+  saltbackBoots: SINGLE,
   /** #238's Jewelsmithing pieces: the necks of every tier, an amulet of Avoidance. */
   copperAmulet: SINGLE,
   bronzeAmulet: SINGLE,
@@ -259,6 +262,7 @@ export const ITEMS = {
   rawBristleback: STACKS,
   rawCinderhorn: STACKS,
   rawScreeRam: STACKS,
+  rawSaltback: STACKS,
   spiceBlend: STACKS,
   onion: STACKS,
   carrot: STACKS,

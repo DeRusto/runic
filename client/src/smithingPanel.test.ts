@@ -201,7 +201,7 @@ test("the workbench groups recipes by Crafting, Fletching and Leatherworking", (
     ["Fletching", "", true],
     ["Leatherworking", "", true],
   ]);
-  expect(shownRows()).toHaveLength(55);
+  expect(shownRows()).toHaveLength(57);
   expect(texts(rowNamed("Rope")).slice(1, 2)).toEqual(["Rope"]);
   expect(line(rowNamed("Torch"))).toEqual([
     "Torch",
@@ -412,7 +412,13 @@ test("the workbench lists Leatherworking's hides and capes under its own section
   const leather = sections().find(
     (s: any) => texts(s.children[0])[0] === "Leatherworking",
   )!;
-  expect(leather.children).toHaveLength(36);
+  expect(leather.children).toHaveLength(38);
+  for (const name of ["Saltback gloves", "Saltback boots"]) {
+    expect(line(rowNamed(name))).toEqual([
+      name,
+      "1 Duskite bar + 2 Saltback hide · Needs Leatherworking 40",
+    ]);
+  }
   expect(texts(rowNamed("Tarn hide gloves")).slice(1, 3)).toEqual([
     "Tarn hide gloves",
     "2 Tarn hide · Not enough materials",

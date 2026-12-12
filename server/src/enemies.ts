@@ -86,9 +86,8 @@ export class Enemies {
   }
 
   /**
-   * A player's attack dealt `damage`, 0 for a miss. It renews the chase unless the enemy is
-   * docile (#238). Returns defeat credit and loot
-   * if this killed it, and undefined if it lives.
+   * A player's attack dealt `damage`, 0 for a miss. It renews the chase according to the
+   * enemy's retaliation rule. Returns defeat credit and loot if this killed it, and undefined if it lives.
    */
   takeHit(
     tick: number,
@@ -100,7 +99,8 @@ export class Enemies {
   ): EnemyDefeat | undefined {
     const enemy = this.synced.get(enemyId)!;
     const memory = this.memories.get(enemyId)!;
-    if (!ENEMIES[enemy.kind].docile) {
+    const { docile, retaliatesOnHitOnly } = ENEMIES[enemy.kind];
+    if (!docile && (!retaliatesOnHitOnly || damage > 0)) {
       if (enemy.state !== "fighting") this.startFight(tick, enemy, memory);
       enemy.target = playerId;
       memory.leashOrigin = { x: attacker.x, y: attacker.y };
