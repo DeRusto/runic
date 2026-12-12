@@ -116,12 +116,14 @@ async function refresh(token: string) {
     showRefusal("This account is not an admin.");
     return false;
   }
-  if (!res?.ok) {
+  // A proxy's error page can arrive with a 200, so the body is checked too.
+  const players: unknown = res?.ok ? await res.json().catch(() => null) : null;
+  if (!Array.isArray(players)) {
     refreshed.textContent = "Can't reach the server; retrying";
     return true;
   }
   if (!tabs.isConnected) buildShell();
-  showOnline(await res.json());
+  showOnline(players);
   refreshed.textContent = `Refreshed ${new Date().toLocaleTimeString()}`;
   return true;
 }

@@ -56,6 +56,14 @@ test("an admin sees every online player", async () => {
   await room.leave();
 });
 
+test("the Bearer scheme is read in any case and with extra spaces", async () => {
+  const token = await adminToken("Spacey");
+  const res = await fetch(`http://localhost:${PORT}/api/admin/online`, {
+    headers: { authorization: `bearer   ${token}  ` },
+  });
+  expect(res.status).toBe(200);
+});
+
 test("revoking admin refuses the next request from the same token", async () => {
   const token = await adminToken("Former");
   expect((await online(token)).status).toBe(200);

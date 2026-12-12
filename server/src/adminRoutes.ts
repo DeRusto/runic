@@ -22,7 +22,10 @@ export function logAdminCommand(
  * credentials. The flag is read on every request, so a revoke applies at once.
  */
 const requireAdmin = createMiddleware(async (ctx) => {
-  const token = ctx.getHeader("authorization")?.replace(/^Bearer /, "");
+  const token = ctx
+    .getHeader("authorization")
+    ?.replace(/^Bearer\s+/i, "")
+    .trim();
   const account = token ? await accountForToken(token) : null;
   if (!account) throw ctx.error(401, { message: "Log in to the game first" });
   const row = db
