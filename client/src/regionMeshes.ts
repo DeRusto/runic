@@ -42,7 +42,21 @@ const GROUND: Record<GroundKind, { color: number; top: number }> = {
   moss: { color: 0x4f5e4a, top: -0.01 },
   // Under the cobbles, the road's dirt, which their own dirt is painted in too.
   cobble: { color: 0xa77b4f, top: -0.05 },
+  boardwalk: { color: 0x556340, top: 0 },
 };
+
+const BOARDWALK_MUD_TOP = -0.3;
+
+/** Planks sit at walking height, with posts running down to the marsh below. */
+function boardwalkGeometry() {
+  const planks = Array.from({ length: 5 }, (_, i) =>
+    new THREE.BoxGeometry(0.19, 0.07, 1).translate((i - 2) / 5, -0.035, 0),
+  );
+  const posts = [-0.36, 0.36].map((z) =>
+    new THREE.BoxGeometry(0.13, 0.3, 0.13).translate(-0.36, -0.15, z),
+  );
+  return mergeGeometries([...planks, ...posts]);
+}
 /** The village kit's cobble floor: 2×2 tiles, its middle half a tile off its origin each way, so halved and recentred. */
 const COBBLES = "Cobblestone_Floor_1";
 /** The kit's cobbles thinning out to dirt, four ways: dense on their -x half, sparse on their +x half. */
@@ -525,6 +539,8 @@ export async function addRegionMeshes(scene: THREE.Scene, tiles: TileKind[][]) {
   const matrix = new THREE.Matrix4();
   const color = new THREE.Color();
   const up = new THREE.Vector3(0, 1, 0);
+  const boards = boardwalkGeometry();
+  const timber = new THREE.Color(0x996844);
 
   const texturedProps: { prop: TexturedProp; at: THREE.Vector3 }[] = [];
   tiles.forEach((row, y) =>
@@ -532,13 +548,21 @@ export async function addRegionMeshes(scene: THREE.Scene, tiles: TileKind[][]) {
       const hash = tileHash(x, y);
       const { color: groundColor, top } = GROUND[tile.ground];
 
-      matrix.makeTranslation(x, top - SLAB_HEIGHT / 2, y);
+      const slabTop = tile.ground === "boardwalk" ? BOARDWALK_MUD_TOP : top;
+      matrix.makeTranslation(x, slabTop - SLAB_HEIGHT / 2, y);
       slabs.setMatrixAt(y * row.length + x, matrix);
       const shade = ((hash & 255) / 255 - 0.5) * 0.08;
       slabs.setColorAt(
         y * row.length + x,
         color.set(groundColor).offsetHSL(0, 0, shade),
       );
+
+      if (tile.ground === "boardwalk")
+        place(
+          boards,
+          new THREE.Matrix4().makeTranslation(x, top, y),
+          timber.clone().offsetHSL(0, 0, shade),
+        );
 
       if (tile.ground === "cobble") {
         // Where a dirt road leaves the cobbles, an edge piece thins them out towards it;

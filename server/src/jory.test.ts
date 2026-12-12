@@ -10,17 +10,18 @@ import {
 import { describe, expect, test } from "vitest";
 import { Simulation } from "./simulation.ts";
 
-/** The village square's stop (J) at (3,1) and Pickstead's (7) at (13,1); the respawn is (1,1). */
+/** The square (J), Pickstead (7) and Brackwater (8) share a road. */
 const TILES = parseRegion(
   [
     "TTTTTTTTTTTTTTTT",
     "TR.J.........7.T",
-    "T..............T",
+    "T.......8......T",
     "TTTTTTTTTTTTTTTT",
   ].join("\n"),
 );
 const SQUARE = { x: 3, y: 1 };
 const PICKSTEAD = { x: 13, y: 1 };
+const BRACKWATER = { x: 8, y: 2 };
 
 /** A roll that walks evenly through 0..1, so every draw differs from the last. */
 const steppingRolls = () => {
@@ -101,9 +102,17 @@ describe("Jory's round", () => {
     expect(jory(sim)).toMatchObject({ stop: "pickstead", ...PICKSTEAD });
   });
 
-  test("after Pickstead, the same stay later, he is back in the village square", () => {
+  test("he stays equally long in Pickstead and Brackwater before returning to the square", () => {
     const sim = withPlayer(steppingRolls());
-    runTicks(sim, JORY_STAY_TICKS * 2);
+    runTicks(sim, JORY_STAY_TICKS * 2 - 1);
+    expect(jory(sim)).toMatchObject({ stop: "pickstead", ...PICKSTEAD });
+    const picksteadList = listOf(sim);
+    runTicks(sim, 1);
+    expect(jory(sim)).toMatchObject({ stop: "brackwater", ...BRACKWATER });
+    expect(listOf(sim)).not.toEqual(picksteadList);
+    runTicks(sim, JORY_STAY_TICKS - 1);
+    expect(jory(sim)).toMatchObject({ stop: "brackwater", ...BRACKWATER });
+    runTicks(sim, 1);
     expect(jory(sim)).toMatchObject({ stop: "villageSquare", ...SQUARE });
   });
 
