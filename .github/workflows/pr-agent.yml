@@ -18,10 +18,10 @@ jobs:
       - uses: the-pr-agent/pr-agent@main
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          OPENAI__KEY: ${{ secrets.OPENCODE_API_KEY }}
-          # OpenCode Go's OpenAI-compatible endpoint. If calls 404, try https://opencode.ai/zen/go/v1
-          OPENAI__API_BASE: https://opencode.ai/inference/go/openai/v1
-          config.model: openai/muse-spark-1.3-contributor
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          config.model: opencode_go/muse-spark-1.3-contributor
+          # OpenCode Go rejects requests without an x-opencode-session header
+          litellm.add_session_id_to_requests: "true"
           config.fallback_models: "[]"
           config.custom_model_max_tokens: "128000"
           github_action_config.auto_review: "true"
