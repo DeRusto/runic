@@ -35,11 +35,12 @@ const folder = mkdtempSync(join(tmpdir(), "runic-saving-"));
 let server: Awaited<ReturnType<typeof startServer>>;
 
 beforeAll(async () => {
-  process.env.DATABASE_PATH = join(folder, "test.db");
+  vi.stubEnv("DATABASE_PATH", join(folder, "test.db"));
   server = await startServer(PORT);
 });
 afterAll(async () => {
   await server.gracefullyShutdown(false);
+  vi.unstubAllEnvs();
   rmSync(folder, { recursive: true, force: true });
 });
 

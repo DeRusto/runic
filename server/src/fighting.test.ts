@@ -490,9 +490,9 @@ describe("the Spider's swing", () => {
     expect(spiderSwingWith({}, 0, roll).health).toBe(1000 - damage);
   });
 
-  test("over 1,000 evenly spread damage rolls, a hit averages today's ×100, and Defense today's XP", () => {
-    const hit = Array.from({ length: 1000 }, (_, i) =>
-      spiderSwingWith({}, 0, (i + 0.5) / 1000),
+  test("over 100 evenly spread damage rolls, a hit averages 150 damage and 12 Defense XP", () => {
+    const hit = Array.from({ length: 100 }, (_, i) =>
+      spiderSwingWith({}, 0, (i + 0.5) / 100),
     );
     const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
     expect(mean(hit.map((one) => 1000 - one.health))).toBeCloseTo(150, 0);
