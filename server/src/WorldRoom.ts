@@ -333,6 +333,14 @@ export class WorldRoom extends Room {
     );
   }
 
+  /** Each online player's username and whether their connection has dropped, for the admin dashboard. */
+  onlineForAdmin() {
+    return this.onlinePlayers().map((client) => ({
+      username: client.auth.username as string,
+      dropped: this.dropped.has(client.sessionId),
+    }));
+  }
+
   private online() {
     return [
       ...this.clients,

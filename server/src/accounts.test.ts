@@ -220,3 +220,43 @@ test(
     expect((await login("Mia")).status).toBe(200);
   },
 );
+
+/** Whether the account is an admin, read straight from the database file. */
+function isAdminInDatabase(username: string) {
+  const db = new DatabaseSync(dbPath, { readOnly: true });
+  const row = db
+    .prepare("SELECT is_admin FROM accounts WHERE username = ?")
+    .get(username);
+  db.close();
+  return row?.is_admin === 1;
+}
+
+test("a new account is not an admin", async () => {
+  await register("Pia");
+  expect(isAdminInDatabase("Pia")).toBe(false);
+});
+
+test("the admin script grants and revokes admin", spawnsAdmin, async () => {
+  await register("Quin");
+  await admin("grant", "quin");
+  expect(isAdminInDatabase("Quin")).toBe(true);
+  await admin("revoke", "Quin");
+  expect(isAdminInDatabase("Quin")).toBe(false);
+});
+
+test("the admin script restores a cut-off account", spawnsAdmin, async () => {
+  await register("Rae");
+  await admin("cut-off", "Rae");
+  await admin("restore", "Rae");
+  expect((await login("Rae")).status).toBe(200);
+});
+
+test(
+  "granting, revoking or restoring an unknown account fails",
+  spawnsAdmin,
+  async () => {
+    for (const command of ["grant", "revoke", "restore"]) {
+      await expect(admin(command, "Nobody")).rejects.toThrow("No account");
+    }
+  },
+);

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Runic admin</title>
+    <style>
+      :root {
+        --bg: #1b2330;
+        --panel: #243044;
+        --line: #33425c;
+        --text: #e6e9ef;
+        --dim: #93a0b8;
+        --gold: #e8c766;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 14px/1.4 system-ui;
+      }
+      h1 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 600;
+      }
+      button {
+        font: inherit;
+        background: #34445f;
+        color: var(--text);
+        border: 1px solid #4a5d80;
+        border-radius: 4px;
+        padding: 3px 9px;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      button[aria-selected="true"] {
+        background: var(--gold);
+        color: #111;
+      }
+      button.name {
+        background: none;
+        border: 0;
+        padding: 0;
+        text-decoration: underline dotted;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 6px 8px;
+        border-bottom: 1px solid var(--line);
+      }
+      th {
+        color: var(--dim);
+        font-weight: 500;
+        font-size: 12px;
+        text-transform: uppercase;
+      }
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 12px;
+      }
+      .dim {
+        color: var(--dim);
+      }
+      .tag {
+        font-size: 11px;
+        padding: 1px 6px;
+        border-radius: 9px;
+        background: #3a2f22;
+        color: var(--gold);
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--line);
+      }
+      main {
+        display: flex;
+        gap: 16px;
+        max-width: 1260px;
+        margin: 16px auto;
+        padding: 0 16px;
+        align-items: flex-start;
+      }
+      #tabs {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      #content {
+        flex: 1;
+        min-width: 0;
+      }
+      #drawer {
+        width: 340px;
+        position: sticky;
+        top: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Runic admin</h1>
+      <span id="refreshed" class="dim"></span>
+    </header>
+    <main id="app"></main>
+    <script type="module" src="/src/admin.ts"></script>
+  </body>
+</html>

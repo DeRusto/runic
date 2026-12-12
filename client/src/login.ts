@@ -4,7 +4,8 @@ import type { WorldRoom } from "../../server/src/WorldRoom.ts";
 
 const TOKEN_KEY = "runic.token";
 
-function storedToken() {
+/** The game token kept from the last login, or null; the admin page reuses it. */
+export function storedToken() {
   try {
     return localStorage.getItem(TOKEN_KEY);
   } catch {

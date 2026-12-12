@@ -1,7 +1,7 @@
 import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { JWT } from "@colyseus/auth";
-import { createEndpoint, createRouter } from "@colyseus/core";
+import { createEndpoint } from "@colyseus/core";
 import { eq, sql } from "drizzle-orm";
 import type { SQLiteUpdateSetSource } from "drizzle-orm/sqlite-core";
 import { MAX_USERNAME_LENGTH } from "@runic/shared";
@@ -91,6 +91,16 @@ export function cutOff(username: string) {
   return setAccount(username, { cutOff: true });
 }
 
+/** Lets a cut-off account log in again. Returns false if there is no such account. */
+export function restore(username: string) {
+  return setAccount(username, { cutOff: false });
+}
+
+/** Grants or revokes admin. Returns false if there is no such account. */
+export function setAdmin(username: string, isAdmin: boolean) {
+  return setAccount(username, { isAdmin });
+}
+
 function setAccount(
   username: string,
   fields: SQLiteUpdateSetSource<typeof accounts>,
@@ -167,4 +177,4 @@ const login = createEndpoint(
   },
 );
 
-export const accountRoutes = createRouter({ register, login });
+export const accountEndpoints = { register, login };
