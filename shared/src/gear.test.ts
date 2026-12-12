@@ -463,6 +463,14 @@ test("worn Virtues add up, and only the asked-for one counts", () => {
   expect(virtueOf({}, "fortitude")).toBe(0);
 });
 
+test("improved Saltback gear carries the Virtues of the tier above Duskite", () => {
+  const gloves = "saltbackGloves:uncommon:might";
+  const boots = "saltbackBoots:rare:fortitude";
+  expect(virtueOf({ hands: gloves }, "might")).toBe(24);
+  expect(virtueOf({ feet: boots }, "fortitude")).toBe(320);
+  expect(virtueDoes(boots)).toBe("Adds 320 to your max health.");
+});
+
 test("the Gear tab line gives the Virtue at its size, and nothing for a common piece", () => {
   expect(virtueDoes("copperChestplate:uncommon:fortitude")).toBe(
     "Adds 20 to your max health.",

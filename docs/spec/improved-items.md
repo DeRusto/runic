@@ -73,7 +73,7 @@ From [How does an item carry its quality and Virtue?](https://github.com/DeRusto
 
 **Virtue sizes**
 
-A Virtue's size is its unit × the item's tier number (Copper 1, Bronze 2, Iron 3, Steel 4, Emberite 5). Rare is double uncommon, and the size is the same on every slot.
+A Virtue's size is its unit × the item's tier number (Copper 1, Bronze 2, Iron 3, Steel 4, Emberite 5, Brightember 6, Duskite 7). Saltback gloves and boots use tier 8 (#398). Rare is double uncommon, and the size is the same on every slot.
 
 | Virtue | Unit | Uncommon, Copper → Emberite | Rare, Copper → Emberite | Full rare Emberite set (5 pieces) |
 |---|---|---|---|---|
