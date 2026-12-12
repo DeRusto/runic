@@ -22,7 +22,13 @@ export function tickHealth(
   before: Pick<ServerStatus, "uptimeSeconds" | "tick"> | undefined,
   now: Pick<ServerStatus, "uptimeSeconds" | "tick">,
 ) {
-  if (!before || now.uptimeSeconds <= before.uptimeSeconds) return undefined;
+  // A restart resets both counts; the tick count shows one even when the new uptime is higher.
+  if (
+    !before ||
+    now.uptimeSeconds <= before.uptimeSeconds ||
+    now.tick < before.tick
+  )
+    return undefined;
   const perWindow =
     ((now.tick - before.tick) / (now.uptimeSeconds - before.uptimeSeconds)) *
     (POLL_MS / 1000);

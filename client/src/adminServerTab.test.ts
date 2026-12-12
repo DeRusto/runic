@@ -40,3 +40,9 @@ test("with no earlier poll, or after a restart, there is nothing to compare", ()
   expect(tickHealth(undefined, now)).toBeUndefined();
   expect(tickHealth({ uptimeSeconds: 500, tick: 1600 }, now)).toBeUndefined();
 });
+
+test("a restart between polls counts as one even when the new uptime is higher", () => {
+  expect(
+    tickHealth({ uptimeSeconds: 2, tick: 6 }, { uptimeSeconds: 4, tick: 3 }),
+  ).toBeUndefined();
+});
