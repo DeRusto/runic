@@ -8,6 +8,7 @@ import {
   MAX_CHAT_LINE_LENGTH,
   MAX_LEVEL,
   PRIVATE_LINE,
+  SERVER_LINE,
   SKILLS,
   xpForLevel,
   type ChatLine,
@@ -67,6 +68,12 @@ export function showBottomBar(
     sayOverhead(id, text);
   });
   room.onMessage(PRIVATE_LINE, printChatLine);
+  room.onMessage(SERVER_LINE, (line: string) => {
+    const server = document.createElement("span");
+    server.className = "server-line";
+    server.textContent = line;
+    printChatLine(server);
+  });
 
   const input = document.getElementById("chat-input") as HTMLInputElement;
   input.maxLength = MAX_CHAT_LENGTH;

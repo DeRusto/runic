@@ -106,6 +106,8 @@ export type ChatLine = {
 };
 /** A chat-box line the server sends to one player only, payload the finished line: a private message or a chat command's error. */
 export const PRIVATE_LINE = "privateLine";
+/** A chat-box line in the server's own style, payload the finished line: an admin's broadcast to every player. */
+export const SERVER_LINE = "serverLine";
 /** The longest username an account can have. */
 export const MAX_USERNAME_LENGTH = 12;
 export const MIN_PASSWORD_LENGTH = 8;

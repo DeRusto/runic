@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CloseCode, matchMaker } from "@colyseus/core";
 import { Client, type Room } from "@colyseus/sdk";
-import { WORLD_ROOM } from "@runic/shared";
+import { MAX_CHAT_LENGTH, SERVER_LINE, WORLD_ROOM } from "@runic/shared";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { accountNamed, setAdmin } from "./accounts.ts";
 import { logAdminCommand } from "./adminRoutes.ts";
@@ -304,4 +304,49 @@ test("cut off, restore and reset password are refused on an admin and on an unkn
       (await command(token, name, { ...body, username: "Nobody" })).status,
     ).toBe(404);
   }
+});
+
+test("a broadcast reaches every online player as a server line, trimmed, and is logged", async () => {
+  const token = await adminToken("Herald");
+  const rooms = [await joinAs("Hearer1"), await joinAs("Hearer2")];
+  const heard = rooms.map(
+    (room) =>
+      new Promise<string>((resolve) => room.onMessage(SERVER_LINE, resolve)),
+  );
+  const lines = await logLinesOf(async () =>
+    expect(
+      (await command(token, "broadcast", { message: "  back in five  " }))
+        .status,
+    ).toBe(200),
+  );
+  expect(await Promise.all(heard)).toEqual([
+    "Server: back in five",
+    "Server: back in five",
+  ]);
+  expect(lines).toEqual([
+    expect.stringMatching(/ Herald broadcast back in five$/),
+  ]);
+  for (const room of rooms) await room.leave();
+});
+
+test("a broadcast that is empty or longer than player chat allows is refused", async () => {
+  const token = await adminToken("Herald2");
+  expect((await command(token, "broadcast", { message: "   " })).status).toBe(
+    400,
+  );
+  expect(
+    (
+      await command(token, "broadcast", {
+        message: "x".repeat(MAX_CHAT_LENGTH + 1),
+      })
+    ).status,
+  ).toBe(400);
+  expect((await command(token, "broadcast", {})).status).toBe(400);
+});
+
+test("broadcasting needs an admin", async () => {
+  const token = await testToken(PORT, "Shouter");
+  expect((await command(token, "broadcast", { message: "hi" })).status).toBe(
+    403,
+  );
 });
