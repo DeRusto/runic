@@ -750,6 +750,9 @@ _Avoid_: Rock, stone
 The wood a player takes from a tree: birch, oak, charwood or greypine logs. A successful chop gives 1. Logs stack like ore.
 _Avoid_: Wood, lumber, timber
 
+**Greypine**:
+The tree of the Grimfells, chopped at Woodcutting 30 for greypine logs. Its logs make the level-30 bow and the level-30 staff (#388).
+
 **Fish**:
 What a player catches at a fishing spot with a rod: **Perch** (Fishing 1), **Trout** (10) or **Pike** (20) at the Lake, and **Mullet** (25), **Sea bass** (30) or **Conger** (40) at a sea spot (#380, #396). Every lake spot can give any of the lake fish, and every sea spot any of the sea fish. The range cooks each sea fish into its own food. A catch is the spot's lowest fish unless the player's level lets a better fish come up instead. Fish are caught raw, so they are a material, not food, and can't be eaten until the range cooks them. A successful catch gives 1, and fish stack like ore.
 _Avoid_: Raw fish
