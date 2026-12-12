@@ -6,6 +6,16 @@ class FakeInput {}
 vi.stubGlobal("HTMLInputElement", FakeInput);
 vi.stubGlobal("innerWidth", 1000);
 vi.stubGlobal("innerHeight", 700);
+const resizeCallbacks = new Map<object, () => void>();
+vi.stubGlobal(
+  "ResizeObserver",
+  class {
+    constructor(private callback: (entries: { target: object }[]) => void) {}
+    observe(target: object) {
+      resizeCallbacks.set(target, () => this.callback([{ target }]));
+    }
+  },
+);
 let keydown: (event: object) => void;
 let resize: () => void;
 const tooltip = {
@@ -193,4 +203,21 @@ test("Escape in the chat box closes nothing", () => {
   const a = open();
   keydown({ key: "Escape", target: new FakeInput() });
   expect(a.close).not.toHaveBeenCalled();
+});
+
+test("a panel that grows after opening moves up to stay above the bottom bar", () => {
+  const { element } = open(fakePanel(300, 200));
+  expect(at(element)[1]).toBe("294px");
+  element.offsetHeight = 400;
+  resizeCallbacks.get(element)!();
+  // 700 px window, 198 px bottom bar: a 400 px panel's top can be no lower than 102.
+  expect(at(element)[1]).toBe("102px");
+});
+
+test("a closed panel that resizes stays where it was", () => {
+  const { element, handle } = open(fakePanel(300, 200));
+  handle.closed();
+  element.offsetHeight = 400;
+  resizeCallbacks.get(element)!();
+  expect(at(element)[1]).toBe("294px");
 });
