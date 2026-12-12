@@ -24,7 +24,7 @@ export const JORY = {
     greet: {
       lines: [
         villager(
-          "Jory, pedlar. Square to the hills to the shore, pack and all.",
+          "Mind the pack. Last time I set it down, a crab tried to carry it off.",
         ),
         villager(
           "No coin changes hands with me. Swap me something, I'll swap you back.",
@@ -43,7 +43,10 @@ export const JORY = {
       lines: [
         you("Where are you headed?"),
         villager(
-          "The village square, then Pickstead in the Grimfells, then Brackwater on the Saltfen shore. Ten minutes at each, then back to the square.",
+          "From the village square I take the road up to Pickstead. Wenna can tell how far I've walked by the dust on my boots.",
+        ),
+        villager(
+          "Then down to Brackwater. Maelis says the sea air will get the dust out of my pack. Mostly it puts salt in. I take both back to the square.",
         ),
         villager("New stock every time I set my pack down."),
       ],
