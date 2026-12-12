@@ -526,6 +526,18 @@ _Avoid_: User, profile, character slot
 What the server keeps of a player between logins: where they stand, their health, each skill's experience, their inventory, bank, worn gear, tools and pinned skills. A new account has none until its first save.
 _Avoid_: Profile, record, snapshot
 
+**Admin**:
+An account flagged to use the admin dashboard, where it sees who is online and runs admin commands such as kicking a player or cutting an account off. It logs in with its normal username and password.
+_Avoid_: Moderator, operator, GM
+
+**Admin command**:
+One thing an admin does to the game from the admin dashboard: kick, cut off, restore, reset password, broadcast, private message, restart or save now.
+_Avoid_: Admin action
+
+**Cut off**:
+Said of an account barred from logging in, by an admin, until restored.
+_Avoid_: Banned, suspended
+
 **Invite code**:
 The one shared secret a friend must give to create an account.
 _Avoid_: Referral, key
