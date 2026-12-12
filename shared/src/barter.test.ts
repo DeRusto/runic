@@ -12,13 +12,13 @@ import { TICK_MS } from "./index.ts";
 import { ITEMS } from "./items.ts";
 
 describe("Jory's round", () => {
-  test("has two stops, the village square then Pickstead, until the Saltfen adds a third", () => {
-    expect(JORY_STOPS).toEqual(["villageSquare", "pickstead"]);
+  test("lists the village square, Pickstead and Brackwater in that order", () => {
+    expect(JORY_STOPS).toEqual(["villageSquare", "pickstead", "brackwater"]);
   });
 
-  test("takes about 20 minutes, with the same stay at each stop", () => {
+  test("takes 30 minutes, with the same stay at each stop", () => {
     const roundMs = JORY_STAY_TICKS * JORY_STOPS.length * TICK_MS;
-    expect(roundMs).toBe(20 * 60 * 1000);
+    expect(roundMs).toBe(30 * 60 * 1000);
   });
 });
 

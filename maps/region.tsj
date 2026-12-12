@@ -1,11 +1,11 @@
-{ "columns":49,
+{ "columns":50,
  "image":"region.png",
  "imageheight":16,
- "imagewidth":784,
+ "imagewidth":800,
  "margin":0,
  "name":"region",
  "spacing":0,
- "tilecount":49,
+ "tilecount":50,
  "tiledversion":"1.12.2",
  "tileheight":16,
  "tiles":[
@@ -643,6 +643,15 @@
                  "name":"ground",
                  "type":"string",
                  "value":"sea"
+                }]
+        },
+        {
+         "id":49,
+         "properties":[
+                {
+                 "name":"ground",
+                 "type":"string",
+                 "value":"boardwalk"
                 }]
         }],
  "tilewidth":16,

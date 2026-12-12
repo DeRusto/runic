@@ -99,6 +99,7 @@ const IS = {
   runekeeper: (tile) => tile.villager === "hollis",
   foreman: (tile) => tile.villager === "brannoc",
   barkeep: (tile) => tile.villager === "wenna",
+  eelFisher: (tile) => tile.villager === "maelis",
   water: (tile) => tile.ground === "water",
   sea: (tile) => tile.ground === "sea",
   path: (tile) => tile.ground === "path",
@@ -227,15 +228,15 @@ describe("the region", () => {
     ["cinderhorn", 3],
     ["furnace", 8],
     ["anvil", 2],
-    ["range", 2],
+    ["range", 4],
     ["workbench", 2],
     ["altar", 4],
     ["blacksmith", 1],
     ["forester", 1],
     ["fisher", 1],
-    ["villager", 9],
+    ["villager", 10],
     ["mark", 1],
-    ["joryStop", 2],
+    ["joryStop", 3],
   ] as const)("has the right number of %s", (kind, count) => {
     expect(tilesOf(kind)).toHaveLength(count);
   });
@@ -893,7 +894,46 @@ describe("the region", () => {
     });
   });
 
-  it("lets a player walk beside both of Jory's stops from the respawn (#391)", () => {
+  describe("Brackwater (#399)", () => {
+    const inBrackwater = ([x, y]: readonly [number, number]) =>
+      x >= 143 && x <= 151 && y >= 62 && y <= 69;
+
+    it("has a two-tile range, Maelis and Jory's third stop, with no bank or store", () => {
+      expect(tilesOf("range").filter(inBrackwater)).toEqual([
+        [144, 68],
+        [145, 68],
+      ]);
+      expect(tilesOf("villager").filter(inBrackwater)).toEqual(
+        tilesOf("eelFisher"),
+      );
+      expect(tilesOf("eelFisher").filter(inBrackwater)).toHaveLength(1);
+      expect(tilesOf("joryStop").filter(inBrackwater)).toEqual([[145, 65]]);
+      expect(region[65]![145]).toMatchObject({
+        stop: "brackwater",
+        blocks: false,
+      });
+    });
+
+    it("reaches its range, Maelis and Jory through the south gate without entering the Wilderness", () => {
+      const dryRoute = stepsFrom(
+        respawn,
+        (x, y) => blocks(x, y) || !!wildernessAt(x, y),
+      );
+      const gateShut = stepsFrom(
+        respawn,
+        (x, y) => blocks(x, y) || (y === 63 && (x === 18 || x === 19)),
+      );
+      for (const tile of tilesOf("range", "eelFisher", "joryStop").filter(
+        inBrackwater,
+      )) {
+        const beside = tilesNextTo(tile);
+        expect(beside.some((at) => dryRoute.has(key2(at)))).toBe(true);
+        expect(beside.some((at) => gateShut.has(key2(at)))).toBe(false);
+      }
+    });
+  });
+
+  it("lets a player walk beside all of Jory's stops from the respawn (#399)", () => {
     for (const stop of tilesOf("joryStop"))
       expect(tilesNextTo(stop).some(([x, y]) => reachable.has(key(x, y)))).toBe(
         true,
@@ -923,7 +963,7 @@ describe("the region", () => {
 
   it("stands the range outside the inn, the town's south-west building, east of its door (#221)", () => {
     expect(region[45]![10]!.house).toBe("door");
-    expect(tilesOf("range")).toEqual([
+    expect(tilesOf("range").filter(([x]) => x < 128)).toEqual([
       [12, 45],
       [13, 45],
     ]);
