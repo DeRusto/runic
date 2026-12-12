@@ -21,8 +21,14 @@ test("every panel is capped above the bottom bar by the one shared rule", () => 
   expect(capped.sort()).toEqual(panelIds.sort());
 });
 
-test("the bank's slot grid scrolls inside the capped panel", () => {
-  const grid = html.match(/#bank-slots \{([^}]*)\}/)![1]!;
-  expect(grid).toMatch(/min-height: 0/);
-  expect(grid).toMatch(/overflow-y: auto/);
+test("the bank's slot grid scrolls inside the capped panel, and no later rule undoes it", () => {
+  const rules = [...html.matchAll(/#bank-slots\s*\{([^}]*)\}/g)].map(
+    ([, body]) => body!,
+  );
+  expect(rules.join(";")).toMatch(/min-height: 0/);
+  const overflows = rules.flatMap((body) =>
+    [...body.matchAll(/overflow(?:-y)?:\s*([\w-]+)/g)].map(([, v]) => v),
+  );
+  expect(overflows.length).toBeGreaterThan(0);
+  expect(overflows.at(-1)).toBe("auto");
 });
