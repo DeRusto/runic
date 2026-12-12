@@ -1,5 +1,8 @@
 import { storedToken } from "./login.ts";
 
+/** How often the dashboard reloads its data, with no live push (map #403). */
+export const POLL_MS = 5000;
+
 /** The game token the admin page reuses, or null if this browser never logged in. */
 export const token = storedToken();
 
@@ -28,7 +31,7 @@ export const adminGet = (path: string) =>
     headers: { authorization: `Bearer ${token}` },
   }).catch(() => null);
 
-/** Runs one admin command; the sentence to show is the server's refusal on failure. */
+/** Runs one admin command; `refusal` is the sentence to show on failure, `reply` the body on success. */
 export async function runCommand(name: string, body: object) {
   const res = await fetch(`/api/admin/${name}`, {
     method: "POST",
@@ -41,6 +44,7 @@ export async function runCommand(name: string, body: object) {
   const reply = await res?.json().catch(() => null);
   return {
     ok: res?.ok ?? false,
+    reply,
     refusal: reply?.message ?? "Can't reach the server; try again.",
   };
 }

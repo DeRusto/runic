@@ -350,3 +350,46 @@ test("broadcasting needs an admin", async () => {
     403,
   );
 });
+
+const statusOf = async (token: string) =>
+  (
+    await fetch(`http://localhost:${PORT}/api/admin/status`, {
+      headers: { authorization: `Bearer ${token}` },
+    })
+  ).json();
+
+test("the status gives the uptime in seconds and the tick count, both growing", async () => {
+  const token = await adminToken("Watcher");
+  const before = await statusOf(token);
+  await vi.waitFor(async () =>
+    expect((await statusOf(token)).tick).toBeGreaterThan(before.tick),
+  );
+  const after = await statusOf(token);
+  expect(after.uptimeSeconds).toBeGreaterThan(before.uptimeSeconds);
+});
+
+test("save now saves every online player, reports how many, sets the last save and is logged", async () => {
+  const token = await adminToken("Saver");
+  const room = await joinAs("Savee");
+  const lines = await logLinesOf(async () => {
+    const res = await command(token, "save", {});
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ saved: 1 });
+  });
+  expect(readSave(accountNamed("Savee")!.id)).toBeDefined();
+  const { lastSaveAt } = await statusOf(token);
+  expect(Date.now() - lastSaveAt).toBeLessThan(5000);
+  expect(lines).toEqual([
+    expect.stringMatching(/ Saver save everyone \(1 saved\)$/),
+  ]);
+  await room.leave();
+});
+
+test("the status and save now need an admin", async () => {
+  const token = await testToken(PORT, "Nosy");
+  const status = await fetch(`http://localhost:${PORT}/api/admin/status`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+  expect(status.status).toBe(403);
+  expect((await command(token, "save", {})).status).toBe(403);
+});

@@ -221,6 +221,37 @@ const broadcast = createEndpoint(
   },
 );
 
+const status = createEndpoint(
+  "/api/admin/status",
+  { method: "GET", use: [requireAdmin] },
+  async (ctx) => {
+    const room = await worldRoom();
+    if (!room) throw ctx.error(503, { message: "The world is not running" });
+    return {
+      uptimeSeconds: process.uptime(),
+      tick: room.sim.state.tick,
+      /** Milliseconds since the epoch, or null before the first save. */
+      lastSaveAt: room.lastSaveAt?.getTime() ?? null,
+    };
+  },
+);
+
+const saveNow = createEndpoint(
+  "/api/admin/save",
+  { method: "POST", use: [requireAdmin] },
+  async (ctx) => {
+    const room = await worldRoom();
+    if (!room) throw ctx.error(503, { message: "The world is not running" });
+    const saved = room.saveEveryone();
+    logAdminCommand(
+      ctx.context.admin.username,
+      "save",
+      `everyone (${saved} saved)`,
+    );
+    return { saved };
+  },
+);
+
 /** Every `/api/admin/*` endpoint; each one lists `requireAdmin` in `use`. */
 export const adminEndpoints = {
   online,
@@ -230,4 +261,6 @@ export const adminEndpoints = {
   restoreAccount,
   resetAccountPassword,
   broadcast,
+  status,
+  saveNow,
 };

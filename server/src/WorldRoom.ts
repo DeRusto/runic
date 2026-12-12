@@ -85,6 +85,8 @@ export class WorldRoom extends Room {
   autoDispose = false;
   sim = new Simulation(region.tiles, Math.random, region.pools);
   state = this.sim.state;
+  /** When everyone online was last saved, by the timer or an admin; undefined before the first. */
+  lastSaveAt?: Date;
   /** Players whose connection is gone but whose lock still holds them here. */
   private dropped = new Map<
     string,
@@ -386,12 +388,17 @@ export class WorldRoom extends Room {
     this.sim.removePlayer(client.sessionId);
   }
 
-  private saveEveryone() {
-    this.online().forEach((client) => this.save(client));
+  /** Saves every online player now; returns how many had a character to save. */
+  saveEveryone() {
+    const saved = this.online().filter((client) => this.save(client)).length;
+    this.lastSaveAt = new Date();
+    return saved;
   }
 
+  /** False if the client has no character yet, or no longer. */
   private save(client: Client) {
     const save = this.sim.saveOf(client.sessionId);
     if (save) writeSave(client.auth.id, save);
+    return save !== undefined;
   }
 }

@@ -9,16 +9,15 @@ import { MAX_CHAT_LENGTH } from "@runic/shared";
 import {
   adminGet,
   el,
+  POLL_MS,
   runCommand,
   token,
   type AccountRow,
 } from "./adminPage.ts";
-
-/** How often the dashboard reloads its data, with no live push (map #403). */
-const POLL_MS = 5000;
+import { createServerTab } from "./adminServerTab.ts";
 
 type OnlinePlayer = { username: string; dropped: boolean; admin: boolean };
-type Tab = "online" | "accounts";
+type Tab = "online" | "accounts" | "server";
 
 const app = document.querySelector<HTMLElement>("#app")!;
 const refreshed = document.querySelector<HTMLElement>("#refreshed")!;
@@ -50,9 +49,11 @@ const accountsPanel = el(
   search,
   accountsTable,
 );
+const serverTab = createServerTab();
 const tabButtons = {
   online: el("button", { role: "tab", textContent: "Online" }),
   accounts: el("button", { role: "tab", textContent: "All accounts" }),
+  server: el("button", { role: "tab", textContent: "Server" }),
 };
 
 function selectTab(chosen: Tab) {
@@ -61,6 +62,7 @@ function selectTab(chosen: Tab) {
     button.ariaSelected = String(name === tab);
   onlinePanel.hidden = tab !== "online";
   accountsPanel.hidden = tab !== "accounts";
+  serverTab.panel.hidden = tab !== "server";
   void refresh();
 }
 
@@ -99,14 +101,10 @@ function broadcastBox() {
 }
 
 function buildShell() {
-  tabButtons.online.onclick = () => selectTab("online");
-  tabButtons.accounts.onclick = () => selectTab("accounts");
-  // The Server tab arrives with its own issue.
-  tabs.append(
-    tabButtons.online,
-    tabButtons.accounts,
-    el("button", { role: "tab", textContent: "Server", disabled: true }),
-  );
+  for (const [name, button] of Object.entries(tabButtons)) {
+    button.onclick = () => selectTab(name as Tab);
+    tabs.append(button);
+  }
   app.replaceChildren(
     el(
       "div",
@@ -115,6 +113,7 @@ function buildShell() {
       tabs,
       onlinePanel,
       accountsPanel,
+      serverTab.panel,
     ),
     drawer,
   );
@@ -232,10 +231,13 @@ async function refresh() {
     showRefusal("This account is not an admin.");
     return false;
   }
-  const [players, accounts, opened] = await Promise.all([
+  const [players, accounts, opened, status] = await Promise.all([
     listFrom(res),
     tab === "accounts" ? accountsMatching(search.value) : null,
     openName ? accountsMatching(openName) : null,
+    tab === "server"
+      ? adminGet("status").then((reply) => (reply?.ok ? reply.json() : null))
+      : null,
   ]);
   if (!players) {
     refreshed.textContent = "Can't reach the server; retrying";
@@ -244,6 +246,7 @@ async function refresh() {
   if (!tabs.isConnected) buildShell();
   showOnline(players);
   if (accounts) showAccounts(accounts);
+  if (status) await serverTab.show(status);
   if (openName) {
     const lower = openName.toLowerCase();
     const row = (opened as AccountRow[] | null)?.find(
