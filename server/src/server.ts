@@ -1,9 +1,10 @@
 import { fileURLToPath } from "node:url";
-import { matchMaker, Server } from "@colyseus/core";
+import { createRouter, matchMaker, Server } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
 import { WORLD_ROOM } from "@runic/shared";
 import express from "express";
-import { accountRoutes } from "./accounts.ts";
+import { accountEndpoints } from "./accounts.ts";
+import { adminEndpoints } from "./adminRoutes.ts";
 import { openDatabase } from "./db.ts";
 import { WorldRoom } from "./WorldRoom.ts";
 
@@ -22,7 +23,7 @@ export async function startServer(port: number, builtClient = BUILT_CLIENT) {
     // Router endpoints are tried first, so this only sees what /api and /matchmake don't take.
     express: (app) => void app.use(express.static(builtClient)),
   });
-  server.router = accountRoutes;
+  server.router = createRouter({ ...accountEndpoints, ...adminEndpoints });
   server.onShutdown(() => database.shutdown());
   server.define(WORLD_ROOM, WorldRoom);
   // A failed start closes whatever it opened, so a caller can retry cleanly.

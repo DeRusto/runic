@@ -27,7 +27,7 @@ async function boot() {
   await (await openDatabase()).shutdown();
 }
 
-// The newest migrations: Mastery's columns, the health rescale, which adds none, the eight new gear slots, the friends table, the ignores table, the bank, Herblaw, which renames Foraging's column, Woodcutting, Fishing, Cooking, Firemaking, Crafting, Fletching, the quests, Runecrafting, #238's two skills' columns, Thieving's (#250), the melee split, which turns Combat's column into Attack's and Strength's, Agility's (#234), its rigged shortcuts, Ranged's experience with the ammo slot and gear counts (#276), the Ranged stance (#280), the Knight's color and skin tone, Magic's experience (#327), and Prayer's experience and points (#328).
+// The newest migrations: Mastery's columns, the health rescale, which adds none, the eight new gear slots, the friends table, the ignores table, the bank, Herblaw, which renames Foraging's column, Woodcutting, Fishing, Cooking, Firemaking, Crafting, Fletching, the quests, Runecrafting, #238's two skills' columns, Thieving's (#250), the melee split, which turns Combat's column into Attack's and Strength's, Agility's (#234), its rigged shortcuts, Ranged's experience with the ammo slot and gear counts (#276), the Ranged stance (#280), the Knight's color and skin tone, Magic's experience (#327), Prayer's experience and points (#328), and the admin flag on accounts.
 const LATEST_COLUMNS = [
   "mastery_xp",
   "mastery_hundredths",
@@ -61,7 +61,7 @@ const LATEST_COLUMNS = [
   "combat_spell",
   "ability_slots",
 ];
-const LATEST_MIGRATIONS = 27;
+const LATEST_MIGRATIONS = 28;
 
 /** Forgets the newest migration's journal row after its schema changes are undone. */
 function forgetNewestMigration(sqlite: DatabaseSync) {
@@ -70,8 +70,15 @@ function forgetNewestMigration(sqlite: DatabaseSync) {
   );
 }
 
-/** Makes the ability bar's migration pending again. */
+/** Makes the admin flag's migration pending again. */
+function unapplyAdminFlag(sqlite: DatabaseSync) {
+  sqlite.exec("ALTER TABLE accounts DROP COLUMN is_admin");
+  forgetNewestMigration(sqlite);
+}
+
+/** Makes the ability bar's migration pending again, and the admin flag's after it. */
 function unapplyAbilityBar(sqlite: DatabaseSync) {
+  unapplyAdminFlag(sqlite);
   sqlite.exec("ALTER TABLE players DROP COLUMN ability_slots");
   forgetNewestMigration(sqlite);
 }
@@ -131,6 +138,7 @@ function unapplySplit(sqlite: DatabaseSync) {
 /** Makes the newest migrations pending again, as if this build had just added them. */
 function unapplyLatest() {
   const sqlite = new DatabaseSync(path);
+  sqlite.exec("ALTER TABLE accounts DROP COLUMN is_admin");
   unapplySplit(sqlite);
   sqlite.exec("DROP TABLE IF EXISTS friends");
   sqlite.exec("DROP TABLE IF EXISTS ignores");
