@@ -78,6 +78,20 @@ test.each([
   ]);
 });
 
+test("with every roll landing, a Duskite vein gives only its own finds", () => {
+  addAt("a", xpForLevel(DUSKITE_MINING_LEVEL));
+  rolls = [SUCCEED, ...Array<number>(20).fill(0)];
+  expect(gather(DUSKITE)).toEqual([
+    {
+      type: "mine",
+      player: "a",
+      success: true,
+      count: 2,
+      finds: ["bluestone", "murkstone", "strangeMaterial"],
+    },
+  ]);
+});
+
 test.each([
   [0.149, 2],
   [0.15, 1],

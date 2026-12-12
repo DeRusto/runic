@@ -198,6 +198,21 @@ test.each([
   },
 );
 
+test.each([
+  ["Copper", COPPER, 4, 1, ["tin", "strangeMaterial"]],
+  ["Iron", IRON, 6, 2, ["tin", "coal", "strangeMaterial"]],
+  ["Emberite", EMBERITE, 7, 2, ["ashstone", "strangeMaterial"]],
+] as const)(
+  "with every roll landing, %s gives only its own finds",
+  (_tier, vein, x, y, expected) => {
+    addAt("b", xpForLevel(99), x, y);
+    roll = 0;
+    expect(mine(vein, "b")).toEqual([
+      { type: "mine", player: "b", success: true, count: 2, finds: expected },
+    ]);
+  },
+);
+
 test("a double with one free slot puts one ore in it and one on the ground, owned by the miner", () => {
   addAt("b", 0);
   roll = DOUBLE;

@@ -8,7 +8,7 @@ import { promisify } from "node:util";
 import { Client } from "@colyseus/sdk";
 import { JWT } from "@colyseus/auth";
 import { WORLD_ROOM } from "@runic/shared";
-import { afterAll, beforeAll, expect, test } from "vitest";
+import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { startServer } from "./server.ts";
 import { freePort } from "./testToken.ts";
 
@@ -19,11 +19,12 @@ const dbPath = join(dir, "test.db");
 let server: Awaited<ReturnType<typeof startServer>>;
 
 beforeAll(async () => {
-  process.env.DATABASE_PATH = dbPath;
+  vi.stubEnv("DATABASE_PATH", dbPath);
   server = await startServer(PORT);
 });
 afterAll(async () => {
   await server.gracefullyShutdown(false);
+  vi.unstubAllEnvs();
   rmSync(dir, { recursive: true, force: true });
 });
 
