@@ -4,16 +4,17 @@ import { JWT } from "@colyseus/auth";
 import { createEndpoint } from "@colyseus/core";
 import { eq, sql } from "drizzle-orm";
 import type { SQLiteUpdateSetSource } from "drizzle-orm/sqlite-core";
-import { MAX_USERNAME_LENGTH } from "@runic/shared";
+import {
+  isValidPassword,
+  MAX_PASSWORD_LENGTH,
+  MAX_USERNAME_LENGTH,
+  PASSWORD_RULE,
+} from "@runic/shared";
 import { z } from "zod";
 import { db } from "./db.ts";
 import { accounts } from "./schema.ts";
 
 const USERNAME = new RegExp(`^[A-Za-z0-9_]{3,${MAX_USERNAME_LENGTH}}$`);
-const MIN_PASSWORD = 8;
-// scrypt runs on whatever arrives, so an unbounded password is a cheap way to burn CPU
-const MAX_PASSWORD = 200;
-export const PASSWORD_RULE = `Passwords are ${MIN_PASSWORD} to ${MAX_PASSWORD} characters`;
 const scryptAsync = promisify(scrypt) as (
   password: string,
   salt: Buffer,
@@ -71,10 +72,6 @@ export async function accountForToken(token: string) {
   if (!account || account.cutOff) return null;
   if (account.tokenVersion !== payload.tokenVersion) return null;
   return { id: account.id, username: account.username };
-}
-
-export function isValidPassword(password: string) {
-  return password.length >= MIN_PASSWORD && password.length <= MAX_PASSWORD;
 }
 
 /** Also cancels every token issued so far. Returns false if there is no such account. */
@@ -160,7 +157,7 @@ const login = createEndpoint(
     method: "POST",
     body: z.object({
       username: z.string(),
-      password: z.string().max(MAX_PASSWORD),
+      password: z.string().max(MAX_PASSWORD_LENGTH),
     }),
   },
   async (ctx) => {

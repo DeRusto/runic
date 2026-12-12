@@ -86,8 +86,9 @@ test("an admin command writes one log line naming the admin, command and target"
   log.mockRestore();
 });
 
-const kick = (token: string, body: unknown) =>
-  fetch(`http://localhost:${PORT}/api/admin/kick`, {
+/** Runs one admin command as the admin holding `token`. */
+const command = (token: string, name: string, body: unknown) =>
+  fetch(`http://localhost:${PORT}/api/admin/${name}`, {
     method: "POST",
     headers: {
       authorization: `Bearer ${token}`,
@@ -95,6 +96,7 @@ const kick = (token: string, body: unknown) =>
     },
     body: JSON.stringify(body),
   });
+const kick = (token: string, body: unknown) => command(token, "kick", body);
 
 /** A logged-in player, waited for until the room has their character. */
 async function joinAs(username: string, token?: string) {
@@ -174,4 +176,132 @@ test("kicking a player who isn't online, or with no username, is refused", async
 test("kicking needs an admin", async () => {
   const token = await testToken(PORT, "NotBoss");
   expect((await kick(token, { username: "NotBoss" })).status).toBe(403);
+});
+
+const accountsMatching = async (token: string, search: string) =>
+  (
+    await fetch(
+      `http://localhost:${PORT}/api/admin/accounts?search=${encodeURIComponent(search)}`,
+      { headers: { authorization: `Bearer ${token}` } },
+    )
+  ).json();
+
+const login = (username: string, password = "test-password") =>
+  fetch(`http://localhost:${PORT}/api/login`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username, password }),
+  });
+
+/** Every log line written while `run` runs. */
+async function logLinesOf(run: () => Promise<unknown>) {
+  const log = vi.spyOn(console, "log").mockImplementation(() => {});
+  try {
+    await run();
+    return log.mock.calls.map(([line]) => String(line));
+  } finally {
+    log.mockRestore();
+  }
+}
+
+test("all accounts lists every account matching the search, ignoring case, with its status", async () => {
+  const token = await adminToken("ListBoss");
+  await testToken(PORT, "List_Off");
+  const room = await joinAs("List_On");
+  expect(await accountsMatching(token, "LIST_")).toEqual([
+    { username: "List_Off", online: false, cutOff: false, admin: false },
+    { username: "List_On", online: true, cutOff: false, admin: false },
+  ]);
+  expect(await accountsMatching(token, "listboss")).toEqual([
+    { username: "ListBoss", online: false, cutOff: false, admin: true },
+  ]);
+  await room.leave();
+});
+
+test("all accounts needs an admin", async () => {
+  const token = await testToken(PORT, "Snoop");
+  const res = await fetch(`http://localhost:${PORT}/api/admin/accounts`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+  expect(res.status).toBe(403);
+});
+
+test("cutting off an offline account bars its login, and restoring lets it back, each logged", async () => {
+  const token = await adminToken("CutBoss");
+  await testToken(PORT, "Sleeper");
+  const lines = await logLinesOf(async () => {
+    expect(
+      (await command(token, "cut-off", { username: "sleeper" })).status,
+    ).toBe(200);
+    expect((await login("Sleeper")).status).toBe(403);
+    expect(await accountsMatching(token, "sleeper")).toEqual([
+      { username: "Sleeper", online: false, cutOff: true, admin: false },
+    ]);
+    expect(
+      (await command(token, "restore", { username: "Sleeper" })).status,
+    ).toBe(200);
+    expect((await login("Sleeper")).status).toBe(200);
+  });
+  expect(lines).toContainEqual(
+    expect.stringMatching(/ CutBoss cut-off Sleeper$/),
+  );
+  expect(lines).toContainEqual(
+    expect.stringMatching(/ CutBoss restore Sleeper$/),
+  );
+});
+
+test("cutting off an online player removes them at once", async () => {
+  const token = await adminToken("CutBoss2");
+  const room = await joinAs("Roamer");
+  const closed = new Promise<number>((resolve) => room.onLeave(resolve));
+  expect((await command(token, "cut-off", { username: "Roamer" })).status).toBe(
+    200,
+  );
+  expect(await closed).toBe(CloseCode.CONSENTED);
+  expect((await login("Roamer")).status).toBe(403);
+});
+
+test("resetting a password takes a new one within the rule and never logs it", async () => {
+  const token = await adminToken("PassBoss");
+  await testToken(PORT, "Forgetful");
+  expect(
+    (
+      await command(token, "reset-password", {
+        username: "Forgetful",
+        password: "short",
+      })
+    ).status,
+  ).toBe(400);
+  const lines = await logLinesOf(async () =>
+    expect(
+      (
+        await command(token, "reset-password", {
+          username: "Forgetful",
+          password: "brand-new-pass",
+        })
+      ).status,
+    ).toBe(200),
+  );
+  expect((await login("Forgetful")).status).toBe(401);
+  expect((await login("Forgetful", "brand-new-pass")).status).toBe(200);
+  expect(lines).toEqual([
+    expect.stringMatching(/ PassBoss reset-password Forgetful$/),
+  ]);
+});
+
+test("cut off, restore and reset password are refused on an admin and on an unknown account", async () => {
+  const token = await adminToken("Shield");
+  await adminToken("Shielded");
+  for (const name of ["cut-off", "restore", "reset-password"]) {
+    const body = { password: "another-password" };
+    expect(
+      (await command(token, name, { ...body, username: "Shielded" })).status,
+    ).toBe(403);
+    expect(
+      (await command(token, name, { ...body, username: "Shield" })).status,
+    ).toBe(403);
+    expect(
+      (await command(token, name, { ...body, username: "Nobody" })).status,
+    ).toBe(404);
+  }
 });
