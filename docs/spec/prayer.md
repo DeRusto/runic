@@ -74,7 +74,7 @@ A player turns prayers on and off from the Prayer tab. Nine boost prayers stand 
 
 An Accuracy prayer adds its points to the player's chance to land with every style, on the same scale as worn Accuracy and before the combat triangle moves it. A Might prayer adds to a landed hit with every style, on top of a Might potion. An Avoidance prayer adds to the player's Avoidance against every enemy, on top of an Avoidance potion; an enemy still keeps its 5% chance to hit. Prayers add on top of gear Virtues and potions.
 
-A ward halves an enemy's landed hit of its style after armour, rounding up, so a landed hit never falls to 0. It leaves the enemy's chance to hit, the player's block and an elite's critical alone, so a warded player is never safe. The Thornling fights with ranged, the Skeleton Mage with magic, and every other enemy with melee. The magic ward halves the Skeleton Mage's damage and leaves its hold: a landed hit still holds the player.
+A ward halves an enemy's landed hit of its style after armour, rounding up, so a landed hit never falls to 0. It leaves the enemy's chance to hit, the player's block and an elite's critical alone, so a warded player is never safe. The Thornling and the Outlaw archer fight with ranged, the Skeleton Mage with magic, and every other enemy with melee. The magic ward halves the Skeleton Mage's damage and leaves its hold: a landed hit still holds the player.
 
 One step of each ladder runs at a time: turning on another step turns the first off. One ward runs at a time, and a new ward turns the old one off. Different ladders and a ward run together, and their drains add up.
 

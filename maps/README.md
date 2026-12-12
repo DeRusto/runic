@@ -20,6 +20,8 @@ The south wall's double gate at x 18–19, row 63, is open: the town's south roa
 
 The Wilderness fills x 2–33 in the south-west, with its shallow band at y 71–82 and its deep band at y 83–94. The road continues south through its standing stones. The `wildernessBand` rectangles mark which tiles count as inside, and walkable standing stones mark the outer border. Each band has ten fixed trees and a vein pool with eight active veins across twelve spots. The deep band also holds the one `bloodthornBush` pool, with two active bushes across four spots on small thicket patches in its west half (#393).
 
+The outlaws' ruined camp (#395) fills x 10–17, y 84–87 in the deep band: broken columns, crates, a barrel and a rock, with no NPC, station, stall or bank. Six `outlaw` and two `outlawArcher` homes sit inside it, and outlaws wander only 3 tiles from their homes inside the deep band, so they stay around the camp.
+
 Briarwolves roam the shallow band in three packs. Place each pack as three `enemyHome` points with `enemy: briarwolf` and the same `pack` string. Leave room for all three to take a step together (#394).
 
 The map is 160×96. The Saltfen (#396) fills about 32×32 tiles east of column 127, with a marsh at x 128–152, y 52–83 and sea around it. From the town, take the existing south gate at x 18–19, then head east along y 64–65. The route crosses the former map edge south of the gate wall and stays outside the Wilderness. Sea tiles block walking, and every sea bank tile is a spot in one `sea` fishing pool.
@@ -42,16 +44,16 @@ Whether a feature tile blocks walking comes from its `blocks` property in the ti
 
 An object's class is one of these:
 
-| Class            | Needs                                                                                                                                                                       |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `respawn`        | Nothing. There's exactly one                                                                                                                                                |
-| `enemyHome`      | An `enemy` string property: `spider`, `thornling`, `fenwing`, `gorger`, `cairnWarden`, `skeleton`, `skeletonMage`, `imp`, `tarnOx`, `bristleback`, `cinderhorn`, `screeRam` |
-| `npc`            | Its name: a villager id, `odo`, `marta`, `aldous`, `bram`, `tamsin`, `hollis`, `shrineKeeper`                                                                               |
-| `mark`           | Its name: a mark id, `drunk`                                                                                                                                                |
-| `stop`           | Its name: one of Jory's stops, `villageSquare` or `pickstead`. At most one of each, on ground that doesn't block. Jory stands on one at a time (#391)                       |
-| `wildernessBand` | A rectangle snapped to the grid and named `shallow` or `deep`. Bands can cover features and other placements.                                                               |
-| `sitePool`       | A rectangle with `site` (`vein`, `bush`, `fishingSpot`), `kind` and `active` (an int)                                                                                       |
-| `siteSpot`       | A point inside a `sitePool`, on a tile that doesn't block, or on water for a fishing spot. Where pools overlap, its name is the `kind` of the pool it belongs to            |
+| Class            | Needs                                                                                                                                                                                                              |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `respawn`        | Nothing. There's exactly one                                                                                                                                                                                       |
+| `enemyHome`      | An `enemy` string property: `spider`, `thornling`, `fenwing`, `gorger`, `cairnWarden`, `skeleton`, `skeletonMage`, `imp`, `tarnOx`, `bristleback`, `cinderhorn`, `screeRam`, `briarwolf`, `outlaw`, `outlawArcher` |
+| `npc`            | Its name: a villager id, `odo`, `marta`, `aldous`, `bram`, `tamsin`, `hollis`, `shrineKeeper`                                                                                                                      |
+| `mark`           | Its name: a mark id, `drunk`                                                                                                                                                                                       |
+| `stop`           | Its name: one of Jory's stops, `villageSquare` or `pickstead`. At most one of each, on ground that doesn't block. Jory stands on one at a time (#391)                                                              |
+| `wildernessBand` | A rectangle snapped to the grid and named `shallow` or `deep`. Bands can cover features and other placements.                                                                                                      |
+| `sitePool`       | A rectangle with `site` (`vein`, `bush`, `fishingSpot`), `kind` and `active` (an int)                                                                                                                              |
+| `siteSpot`       | A point inside a `sitePool`, on a tile that doesn't block, or on water for a fishing spot. Where pools overlap, its name is the `kind` of the pool it belongs to                                                   |
 
 ## Before committing
 

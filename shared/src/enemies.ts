@@ -15,6 +15,8 @@ export type EnemyKind =
   | "cinderhorn"
   | "screeRam"
   | "briarwolf"
+  | "outlaw"
+  | "outlawArcher"
   | "skeletonMage"
   | "cairnWarden"
   | "imp";
@@ -67,6 +69,23 @@ const coinRow = (fewest: number, most: number): LootCategoryRow => ({
   category: "coin",
   chance: 1 / 3,
   items: [{ item: "coins", count: [fewest, most] }],
+});
+
+/** What an outlaw carries to eat, one pick in two (#395). */
+const outlawFoodRow: LootCategoryRow = {
+  category: "material",
+  chance: 1 / 2,
+  items: [
+    { item: "cookedTrout", weight: 2 },
+    { item: "cookedPike", weight: 1 },
+  ],
+};
+
+/** An outlaw's gear row: a piece below the Duskite tier, one pick in five (#395, #384). */
+const outlawGearRow = (items: readonly ItemId[]): LootCategoryRow => ({
+  category: "gear",
+  chance: 1 / 5,
+  items: items.map((item) => ({ item })),
 });
 
 /** Hit chances are 0..1. Damage on a hit is any whole number from 100 to maxDamage. */
@@ -512,6 +531,76 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
       ]),
     ],
   },
+  // #395: the deep band's armed people, band 30. Most swing a blade; a few shoot. Both attack
+  // on sight at any level, and they sit between the Scree Ram's numbers and the elite's gear tier.
+  outlaw: {
+    level: 30,
+    // Its elite row is Duskite gear taken from its victims, the default set (#377, #395).
+    elitePieces: ["sword", "bow", "chestplate", "helmet"],
+    health: 4800,
+    hitChance: 0.6,
+    accuracy: 10,
+    style: "melee",
+    maxDamage: 700,
+    swingIntervalTicks: 8,
+    firstSwingDelayTicks: 4,
+    returnTicks: 200,
+    wanderChance: 0.1,
+    wanderTiles: 3,
+    noticeTiles: 5,
+    leashTiles: 6,
+    bone: { item: "heavyBones", chance: BONE_DROP_CHANCE },
+    loot: [
+      outlawFoodRow,
+      outlawGearRow([
+        "emberiteSword",
+        "brightemberSword",
+        "emberiteShield",
+        "brightemberShield",
+        "emberiteHelmet",
+        "brightemberChestplate",
+      ]),
+      coinRow(24, 58),
+      curioRow([
+        ["loadedDice", 6],
+        ["ransomNote", 3],
+        ["misspelledWantedPoster", 1],
+      ]),
+    ],
+  },
+  outlawArcher: {
+    level: 30,
+    elitePieces: ["bow", "chestplate", "helmet"],
+    health: 4000,
+    hitChance: 0.6,
+    accuracy: 10,
+    style: "ranged",
+    reachTiles: 5,
+    maxDamage: 600,
+    swingIntervalTicks: 8,
+    firstSwingDelayTicks: 4,
+    returnTicks: 200,
+    wanderChance: 0.1,
+    wanderTiles: 3,
+    noticeTiles: 6,
+    leashTiles: 7,
+    bone: { item: "heavyBones", chance: BONE_DROP_CHANCE },
+    loot: [
+      outlawFoodRow,
+      outlawGearRow([
+        "charwoodBow",
+        "emberiteHelmet",
+        "brightemberChestplate",
+        "brightemberGloves",
+      ]),
+      coinRow(20, 50),
+      curioRow([
+        ["frayedBowstring", 6],
+        ["mismatchedFletching", 3],
+        ["thirdPlaceRibbon", 1],
+      ]),
+    ],
+  },
 };
 
 /**
@@ -531,4 +620,6 @@ export const AREA_TIER_LEVEL: Record<EnemyKind, number> = {
   cinderhorn: 20,
   screeRam: 30,
   briarwolf: 20,
+  outlaw: 30,
+  outlawArcher: 30,
 };

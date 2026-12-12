@@ -49,6 +49,12 @@ const CURIO_ICONS: Record<CurioId, ItemId> = {
   headbuttWaiver: "parcel",
   gnawedBuckle: "ironRing",
   chewedWarningSign: "birchLog",
+  loadedDice: "tin",
+  ransomNote: "parcel",
+  misspelledWantedPoster: "parcel",
+  frayedBowstring: "arrowShaft",
+  mismatchedFletching: "feather",
+  thirdPlaceRibbon: "copperAmulet",
 };
 
 /** Where an item's or tool's icon is. The PNGs are rendered by client/render-icons and committed. An improved item shows its common form's, and a curio the one it borrows. */

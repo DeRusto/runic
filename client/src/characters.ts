@@ -353,6 +353,29 @@ export const ENEMY_LOOKS: Record<EnemyKind, EnemyLook> = {
     death: "AnimalArmature|Death",
     returns: "reappear",
   },
+  // #395: hooded outlaws in the Rogue's cloak on the players' rig; the melee one carries a blade, the archer shoots empty-handed as no bow model is committed.
+  outlaw: {
+    name: "Outlaw",
+    file: "Rogue_Hooded.glb",
+    fit: { height: HEIGHT },
+    clips: "players",
+    held: [{ file: "sword_A.gltf", slot: "handslotr" }],
+    armed: true,
+    swing: armedSwing,
+    death: "Death_A",
+    hit: "Hit_A",
+    returns: "reappear",
+  },
+  outlawArcher: {
+    name: "Outlaw archer",
+    file: "Rogue_Hooded.glb",
+    fit: { height: HEIGHT },
+    clips: "players",
+    swing: () => BOW_SHOT,
+    death: "Death_A",
+    hit: "Hit_A",
+    returns: "reappear",
+  },
 };
 
 /** Gives every elite a name, including kinds that have no ordinary pointer label. */

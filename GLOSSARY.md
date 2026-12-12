@@ -222,6 +222,8 @@ An item an enemy leaves that has no use beyond its description and a few coins a
 - Cinderhorn: Charred horn tip, Smoke ring.
 - Scree Ram: Horn shaving, Gravel pouch, Headbutt waiver.
 - Briarwolf: Gnawed buckle, Chewed warning sign.
+- Outlaw: Loaded dice, Ransom note, Misspelled wanted poster.
+- Outlaw archer: Frayed bowstring, Mismatched fletching, Third-place ribbon.
 
 _Avoid_: Flavour item, trinket, junk
 
@@ -306,8 +308,12 @@ The hide creature that grazes in herds in the Grimfells, away from Pickstead, th
 _Avoid_: Goat, mountain ram
 
 **Outlaw**:
-The enemy of the Wilderness's deep band, band 30: an armed person, mostly melee with some bows, who attacks every player on sight whatever their level. Outlaws carry coins and food, and the elite outlaw's row gives Duskite gear (#378).
+The enemy of the Wilderness's deep band, band 30: an armed person who attacks every player on sight whatever their level. Most swing a blade, and a few, the Outlaw archers, shoot a bow from 5 tiles. They gather at the ruined camp, carry coins, food and gear below the Duskite tier, and the elite outlaw's row gives Duskite gear (#378, #395).
 _Avoid_: Bandit, brigand, player killer
+
+**Ruined camp**:
+The deep band's heart, where the outlaws gather: broken columns, crates and barrels with no NPC, station, stall or bank, so every haul is carried out (#378, #395).
+_Avoid_: Hideout, fort
 
 **Briarwolf**:
 A band-20 beast that roams the Wilderness's shallow band in packs of three. It attacks any player within notice range, whatever their level. It leaves Briarwolf hide, bones and curios, and an elite can leave an Emberite piece from its hoard (#394).
