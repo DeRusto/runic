@@ -175,6 +175,7 @@ type EnemyFit = { height: number } | { width: number };
 type EnemyLook = {
   name?: string;
   file: string;
+  repaintAtlas?: (map: THREE.Texture) => THREE.Texture;
   fit: EnemyFit;
   clips: "own" | "players";
   gait?: typeof PLAYER_GAIT;
@@ -367,6 +368,7 @@ export const ENEMY_LOOKS: Record<EnemyKind, EnemyLook> = {
   outlaw: {
     name: "Outlaw",
     file: "Rogue_Hooded.glb",
+    repaintAtlas: darkRogueAtlas,
     fit: { height: HEIGHT },
     clips: "players",
     held: [{ file: "sword_A.gltf", slot: "handslotr" }],
@@ -379,6 +381,7 @@ export const ENEMY_LOOKS: Record<EnemyKind, EnemyLook> = {
   outlawArcher: {
     name: "Outlaw archer",
     file: "Rogue_Hooded.glb",
+    repaintAtlas: darkRogueAtlas,
     fit: { height: HEIGHT },
     clips: "players",
     swing: () => BOW_SHOT,
@@ -859,6 +862,36 @@ function greyVersion(map: THREE.Texture) {
   return grey;
 }
 
+function darkRogueAtlas(map: THREE.Texture) {
+  const image = map.image as ImageBitmap;
+  const canvas = document.createElement("canvas");
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const context = canvas.getContext("2d")!;
+  context.drawImage(image, 0, 0);
+  // The Rogue atlas is eight columns by four rows. The green cloth uses columns 0 and 1 of row 1.
+  const swatchWidth = image.width / 8;
+  const swatchHeight = image.height / 4;
+  const cloth = context.getImageData(
+    0,
+    swatchHeight,
+    2 * swatchWidth,
+    swatchHeight,
+  );
+  const pixels = cloth.data;
+  for (let i = 0; i < pixels.length; i += 4) {
+    const grey =
+      0.2126 * pixels[i]! + 0.7152 * pixels[i + 1]! + 0.0722 * pixels[i + 2]!;
+    const charcoal = grey * 0.38;
+    pixels[i] = pixels[i + 1] = pixels[i + 2] = charcoal;
+  }
+  context.putImageData(cloth, 0, swatchHeight);
+  const dark = new THREE.CanvasTexture(canvas);
+  dark.flipY = map.flipY;
+  dark.colorSpace = map.colorSpace;
+  return dark;
+}
+
 export function paintGear(
   model: THREE.Object3D,
   { tint, glow }: TierLook,
@@ -1084,6 +1117,24 @@ export async function loadEnemies(loadModel: LoadModel = fetchModel) {
           ? size.height / box.y
           : size.width / Math.max(box.x, box.z),
       );
+      const { repaintAtlas } = look;
+      if (repaintAtlas) {
+        const painted = new Map<THREE.Texture, THREE.Texture>();
+        scene.traverse((o) => {
+          if (!(o instanceof THREE.Mesh)) return;
+          const material = o.material;
+          if (
+            !(material instanceof THREE.MeshStandardMaterial) ||
+            !material.map
+          )
+            return;
+          const map = material.map;
+          if (!painted.has(map)) painted.set(map, repaintAtlas(map));
+          // The source material can still be shared with figures that need the original atlas.
+          o.material = material.clone();
+          o.material.map = painted.get(map)!;
+        });
+      }
       for (const [index, model] of held.entries()) {
         castShadows(model.scene);
         scene.getObjectByName(look.held![index]!.slot)!.add(model.scene);

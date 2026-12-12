@@ -648,6 +648,70 @@ describe("loadEnemies", () => {
     ).toBe("handslotl");
     expect(warden.alwaysArmed).toBe(true);
   });
+
+  it("gives both outlaws a private dark atlas while preserving the Rogue atlas and blade", async () => {
+    const atlas = new THREE.Texture({ width: 1024, height: 1024 });
+    atlas.flipY = false;
+    atlas.colorSpace = THREE.SRGBColorSpace;
+    const shared = new THREE.MeshStandardMaterial({ map: atlas });
+    const load = async (path: string) => {
+      const model = await fakeModel(path);
+      if (path === "Rogue_Hooded.glb" || path === "sword_A.gltf") {
+        (model.scene.children[0] as THREE.Mesh).material = shared;
+      }
+      return model;
+    };
+    const context = {
+      drawImage: vi.fn(),
+      getImageData: vi.fn(() => ({
+        data: new Uint8ClampedArray([0, 160, 80, 255, 0, 120, 100, 255]),
+      })),
+      putImageData: vi.fn(),
+    };
+    vi.stubGlobal("document", {
+      createElement: () => ({ getContext: () => context }),
+    });
+    try {
+      const newEnemy = await loadEnemies(load);
+      const outlaw = newEnemy.outlaw(tile);
+      const archer = newEnemy.outlawArcher(tile);
+      const body = (figure: Figure) =>
+        (figure.model.children[0] as THREE.Mesh)
+          .material as THREE.MeshStandardMaterial;
+      for (const figure of [outlaw, archer]) {
+        expect(body(figure).map).toBeInstanceOf(THREE.CanvasTexture);
+        expect(body(figure).map).toMatchObject({
+          flipY: false,
+          colorSpace: THREE.SRGBColorSpace,
+        });
+      }
+      expect(context.getImageData.mock.calls).toEqual([
+        [0, 256, 256, 256],
+        [0, 256, 256, 256],
+      ]);
+      expect(context.putImageData.mock.calls).toEqual([
+        [
+          { data: new Uint8ClampedArray([46, 46, 46, 255, 35, 35, 35, 255]) },
+          0,
+          256,
+        ],
+        [
+          { data: new Uint8ClampedArray([46, 46, 46, 255, 35, 35, 35, 255]) },
+          0,
+          256,
+        ],
+      ]);
+      expect(body(newEnemy.outlaw(tile)).map).toBe(body(outlaw).map);
+      expect(body(newEnemy.outlaw(tile))).not.toBe(body(outlaw));
+      const blade = outlaw.model.getObjectByName("sword_A.gltf")!;
+      expect((blade.children[0] as THREE.Mesh).material).toMatchObject({
+        map: atlas,
+      });
+      expect(shared.map).toBe(atlas);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
 
 describe("the owner's Meshy villagers", () => {
