@@ -75,6 +75,14 @@ export function addPanel(
     open.push(pressed);
     restack();
   };
+  // A panel's height changes while it is open (a folding section opens, a list grows), and its
+  // CSS cap is measured from the screen's top, so it is moved back up to stay above the bar.
+  if (typeof ResizeObserver !== "undefined")
+    new ResizeObserver(() => {
+      const last = leftAt.get(element);
+      if (last && open.some((p) => p.element === element))
+        moveTo(element, last.left, last.top);
+    }).observe(element);
   const titleBar = element.querySelector("h2")!;
   titleBar.onpointerdown = (event) => {
     if ((event.target as HTMLElement).tagName === "BUTTON") return;
