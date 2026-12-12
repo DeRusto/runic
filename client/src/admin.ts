@@ -81,10 +81,10 @@ function broadcastBox() {
   );
   form.onsubmit = async (event) => {
     event.preventDefault();
-    const { ok, refusal } = await runCommand("broadcast", {
-      message: input.value,
-    });
-    if (ok) input.value = "";
+    const message = input.value;
+    const { ok, refusal } = await runCommand("broadcast", { message });
+    // Typing while it sent starts the next message, so that stays.
+    if (ok && input.value === message) input.value = "";
     note.textContent = ok
       ? `Sent at ${new Date().toLocaleTimeString()}`
       : refusal;
