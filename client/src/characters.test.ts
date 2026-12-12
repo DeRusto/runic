@@ -661,7 +661,13 @@ describe("loadEnemies", () => {
       }
       return model;
     };
-    const context = { filter: "none", drawImage: vi.fn() };
+    const context = {
+      drawImage: vi.fn(),
+      getImageData: vi.fn(() => ({
+        data: new Uint8ClampedArray([0, 160, 80, 255, 0, 120, 100, 255]),
+      })),
+      putImageData: vi.fn(),
+    };
     vi.stubGlobal("document", {
       createElement: () => ({ getContext: () => context }),
     });
@@ -679,6 +685,22 @@ describe("loadEnemies", () => {
           colorSpace: THREE.SRGBColorSpace,
         });
       }
+      expect(context.getImageData.mock.calls).toEqual([
+        [0, 256, 256, 256],
+        [0, 256, 256, 256],
+      ]);
+      expect(context.putImageData.mock.calls).toEqual([
+        [
+          { data: new Uint8ClampedArray([46, 46, 46, 255, 35, 35, 35, 255]) },
+          0,
+          256,
+        ],
+        [
+          { data: new Uint8ClampedArray([46, 46, 46, 255, 35, 35, 35, 255]) },
+          0,
+          256,
+        ],
+      ]);
       expect(body(newEnemy.outlaw(tile)).map).toBe(body(outlaw).map);
       expect(body(newEnemy.outlaw(tile))).not.toBe(body(outlaw));
       const blade = outlaw.model.getObjectByName("sword_A.gltf")!;

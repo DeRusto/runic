@@ -869,11 +869,23 @@ function darkRogueAtlas(map: THREE.Texture) {
   canvas.height = image.height;
   const context = canvas.getContext("2d")!;
   context.drawImage(image, 0, 0);
-  // The first two swatches in the second row are the Rogue's green cloth.
-  const width = image.width / 4;
-  const height = image.height / 4;
-  context.filter = "grayscale(1) brightness(0.38)";
-  context.drawImage(image, 0, height, width, height, 0, height, width, height);
+  // The Rogue atlas is eight columns by four rows. The green cloth uses columns 0 and 1 of row 1.
+  const swatchWidth = image.width / 8;
+  const swatchHeight = image.height / 4;
+  const cloth = context.getImageData(
+    0,
+    swatchHeight,
+    2 * swatchWidth,
+    swatchHeight,
+  );
+  const pixels = cloth.data;
+  for (let i = 0; i < pixels.length; i += 4) {
+    const grey =
+      0.2126 * pixels[i]! + 0.7152 * pixels[i + 1]! + 0.0722 * pixels[i + 2]!;
+    const charcoal = grey * 0.38;
+    pixels[i] = pixels[i + 1] = pixels[i + 2] = charcoal;
+  }
+  context.putImageData(cloth, 0, swatchHeight);
   const dark = new THREE.CanvasTexture(canvas);
   dark.flipY = map.flipY;
   dark.colorSpace = map.colorSpace;
@@ -1118,6 +1130,7 @@ export async function loadEnemies(loadModel: LoadModel = fetchModel) {
             return;
           const map = material.map;
           if (!painted.has(map)) painted.set(map, repaintAtlas(map));
+          // The source material can still be shared with figures that need the original atlas.
           o.material = material.clone();
           o.material.map = painted.get(map)!;
         });
