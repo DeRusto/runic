@@ -1,11 +1,5 @@
-import {
-  cutOff,
-  isValidPassword,
-  PASSWORD_RULE,
-  resetPassword,
-  restore,
-  setAdmin,
-} from "./accounts.ts";
+import { isValidPassword, PASSWORD_RULE } from "@runic/shared";
+import { cutOff, resetPassword, restore, setAdmin } from "./accounts.ts";
 import { openDatabase } from "./db.ts";
 
 const USAGE =

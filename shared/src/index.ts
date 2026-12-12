@@ -108,6 +108,14 @@ export type ChatLine = {
 export const PRIVATE_LINE = "privateLine";
 /** The longest username an account can have. */
 export const MAX_USERNAME_LENGTH = 12;
+export const MIN_PASSWORD_LENGTH = 8;
+// scrypt runs on whatever arrives, so an unbounded password is a cheap way to burn CPU
+export const MAX_PASSWORD_LENGTH = 200;
+/** The sentence shown when a password is refused. */
+export const PASSWORD_RULE = `Passwords are ${MIN_PASSWORD_LENGTH} to ${MAX_PASSWORD_LENGTH} characters`;
+export const isValidPassword = (password: string) =>
+  password.length >= MIN_PASSWORD_LENGTH &&
+  password.length <= MAX_PASSWORD_LENGTH;
 /** The longest chat command line: `/pm`, the longest username and a full-length message. */
 export const MAX_CHAT_LINE_LENGTH =
   "/pm ".length + MAX_USERNAME_LENGTH + " ".length + MAX_CHAT_LENGTH;
