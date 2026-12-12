@@ -10,9 +10,9 @@ const resizeCallbacks = new Map<object, () => void>();
 vi.stubGlobal(
   "ResizeObserver",
   class {
-    constructor(private callback: () => void) {}
-    observe(element: object) {
-      resizeCallbacks.set(element, this.callback);
+    constructor(private callback: (entries: { target: object }[]) => void) {}
+    observe(target: object) {
+      resizeCallbacks.set(target, () => this.callback([{ target }]));
     }
   },
 );

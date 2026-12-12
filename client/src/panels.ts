@@ -32,6 +32,24 @@ const without = (element: HTMLElement) => {
   return i < 0 ? undefined : open.splice(i, 1)[0];
 };
 
+/**
+ * A panel's size changes while it is open (a folding section opens, a list grows), and its CSS
+ * cap is measured from the screen's top, so an open panel is moved back up above the bar. One
+ * watcher serves every panel: observing an element again, as a rejoin does, is a no-op.
+ */
+let sizeWatcher: ResizeObserver | undefined;
+const watchSize = (element: HTMLElement) => {
+  if (typeof ResizeObserver === "undefined") return;
+  sizeWatcher ??= new ResizeObserver((entries) => {
+    for (const { target } of entries) {
+      const last = leftAt.get(target as HTMLElement);
+      if (last && open.some((p) => p.element === target))
+        moveTo(target as HTMLElement, last.left, last.top);
+    }
+  });
+  sizeWatcher.observe(element);
+};
+
 /** Moves a panel as near to `left`, `top` as stays fully on screen and above the bottom bar. */
 const moveTo = (element: HTMLElement, left: number, top: number) => {
   const right = innerWidth - element.offsetWidth;
@@ -75,14 +93,7 @@ export function addPanel(
     open.push(pressed);
     restack();
   };
-  // A panel's height changes while it is open (a folding section opens, a list grows), and its
-  // CSS cap is measured from the screen's top, so it is moved back up to stay above the bar.
-  if (typeof ResizeObserver !== "undefined")
-    new ResizeObserver(() => {
-      const last = leftAt.get(element);
-      if (last && open.some((p) => p.element === element))
-        moveTo(element, last.left, last.top);
-    }).observe(element);
+  watchSize(element);
   const titleBar = element.querySelector("h2")!;
   titleBar.onpointerdown = (event) => {
     if ((event.target as HTMLElement).tagName === "BUTTON") return;
