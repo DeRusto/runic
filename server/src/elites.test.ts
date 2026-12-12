@@ -395,6 +395,33 @@ test("an elite Skeleton gives no piece when the row's roll misses 1 in 4", () =>
   expect(drops.filter(([, item]) => item!.startsWith("iron"))).toEqual([]);
 });
 
+test("a Saltback leaves hide, a cut, heavy bones and a curio when the rolls land", () => {
+  const { sim, add, kill } = encounter("4");
+  add("a", 1, { attackXp: 400_000, strengthXp: 400_000 });
+  kill("a");
+  expect(
+    [...sim.state.groundItems.values()].map(({ item, count, owner }) => [
+      item,
+      count,
+      owner,
+    ]),
+  ).toEqual([
+    ["saltbackHide", 1, "a"],
+    ["rawSaltback", 1, "a"],
+    ["saltCrust", 1, "a"],
+    ["heavyBones", 1, "a"],
+  ]);
+});
+
+test("each damager can find Duskite gloves in an elite Saltback's hoard", () => {
+  const { drops, told } = eliteLoot("saltback", 0, ["a", "b"]);
+  expect(drops).toContainEqual(["a", "duskiteGloves:rare:fortitude"]);
+  expect(drops).toContainEqual(["b", "duskiteGloves:rare:fortitude"]);
+  expect(told).toContain(
+    "From its hoard, you find [Duskite gloves of Fortitude]. It is on the ground.",
+  );
+});
+
 test("an elite Cinderhorn's Emberite piece lands as a hoard", () => {
   const { drops, told } = eliteLoot("cinderhorn", 0);
   expect(drops).toContainEqual(["a", "emberiteGloves:rare:fortitude"]);

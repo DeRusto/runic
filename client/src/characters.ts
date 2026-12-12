@@ -337,6 +337,16 @@ export const ENEMY_LOOKS: Record<EnemyKind, EnemyLook> = {
     death: "dead",
     returns: "reappear",
   },
+  saltback: {
+    name: "Saltback",
+    file: "Saltback.glb",
+    fit: { width: 1.65 },
+    clips: "own",
+    gait: { idle: "idle", move: "walk", moveSpeed: 1.5, fight: "idle" },
+    swing: () => ({ clip: "attack", contactMs: 550 }),
+    death: "dead",
+    returns: "reappear",
+  },
   briarwolf: {
     name: "Briarwolf",
     file: "Briarwolf.glb",

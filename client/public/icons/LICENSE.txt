@@ -147,3 +147,7 @@ leafTunic.png, brownPants.png, burlapBoots.png
 cairnstoneFragment.png
     Drawn procedurally for Runic as a grey stone chip. No pack and no model
     behind it.
+
+Saltback hide and raw Saltback are recoloured from screeHide.png and
+rawScreeRam.png. Saltback gloves and boots are recoloured from the Duskite
+gloves and boots. Each follows the source icon’s licence.

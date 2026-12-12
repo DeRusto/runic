@@ -25,6 +25,7 @@ Each player who damaged an enemy rolls its loot table and then independently rol
 | Tarn Ox | Bones | 2 in 3 | Tarn hide and raw tarn ox (every kill) |
 | Bristleback | Bones | 2 in 3 | Bristle hide and raw bristleback (every kill) |
 | Cinderhorn | Heavy bones | 2 in 3 | Cinder hide and raw cinderhorn (every kill) |
+| Saltback | Heavy bones | 2 in 3 | Saltback hide and raw Saltback (every kill), curios, and a Duskite hoard roll for elites (#398) |
 | Fenwing | Bones | 2 in 3 | 3 to 6 feathers and raw fenwing (every kill) |
 | Spider | None | | Spider silk and one raw spider leg (every kill) |
 | Imp | None | | Coins (1 in 3, see §4) and curios (#382) |
@@ -33,7 +34,9 @@ Both stack to 20 in the inventory and can be banked. Their store values are 4 co
 
 ## 3. Raw Cuts
 
-Every damager earns one raw cut from a Fenwing, Tarn Ox, Spider, Bristleback or Cinderhorn, alongside the loot in §2. These drops use guaranteed material rows with a fixed count of one, so they take no random rolls. Each elite damager earns two cuts under the usual material rule. The Tarn Ox always returns ordinary. Raw cuts stack to 20 and serve as [Cooking materials](cooking.md). Marta values raw Tarn Ox, Fenwing, Spider legs, Bristleback and Cinderhorn at 3, 4, 5, 8 and 12 coins respectively.
+Every damager earns one raw cut from a Fenwing, Tarn Ox, Spider, Bristleback or Cinderhorn, alongside the loot in §2. These drops use guaranteed material rows with a fixed count of one, so they take no random rolls. Each elite damager earns two cuts under the usual material rule. The Tarn Ox always returns ordinary. Raw cuts stack to 20. Those five cuts serve as [Cooking materials](cooking.md). Marta values raw Tarn Ox, Fenwing, Spider legs, Bristleback and Cinderhorn at 3, 4, 5, 8 and 12 coins respectively.
+
+The Saltback leaves one raw cut per damager, or two when elite. Raw Saltback has a store value of 20 coins and sells for 8 (#398).
 
 ## 4. Coins and elemental runes
 

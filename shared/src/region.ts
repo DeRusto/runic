@@ -122,6 +122,7 @@ export const TILE_KINDS = {
   Q: { ground: "ashen", enemy: "cinderhorn", blocks: false },
   // #390: the Grimfells' hide beast.
   "3": { ground: "grass", enemy: "screeRam", blocks: false },
+  "4": { ground: "grass", enemy: "saltback", blocks: false },
   R: { ground: "path", respawn: true, blocks: false },
   a: { ground: "ashen", blocks: false },
   A: { ground: "ashen", prop: "tree", blocks: true },

@@ -245,6 +245,7 @@ export const GEAR = new Map<string, Gear>([
   ["emberiteGloves", leather("hands", 20, 5)],
   ["brightemberGloves", leather("hands", 25, 6)],
   ["duskiteGloves", leather("hands", 30, 7)],
+  ["saltbackGloves", leather("hands", 40, 9)],
   ["copperBoots", leather("feet", 1, 2)],
   ["bronzeBoots", leather("feet", 5, 3)],
   ["ironBoots", leather("feet", 10, 4)],
@@ -252,6 +253,7 @@ export const GEAR = new Map<string, Gear>([
   ["emberiteBoots", leather("feet", 20, 6)],
   ["brightemberBoots", leather("feet", 25, 7)],
   ["duskiteBoots", leather("feet", 30, 8)],
+  ["saltbackBoots", leather("feet", 40, 10)],
   // #238's Jewelsmithing pieces: the amulet's Avoidance in tenths and the ring's Accuracy in points (#238; #217's hitBonus became Accuracy).
   ["copperAmulet", amulet(1, 5)],
   ["bronzeAmulet", amulet(5, 8)],

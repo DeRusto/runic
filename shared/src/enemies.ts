@@ -14,6 +14,7 @@ export type EnemyKind =
   | "bristleback"
   | "cinderhorn"
   | "screeRam"
+  | "saltback"
   | "briarwolf"
   | "outlaw"
   | "outlawArcher"
@@ -119,6 +120,8 @@ type EnemyStats = {
   noticeTiles?: number;
   /** Set on #238's docile creatures: they never fight back, never leash and never wander — they stand where they are while they are hit. */
   docile?: true;
+  /** A zero-damage attack neither starts this enemy fighting nor renews its chase. */
+  retaliatesOnHitOnly?: true;
   /** What each player who damaged it rolls for when it dies. */
   loot: readonly LootCategoryRow[];
   /** Rolled independently of the loot table for each damager. */
@@ -504,6 +507,34 @@ export const ENEMIES: Record<EnemyKind, EnemyStats> = {
       ]),
     ],
   },
+  // The Saltfen's band-40 hide beast (#398).
+  saltback: {
+    level: 40,
+    beast: true,
+    health: 6000,
+    hitChance: 0.65,
+    accuracy: 15,
+    style: "melee",
+    maxDamage: 850,
+    swingIntervalTicks: 8,
+    firstSwingDelayTicks: 4,
+    returnTicks: 200,
+    wanderChance: 0,
+    wanderTiles: 0,
+    leashTiles: 2,
+    retaliatesOnHitOnly: true,
+    elitePieces: ["gloves", "boots"],
+    bone: { item: "heavyBones", chance: BONE_DROP_CHANCE },
+    loot: [
+      { category: "material", chance: 1, items: [{ item: "saltbackHide" }] },
+      { category: "material", chance: 1, items: [{ item: "rawSaltback" }] },
+      curioRow([
+        ["saltCrust", 6],
+        ["bentEelHook", 3],
+        ["tideTable", 1],
+      ]),
+    ],
+  },
   // Phase 13 world content, #394. Each member hits a little lighter than a Cinderhorn.
   briarwolf: {
     level: 20,
@@ -619,6 +650,7 @@ export const AREA_TIER_LEVEL: Record<EnemyKind, number> = {
   imp: 20,
   cinderhorn: 20,
   screeRam: 30,
+  saltback: 40,
   briarwolf: 20,
   outlaw: 30,
   outlawArcher: 30,

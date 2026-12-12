@@ -162,6 +162,27 @@ test.each([
   },
 );
 
+test.each(["saltbackGloves", "saltbackBoots"])(
+  "a workbench makes %s from two Saltback hides and a Duskite bar at Leatherworking 40",
+  (item) => {
+    const materials: [string, number][] = [
+      ["saltbackHide", 2],
+      ["duskiteBar", 1],
+    ];
+    const xp = xpForLevel(40);
+    add(materials, { id: "novice", leatherworkingXp: xp - 1 });
+    sim.queueMake("novice", { item, all: false });
+    run(12);
+    expect(items("novice")).toEqual(materials);
+
+    add(materials, { leatherworkingXp: xp });
+    sim.queueMake("a", { item, all: false });
+    run(12);
+    expect(items()).toEqual([[item, 1]]);
+    expect(player().skills.leatherworkingXp).toBe(xp + 90);
+  },
+);
+
 describe.each([
   ["brightember", 25, "murkstone"],
   ["duskite", 30, "gloamglass"],

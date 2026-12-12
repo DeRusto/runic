@@ -224,6 +224,7 @@ An item an enemy leaves that has no use beyond its description and a few coins a
 - Bristleback: Bristle brush, Acorn hoard, Tusk polish.
 - Cinderhorn: Charred horn tip, Smoke ring.
 - Scree Ram: Horn shaving, Gravel pouch, Headbutt waiver.
+- Saltback: Salt crust, Bent eel hook, Tide table.
 - Briarwolf: Gnawed buckle, Chewed warning sign.
 - Outlaw: Loaded dice, Ransom note, Misspelled wanted poster.
 - Outlaw archer: Frayed bowstring, Mismatched fletching, Third-place ribbon.
@@ -291,7 +292,7 @@ The harder enemy: an armed skeleton that attacks players who come near, unlike a
 _Avoid_: Undead, boss
 
 **Docile creature**:
-An enemy that never fights back, never chases and never wanders: it stands where it starts while it is hit. Only the Tarn Ox is one now. With the Bristleback, the Cinderhorn and the Scree Ram it makes the four **hide creatures**, each of which leaves its hide with every player who damaged it.
+An enemy that never fights back, never chases and never wanders: it stands where it starts while it is hit. Only the Tarn Ox is one now. It shares the safe-area **hide creature** ladder with the Bristleback, Cinderhorn, Scree Ram and Saltback. Each leaves its hide with every player who damaged it.
 _Avoid_: Passive mob, harmless enemy
 
 **Tarn Ox**:
@@ -309,6 +310,12 @@ _Avoid_: Ox of ash, fire beast
 **Scree Ram**:
 The hide creature that grazes in herds in the Grimfells, away from Pickstead, the hide band 30's. Like the Cinderhorn, it bites back only once hit and chases only 2 tiles, and it has an elite form (#379).
 _Avoid_: Goat, mountain ram
+
+**Saltback**:
+A scaled band-40 hide creature in the Saltfen. A landed hit makes it fight back, and it chases two tiles from the attacker's tile. It leaves Saltback hide, raw Saltback, heavy bones and curios. Its elite can leave Duskite gloves or boots from its hoard (#398).
+
+**Saltback gloves and Saltback boots**:
+Level-40 Leatherworking pieces made at the workbench from two Saltback hides and one Duskite bar each. Both require Defense 40. The gloves take 9% and the boots 10% off a hit (#398).
 
 **Outlaw**:
 The enemy of the Wilderness's deep band, band 30: an armed person who attacks every player on sight whatever their level. Most swing a blade, and a few, the Outlaw archers, shoot a bow from 5 tiles. They gather at the ruined camp, carry coins, food and gear below the Duskite tier, and the elite outlaw's row gives Duskite gear (#378, #395).
@@ -330,7 +337,7 @@ The skin a hide creature leaves with each of its killers, one to a player, every
 _Avoid_: Pelt, leather (that's what the pieces are made of)
 
 **Leash**:
-How far an enemy follows a player who walks away. It measures from the tile of the last attacker when they attacked, even on a miss. If the enemy noticed the player first, it measures from its own notice tile until someone attacks it. Past that distance it gives up, walks home and recovers.
+How far an enemy follows a player who walks away. It measures from the attacker’s tile on the last attack that renewed the chase. A miss renews the chase for most enemies. A Saltback needs a landed hit. If the enemy noticed the player first, it measures from its own notice tile until someone attacks it. Past that distance it gives up, walks home and recovers.
 _Avoid_: Aggro range, chase radius
 
 **Tick**:

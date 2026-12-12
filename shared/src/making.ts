@@ -918,6 +918,21 @@ export const RECIPES = {
     ticks: 8,
     xp: 70,
   },
+  // The Saltback's scales set the tier and Duskite reinforces the pieces (#398).
+  saltbackGloves: {
+    skill: "Leatherworking",
+    level: 40,
+    costs: { duskiteBar: 1, saltbackHide: 2 },
+    ticks: 8,
+    xp: 90,
+  },
+  saltbackBoots: {
+    skill: "Leatherworking",
+    level: 40,
+    costs: { duskiteBar: 1, saltbackHide: 2 },
+    ticks: 8,
+    xp: 90,
+  },
   /**
    * #238's 15 capes, the Crafting build's pieces: the band's hides, a third at Bronze and Steel,
    * the rope for the cord, and the plant of the Virtue's potion (#237, owner 2026-11-27).

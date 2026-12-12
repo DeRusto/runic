@@ -8,8 +8,14 @@ import {
 import { itemParts, VIRTUES, type Virtue } from "./items.ts";
 import { TIERS } from "./region.ts";
 
-/** Each wood's tier number, at the metal tier its bow's gate matches (#228). */
-const WOOD_TIERS = { birch: 1, oak: 3, charwood: 5, greypine: 7 } as const;
+/** Woods match their metal gates (#228). Saltback is the Leatherworking step above Duskite (#398). */
+const NON_METAL_TIERS = {
+  birch: 1,
+  oak: 3,
+  charwood: 5,
+  greypine: 7,
+  saltback: 8,
+} as const;
 
 /** Each Virtue's unit, its size on an uncommon Copper piece (spec §3), and what the Gear tab says it does at a size (spec §5). Fortitude is in health, Might in the sword bonus's units, and Avoidance in tenths of a point. */
 const VIRTUE_EFFECTS: Record<
@@ -50,12 +56,12 @@ const capeVirtue = (base: string) =>
   base.match(/(Might|Fortitude|Avoidance)Cape$/)?.[1]?.toLowerCase() as
     Virtue | undefined;
 
-/** A base id's tier number: a bow's wood at the metal tier its gate matches (#228), else the metal tier its prefix names. */
+/** A base id's tier number from its material prefix, 0 for an unknown tier. */
 function tierOf(base: string) {
-  const wood = Object.entries(WOOD_TIERS).find(([name]) =>
+  const nonMetal = Object.entries(NON_METAL_TIERS).find(([name]) =>
     base.startsWith(name),
   );
-  return wood ? wood[1] : TIERS.findIndex((name) => base.startsWith(name)) + 1;
+  return nonMetal?.[1] ?? TIERS.findIndex((name) => base.startsWith(name)) + 1;
 }
 
 /**

@@ -84,6 +84,7 @@ const IS = {
   briarwolf: (tile) => tile.enemy === "briarwolf",
   outlaw: (tile) => tile.enemy === "outlaw",
   outlawArcher: (tile) => tile.enemy === "outlawArcher",
+  saltback: (tile) => tile.enemy === "saltback",
   copper: (tile) => tile.vein === "copper",
   iron: (tile) => tile.vein === "iron",
   emberite: (tile) => tile.vein === "emberite",
@@ -739,6 +740,22 @@ describe("the region", () => {
         (x, y) => blocks(x, y) || (y === 63 && (x === 18 || x === 19)),
       );
       expect(banks.flat().some((tile) => gateShut.has(key2(tile)))).toBe(false);
+    });
+
+    it("places Saltbacks on dry Saltfen tiles reachable without the Wilderness (#398)", () => {
+      const homes = tilesOf("saltback");
+      expect(homes).toHaveLength(3);
+      const safeRoute = stepsFrom(
+        respawn,
+        (x, y) => blocks(x, y) || !!wildernessAt(x, y),
+      );
+      for (const [x, y] of homes) {
+        expect(x).toBeGreaterThanOrEqual(128);
+        expect(y).toBeGreaterThanOrEqual(52);
+        expect(y).toBeLessThanOrEqual(83);
+        expect(region[y]![x]!.ground).not.toBe("sea");
+        expect(safeRoute.has(key(x, y))).toBe(true);
+      }
     });
 
     it("grows the Brinewort only in the marsh, in one pool of 3 active spots out of 6, all reachable without the Wilderness (#397)", () => {
