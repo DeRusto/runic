@@ -515,6 +515,10 @@
         color: #eee;
         font: 12px system-ui;
       }
+      /* Every panel stays within the screen above the bottom bar, and its rows scroll (panels.ts keeps it there). */
+      :is(#sheet, #social, #smithing, #pile, #journal, #store, #bank, #barter) {
+        max-height: calc(100vh - var(--bottom-bar-height) - 16px);
+      }
       /* Its own stacking context, so a panel's z-index orders the panels and nothing else. */
       #panels {
         isolation: isolate;
@@ -535,7 +539,6 @@
         grid-template-rows: auto minmax(0, 1fr);
         width: 340px;
         height: 400px;
-        max-height: calc(100vh - var(--bottom-bar-height) - 16px);
       }
       :is(#sheet, #social) > h2 {
         grid-column: 1 / -1;
@@ -563,6 +566,7 @@
       #social-friends,
       #social-ignores,
       #smithing-rows,
+      #bank-slots,
       #pile-rows,
       #journal-quests,
       #store-buy,
@@ -960,7 +964,6 @@
         display: flex;
         flex-direction: column;
         width: 340px;
-        max-height: calc(100vh - var(--bottom-bar-height) - 16px);
       }
       #smithing[hidden],
       #pile[hidden] {
@@ -1082,7 +1085,6 @@
         display: flex;
         flex-direction: column;
         width: 300px;
-        max-height: calc(100vh - var(--bottom-bar-height) - 16px);
       }
       #journal[hidden] {
         display: none;
@@ -1132,6 +1134,8 @@
         display: none;
       }
       #bank-slots {
+        min-height: 0;
+        overflow-y: auto;
         display: grid;
         grid-template-columns: repeat(12, 36px);
         grid-auto-rows: 36px;
@@ -1186,7 +1190,6 @@
         display: flex;
         flex-direction: column;
         width: 320px;
-        max-height: calc(100vh - var(--bottom-bar-height) - 16px);
       }
       #barter[hidden] {
         display: none;
@@ -1252,7 +1255,6 @@
         flex-direction: column;
         width: 360px;
         height: 420px;
-        max-height: calc(100vh - var(--bottom-bar-height) - 16px);
       }
       #store[hidden] {
         display: none;
