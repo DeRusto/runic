@@ -213,12 +213,10 @@ test(
   spawnsAdmin,
   async () => {
     await register("Mia");
-    await Promise.all([
-      expect(admin("cut-off", "Nobody")).rejects.toThrow("No account"),
-      expect(admin("reset-password", "Mia", "short")).rejects.toThrow(
-        "8 to 200 characters",
-      ),
-    ]);
+    await expect(admin("cut-off", "Nobody")).rejects.toThrow("No account");
+    await expect(admin("reset-password", "Mia", "short")).rejects.toThrow(
+      "8 to 200 characters",
+    );
     expect((await login("Mia")).status).toBe(200);
   },
 );
