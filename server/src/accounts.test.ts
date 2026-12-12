@@ -168,39 +168,56 @@ const admin = (...args: string[]) =>
     fileURLToPath(new URL("./admin.ts", import.meta.url)),
     ...args,
   ]);
+// Each admin() call starts a Node process that compiles the script. That takes
+// about a second alone and several when the full suite keeps every core busy.
+const spawnsAdmin = { timeout: 15_000 };
 
-test("a cut-off account can't log in or join with a token it already holds", async () => {
-  const { token } = await (await register("Kim")).json();
-  await admin("cut-off", "KIM");
-  expect((await login("Kim")).status).toBe(403);
-  await expect(join_(token)).rejects.toMatchObject({ code: 525 });
-});
+test(
+  "a cut-off account can't log in or join with a token it already holds",
+  spawnsAdmin,
+  async () => {
+    const { token } = await (await register("Kim")).json();
+    await admin("cut-off", "KIM");
+    expect((await login("Kim")).status).toBe(403);
+    await expect(join_(token)).rejects.toMatchObject({ code: 525 });
+  },
+);
 
-test("the admin script resets a password", async () => {
+test("the admin script resets a password", spawnsAdmin, async () => {
   await register("Lee");
   await admin("reset-password", "Lee", "newpassword");
   expect((await login("Lee")).status).toBe(401);
   expect((await login("Lee", "newpassword")).status).toBe(200);
 });
 
-test("a password reset cancels tokens issued before it, and not ones issued after", async () => {
-  const { token: before } = await (await register("Noa")).json();
-  const { token: other } = await (await register("Oli")).json();
-  await admin("reset-password", "Noa", "newpassword");
-  await expect(join_(before)).rejects.toMatchObject({ code: 525 });
+test(
+  "a password reset cancels tokens issued before it, and not ones issued after",
+  spawnsAdmin,
+  async () => {
+    const { token: before } = await (await register("Noa")).json();
+    const { token: other } = await (await register("Oli")).json();
+    await admin("reset-password", "Noa", "newpassword");
+    await expect(join_(before)).rejects.toMatchObject({ code: 525 });
 
-  const { token: after } = await (await login("Noa", "newpassword")).json();
-  const room = await join_(after);
-  await room.leave();
-  const untouched = await join_(other);
-  await untouched.leave();
-});
+    const { token: after } = await (await login("Noa", "newpassword")).json();
+    const room = await join_(after);
+    await room.leave();
+    const untouched = await join_(other);
+    await untouched.leave();
+  },
+);
 
-test("the admin script fails on an unknown account or a password outside the rule", async () => {
-  await register("Mia");
-  await expect(admin("cut-off", "Nobody")).rejects.toThrow("No account");
-  await expect(admin("reset-password", "Mia", "short")).rejects.toThrow(
-    "8 to 200 characters",
-  );
-  expect((await login("Mia")).status).toBe(200);
-});
+test(
+  "the admin script fails on an unknown account or a password outside the rule",
+  spawnsAdmin,
+  async () => {
+    await register("Mia");
+    await Promise.all([
+      expect(admin("cut-off", "Nobody")).rejects.toThrow("No account"),
+      expect(admin("reset-password", "Mia", "short")).rejects.toThrow(
+        "8 to 200 characters",
+      ),
+    ]);
+    expect((await login("Mia")).status).toBe(200);
+  },
+);
