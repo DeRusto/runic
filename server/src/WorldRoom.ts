@@ -341,6 +341,24 @@ export class WorldRoom extends Room {
     }));
   }
 
+  /**
+   * Saves and logs out the named online player at once, ignoring any combat lock. A dropped
+   * player's seat is rejected, since leave() can't reach them. Returns the account's own
+   * username, or undefined if they aren't online.
+   */
+  kick(username: string) {
+    const lower = username.toLowerCase();
+    const client = this.onlinePlayers().find(
+      (other) => other.auth.username.toLowerCase() === lower,
+    );
+    if (!client) return undefined;
+    const held = this.dropped.get(client.sessionId);
+    // CONSENTED, so the client treats it as a logout and doesn't rejoin.
+    if (held) held.seat.reject();
+    else client.leave(CloseCode.CONSENTED);
+    return client.auth.username as string;
+  }
+
   private online() {
     return [
       ...this.clients,

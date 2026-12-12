@@ -1,13 +1,16 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Client } from "@colyseus/sdk";
+import { CloseCode, matchMaker } from "@colyseus/core";
+import { Client, type Room } from "@colyseus/sdk";
 import { WORLD_ROOM } from "@runic/shared";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
-import { setAdmin } from "./accounts.ts";
+import { accountNamed, setAdmin } from "./accounts.ts";
 import { logAdminCommand } from "./adminRoutes.ts";
+import { readSave } from "./saves.ts";
 import { startServer } from "./server.ts";
 import { freePort, testToken } from "./testToken.ts";
+import type { WorldRoom } from "./WorldRoom.ts";
 
 const PORT = await freePort();
 const dir = mkdtempSync(join(tmpdir(), "runic-admin-"));
@@ -52,7 +55,9 @@ test("an admin sees every online player", async () => {
 
   const res = await online(token);
   expect(res.status).toBe(200);
-  expect(await res.json()).toEqual([{ username: "Walker", dropped: false }]);
+  expect(await res.json()).toEqual([
+    { username: "Walker", dropped: false, admin: false },
+  ]);
   await room.leave();
 });
 
@@ -79,4 +84,94 @@ test("an admin command writes one log line naming the admin, command and target"
     /^\[admin\] \d{4}-\d\d-\d\dT[\d:.]+Z Boss kick Walker$/,
   );
   log.mockRestore();
+});
+
+const kick = (token: string, body: unknown) =>
+  fetch(`http://localhost:${PORT}/api/admin/kick`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${token}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+
+/** A logged-in player, waited for until the room has their character. */
+async function joinAs(username: string, token?: string) {
+  const client = new Client(`http://localhost:${PORT}`);
+  client.auth.token = token ?? (await testToken(PORT, username));
+  const room = await client.join(WORLD_ROOM);
+  await vi.waitFor(() =>
+    expect((room.state as any).players?.get(room.sessionId)).toBeDefined(),
+  );
+  return room;
+}
+
+const worldOf = (room: Room) =>
+  matchMaker.getLocalRoomById(room.roomId) as WorldRoom;
+
+test("the online list marks which players are admins", async () => {
+  const token = await adminToken("Marker");
+  const room = await joinAs("Marker", token);
+  expect(await (await online(token)).json()).toEqual([
+    { username: "Marker", dropped: false, admin: true },
+  ]);
+  await room.leave();
+});
+
+test("a kick saves the player and logs them out, so they don't rejoin, and is logged", async () => {
+  const token = await adminToken("Kicker");
+  const room = await joinAs("Kicked");
+  const closed = new Promise<number>((resolve) => room.onLeave(resolve));
+  const log = vi.spyOn(console, "log").mockImplementation(() => {});
+
+  expect((await kick(token, { username: "kicked" })).status).toBe(200);
+  expect(await closed).toBe(CloseCode.CONSENTED);
+  // The client hears the close before the server's onLeave has saved.
+  await vi.waitFor(() =>
+    expect(readSave(accountNamed("Kicked")!.id)).toBeDefined(),
+  );
+  expect(await (await online(token)).json()).toEqual([]);
+  expect(log.mock.calls.map(([line]) => line)).toContainEqual(
+    expect.stringMatching(/ Kicker kick Kicked$/),
+  );
+  log.mockRestore();
+});
+
+test("a kick reaches a dropped player whom a combat lock holds", async () => {
+  const token = await adminToken("Kicker2");
+  const room = await joinAs("Held");
+  const world = worldOf(room);
+  world.sim.lock(room.sessionId);
+  // The connection dies with no close handshake, as when the network goes.
+  (world.clients.getById(room.sessionId)!.ref as any).terminate();
+  await vi.waitFor(async () =>
+    expect(await (await online(token)).json()).toEqual([
+      { username: "Held", dropped: true, admin: false },
+    ]),
+  );
+
+  expect((await kick(token, { username: "Held" })).status).toBe(200);
+  await vi.waitFor(async () =>
+    expect(await (await online(token)).json()).toEqual([]),
+  );
+});
+
+test("an admin can't be kicked from the dashboard, the caller included", async () => {
+  const token = await adminToken("Guard");
+  const room = await joinAs("Guard", token);
+  expect((await kick(token, { username: "Guard" })).status).toBe(403);
+  expect(await (await online(token)).json()).toHaveLength(1);
+  await room.leave();
+});
+
+test("kicking a player who isn't online, or with no username, is refused", async () => {
+  const token = await adminToken("Kicker3");
+  expect((await kick(token, { username: "Nobody" })).status).toBe(404);
+  expect((await kick(token, {})).status).toBe(400);
+});
+
+test("kicking needs an admin", async () => {
+  const token = await testToken(PORT, "NotBoss");
+  expect((await kick(token, { username: "NotBoss" })).status).toBe(403);
 });
