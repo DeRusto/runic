@@ -1,5 +1,11 @@
 import { createEndpoint, createMiddleware, matchMaker } from "@colyseus/core";
-import { isValidPassword, PASSWORD_RULE, WORLD_ROOM } from "@runic/shared";
+import {
+  isValidPassword,
+  MAX_CHAT_LENGTH,
+  PASSWORD_RULE,
+  SERVER_LINE,
+  WORLD_ROOM,
+} from "@runic/shared";
 import { eq } from "drizzle-orm";
 import { accountForToken, cutOff, resetPassword, restore } from "./accounts.ts";
 import { db } from "./db.ts";
@@ -193,6 +199,28 @@ const resetAccountPassword = createEndpoint(
   },
 );
 
+const broadcast = createEndpoint(
+  "/api/admin/broadcast",
+  {
+    method: "POST",
+    use: [requireAdmin],
+    body: z.object({ message: z.string() }),
+  },
+  async (ctx) => {
+    const message = ctx.body.message.trim();
+    // Player chat's limit, so a broadcast fits the chat box like any line.
+    if (!message || message.length > MAX_CHAT_LENGTH)
+      throw ctx.error(400, {
+        message: `A broadcast is 1 to ${MAX_CHAT_LENGTH} characters`,
+      });
+    const room = await worldRoom();
+    if (!room) throw ctx.error(503, { message: "The world is not running" });
+    room.broadcast(SERVER_LINE, `Server: ${message}`);
+    logAdminCommand(ctx.context.admin.username, "broadcast", message);
+    return { sent: message };
+  },
+);
+
 /** Every `/api/admin/*` endpoint; each one lists `requireAdmin` in `use`. */
 export const adminEndpoints = {
   online,
@@ -201,4 +229,5 @@ export const adminEndpoints = {
   cutOffAccount,
   restoreAccount,
   resetAccountPassword,
+  broadcast,
 };

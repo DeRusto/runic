@@ -5,7 +5,14 @@ import {
   openName,
   showDrawer,
 } from "./adminDrawer.ts";
-import { adminGet, el, token, type AccountRow } from "./adminPage.ts";
+import { MAX_CHAT_LENGTH } from "@runic/shared";
+import {
+  adminGet,
+  el,
+  runCommand,
+  token,
+  type AccountRow,
+} from "./adminPage.ts";
 
 /** How often the dashboard reloads its data, with no live push (map #403). */
 const POLL_MS = 5000;
@@ -57,10 +64,44 @@ function selectTab(chosen: Tab) {
   void refresh();
 }
 
+/** The box that puts a line in every online player's chat box. */
+function broadcastBox() {
+  const input = el("input", {
+    ariaLabel: "Broadcast message",
+    placeholder: "Message every player's chat box",
+    maxLength: MAX_CHAT_LENGTH,
+    autocomplete: "off",
+  });
+  const note = el("p", { className: "dim", role: "status" });
+  const form = el(
+    "form",
+    { className: "row" },
+    input,
+    el("button", { textContent: "Broadcast" }),
+  );
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const { ok, refusal } = await runCommand("broadcast", {
+      message: input.value,
+    });
+    if (ok) input.value = "";
+    note.textContent = ok
+      ? `Sent at ${new Date().toLocaleTimeString()}`
+      : refusal;
+  };
+  return el(
+    "section",
+    { id: "broadcast", className: "panel", ariaLabel: "Broadcast" },
+    el("h2", { textContent: "Broadcast" }),
+    form,
+    note,
+  );
+}
+
 function buildShell() {
   tabButtons.online.onclick = () => selectTab("online");
   tabButtons.accounts.onclick = () => selectTab("accounts");
-  // The broadcast box and the Server tab arrive with their own issues.
+  // The Server tab arrives with its own issue.
   tabs.append(
     tabButtons.online,
     tabButtons.accounts,
@@ -70,7 +111,7 @@ function buildShell() {
     el(
       "div",
       { id: "content" },
-      el("div", { id: "broadcast" }),
+      broadcastBox(),
       tabs,
       onlinePanel,
       accountsPanel,

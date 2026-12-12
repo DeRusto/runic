@@ -19,6 +19,7 @@ import {
   MOVE_INTENT,
   PRIVATE_LINE,
   PRAYER_INTENT,
+  SERVER_LINE,
   SPELL_INTENT,
   type TileKind,
 } from "@runic/shared";
@@ -695,6 +696,17 @@ test("a private line from the server prints as it came, with nothing overhead", 
   expect(chatLines.children.map((line) => line.children.join(""))).toEqual([
     "From Ada: hi",
   ]);
+  expect(said).not.toHaveBeenCalled();
+});
+
+test("a server line prints as it came in the server's style, with nothing overhead", () => {
+  const said = vi.fn();
+  showBottomBar(room as unknown as WorldConnection, said, tiles);
+  chatLines.children = [];
+  room.messages.get(SERVER_LINE)!("Server: back in five");
+  const [line] = chatLines.children[0].children;
+  expect(line.className).toBe("server-line");
+  expect(line.textContent).toBe("Server: back in five");
   expect(said).not.toHaveBeenCalled();
 });
 
