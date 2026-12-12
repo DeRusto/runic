@@ -29,6 +29,8 @@ jobs:
       - run: npm test
 
   image:
+    # Reusable workflows inherit the caller's event. Release calls CI on tag pushes.
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

@@ -8,7 +8,7 @@ import {
   GEAR_SLOTS,
   parseRegion,
 } from "@runic/shared";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { db, openDatabase } from "./db.ts";
 import { NO_EXPERIENCE } from "./playerSave.ts";
 import { readSave, writeSave } from "./saves.ts";
@@ -158,9 +158,12 @@ function hasLatestMigration(file: string) {
 beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), "runic-db-"));
   path = join(folder, "game.db");
-  process.env.DATABASE_PATH = path;
+  vi.stubEnv("DATABASE_PATH", path);
 });
-afterEach(() => rmSync(folder, { recursive: true, force: true }));
+afterEach(() => {
+  vi.unstubAllEnvs();
+  rmSync(folder, { recursive: true, force: true });
+});
 
 test("a new database and an up-to-date one make no copy", async () => {
   await boot();

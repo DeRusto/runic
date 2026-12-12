@@ -1,12 +1,14 @@
 import {
+  FISHING_SPOTS,
   gatherRefusal,
   parseRegion,
+  rollCatch,
   VILLAGERS,
   xpForLevel,
   type SitePool,
 } from "@runic/shared";
 import { beforeEach, expect, test } from "vitest";
-import { gatheringHarness, seededRandom } from "./gatheringHarness.ts";
+import { gatheringHarness } from "./gatheringHarness.ts";
 import { Simulation } from "./simulation.ts";
 
 // The respawn tile is (1,1); the Lake is row 2's water, and the spot at (3,2) is fished from (3,1).
@@ -94,21 +96,24 @@ test("below Fishing 10 every catch is a perch", () => {
   expect(player().inventory[0]).toBe("perch");
 });
 
-test("over many catches at Fishing 20, about 20% are pike, 24% trout and the rest perch", () => {
-  const random = seededRandom(12345);
+test("at Fishing 20 the catch shares are 20% pike, 24% trout and 56% perch", () => {
   const caught = new Map<string, number>();
-  for (let i = 0; i < 1000; i++) {
-    sim = new Simulation(TILES, random, [POOL]);
-    // Enough to succeed every time, so each attempt is a catch.
-    addAt("a", xpForLevel(30));
-    fish();
-    const item = player().inventory[0]!;
-    caught.set(item, (caught.get(item) ?? 0) + 1);
+  // Both chances are multiples of a tenth. One midpoint per tenth covers each
+  // equal-sized interval for both rolls.
+  for (let first = 0; first < 10; first++) {
+    for (let second = 0; second < 10; second++) {
+      const draws = [(first + 0.5) / 10, (second + 0.5) / 10];
+      const { item } = rollCatch(FISHING_SPOTS.shore, 20, () => draws.shift()!);
+      caught.set(item, (caught.get(item) ?? 0) + 1);
+    }
   }
-  expect([...caught.values()].reduce((a, b) => a + b)).toBe(1000);
-  expect(caught.get("pike")! / 1000).toBeCloseTo(0.2, 1);
-  expect(caught.get("trout")! / 1000).toBeCloseTo(0.24, 1);
-  expect(caught.get("perch")! / 1000).toBeCloseTo(0.56, 1);
+  expect(caught).toEqual(
+    new Map([
+      ["pike", 20],
+      ["trout", 24],
+      ["perch", 56],
+    ]),
+  );
 });
 
 test("a spot holds 5 catches, then moves on, and comes back 150 ticks later", () => {
