@@ -1,14 +1,21 @@
 import {
   AVOIDANCE_TENTHS_PER_POINT,
+  canBeImproved,
   GEAR,
   GEAR_SLOTS,
   type GearSlot,
 } from "./gear.ts";
-import { itemParts, type Virtue } from "./items.ts";
+import { itemParts, VIRTUES, type Virtue } from "./items.ts";
 import { TIERS } from "./region.ts";
 
-/** Each wood's tier number, at the metal tier its bow's gate matches (#228). */
-const WOOD_TIERS = { birch: 1, oak: 3, charwood: 5 } as const;
+/** Woods match their metal gates (#228). Saltback is the Leatherworking step above Duskite (#398). */
+const NON_METAL_TIERS = {
+  birch: 1,
+  oak: 3,
+  charwood: 5,
+  greypine: 7,
+  saltback: 8,
+} as const;
 
 /** Each Virtue's unit, its size on an uncommon Copper piece (spec §3), and what the Gear tab says it does at a size (spec §5). Fortitude is in health, Might in the sword bonus's units, and Avoidance in tenths of a point. */
 const VIRTUE_EFFECTS: Record<
@@ -37,11 +44,11 @@ const VIRTUE_EFFECTS: Record<
  */
 const CAPE_COMMON_VIRTUES: Record<
   Virtue,
-  [number, number, number, number, number]
+  readonly number[] & { length: (typeof TIERS)["length"] }
 > = {
-  fortitude: [10, 20, 30, 40, 50],
-  might: [1, 3, 4, 6, 7],
-  avoidance: [1, 1, 2, 2, 3],
+  fortitude: [10, 20, 30, 40, 50, 60, 70],
+  might: [1, 3, 4, 6, 7, 9, 10],
+  avoidance: [1, 1, 2, 2, 3, 3, 4],
 };
 
 /** The Virtue a cape's recipe names, from its base id, or undefined for any other piece (#217). */
@@ -49,12 +56,12 @@ const capeVirtue = (base: string) =>
   base.match(/(Might|Fortitude|Avoidance)Cape$/)?.[1]?.toLowerCase() as
     Virtue | undefined;
 
-/** A base id's tier number: a bow's wood at the metal tier its gate matches (#228), else the metal tier its prefix names. */
+/** A base id's tier number from its material prefix, 0 for an unknown tier. */
 function tierOf(base: string) {
-  const wood = Object.entries(WOOD_TIERS).find(([name]) =>
+  const nonMetal = Object.entries(NON_METAL_TIERS).find(([name]) =>
     base.startsWith(name),
   );
-  return wood ? wood[1] : TIERS.findIndex((name) => base.startsWith(name)) + 1;
+  return nonMetal?.[1] ?? TIERS.findIndex((name) => base.startsWith(name)) + 1;
 }
 
 /**
@@ -132,3 +139,22 @@ export const capeOfGossamer = (item: string) =>
   itemParts(item).variant === "gossamer"
     ? item.split(":").slice(0, -1).join(":")
     : undefined;
+
+/** One improved item in five is rare; the rest are uncommon (spec §3). */
+export const RARE_SHARE_OF_IMPROVED = 1 / 5;
+
+/**
+ * The id of one `item` that rolls improvement at `perMille` tenths of a percent: gear rolls whether it is improved, then rare, then its Virtue (spec §2).
+ * Anything that can't be improved, ammo included, comes back plain and takes no roll.
+ */
+export function improvedItem(
+  item: string,
+  perMille: number,
+  random: () => number,
+): string {
+  if (!canBeImproved(item)) return item;
+  if (random() >= perMille / 1000) return item;
+  const quality = random() < RARE_SHARE_OF_IMPROVED ? "rare" : "uncommon";
+  const virtue = VIRTUES[Math.floor(random() * VIRTUES.length)];
+  return `${item}:${quality}:${virtue}`;
+}

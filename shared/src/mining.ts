@@ -47,6 +47,27 @@ export const VEINS = {
       { chance: ESSENCE_FIND_CHANCE, item: STRANGE_MATERIAL },
     ],
   },
+  // The Grimfells' vein (#386): Mining 30. Bluestone comes on half its mines (coal's rate) and a gem on 1 in 20 (Emberite's rate), split the same way.
+  duskite: {
+    level: 30,
+    holds: 3,
+    regrowTicks: 700,
+    xp: 45,
+    doubleChance: 0.15,
+    item: "duskiteOre",
+    finds: [
+      { chance: 1 / 2, item: "bluestone" },
+      {
+        chance: 1 / 20,
+        split: [
+          { item: "murkstone", share: 0.7 },
+          { item: "gloamglass", share: 0.25 },
+          { item: "nightheart", share: 0.05 },
+        ],
+      },
+      { chance: ESSENCE_FIND_CHANCE, item: STRANGE_MATERIAL },
+    ],
+  },
   // Runestone Hollow's essence rock, a step past Emberite's gate: its own item is essence, strange material until the player identifies it.
   essence: {
     level: 25,

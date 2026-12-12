@@ -1,11 +1,11 @@
-{ "columns":46,
+{ "columns":50,
  "image":"region.png",
  "imageheight":16,
- "imagewidth":736,
+ "imagewidth":800,
  "margin":0,
  "name":"region",
  "spacing":0,
- "tilecount":46,
+ "tilecount":50,
  "tiledversion":"1.12.2",
  "tileheight":16,
  "tiles":[
@@ -611,6 +611,47 @@
                  "name":"station",
                  "type":"string",
                  "value":"cairnsShrine"
+                }]
+        }, 
+        {
+         "id":46,
+         "properties":[
+                {
+                 "name":"blocks",
+                 "type":"bool",
+                 "value":true
+                }, 
+                {
+                 "name":"tree",
+                 "type":"string",
+                 "value":"greypine"
+                }]
+        },
+        {
+         "id":47,
+         "properties":[
+                {
+                 "name":"prop",
+                 "type":"string",
+                 "value":"standingStone"
+                }]
+        },
+        {
+         "id":48,
+         "properties":[
+                {
+                 "name":"ground",
+                 "type":"string",
+                 "value":"sea"
+                }]
+        },
+        {
+         "id":49,
+         "properties":[
+                {
+                 "name":"ground",
+                 "type":"string",
+                 "value":"boardwalk"
                 }]
         }],
  "tilewidth":16,

@@ -421,3 +421,81 @@ describe("logging out", () => {
     expect(back.inventory[0]).toBe("berry");
   });
 });
+
+describe("the Bloodthorn bush (#393)", () => {
+  const BLOODTHORN = "6,1";
+  const withBloodthorn = () => {
+    sim = new Simulation(
+      parseRegion(["TTTTTTTT", "TR...b!T", "T......T", "TTTTTTTT"].join("\n")),
+      () => SUCCEED,
+    );
+    sim.addPlayer("a");
+  };
+
+  test("it needs Herblaw 35, and a pick below that gives nothing", () => {
+    withBloodthorn();
+    expect(
+      gatherRefusal("herblaw", "bloodthornBush", 5, {
+        tools: [],
+        herblawXp: xpForLevel(34),
+        miningXp: 0,
+        inventory: [],
+        inventoryCounts: [],
+      }),
+    ).toBe("You need Herblaw 35 to pick this.");
+    addAt("b", xpForLevel(34), 5, 2);
+    sim.queueGather("b", "herblaw", BLOODTHORN);
+    runTicks(10);
+    expect(food("b")).toEqual([]);
+  });
+
+  test("a pick at Herblaw 35 gives a Bloodthorn and its experience", () => {
+    withBloodthorn();
+    addAt("b", xpForLevel(35), 5, 2);
+    const before = player("b").skills.herblawXp;
+    sim.queueGather("b", "herblaw", BLOODTHORN);
+    runTicks(10);
+    expect(food("b")).toEqual(["bloodthorn"]);
+    expect(player("b").skills.herblawXp - before).toBe(100);
+    expect(picksLeft(BLOODTHORN)).toBe(1);
+  });
+});
+
+describe("the Brinewort bush (#397)", () => {
+  const BRINEWORT = "6,1";
+  const withBrinewort = () => {
+    sim = new Simulation(
+      parseRegion(["TTTTTTTT", "TR...b(T", "T......T", "TTTTTTTT"].join("\n")),
+      () => SUCCEED,
+    );
+    sim.addPlayer("a");
+  };
+
+  test("it needs Herblaw 30, and a pick below that gives nothing", () => {
+    withBrinewort();
+    expect(
+      gatherRefusal("herblaw", "brinewortBush", 5, {
+        tools: [],
+        herblawXp: xpForLevel(29),
+        miningXp: 0,
+        inventory: [],
+        inventoryCounts: [],
+      }),
+    ).toBe("You need Herblaw 30 to pick this.");
+    addAt("b", xpForLevel(29), 5, 2);
+    sim.queueGather("b", "herblaw", BRINEWORT);
+    runTicks(10);
+    expect(food("b")).toEqual([]);
+  });
+
+  test("a pick at Herblaw 30 gives a Brinewort and its experience", () => {
+    withBrinewort();
+    addAt("b", xpForLevel(30), 5, 2);
+    const before = player("b").skills.herblawXp;
+    sim.queueGather("b", "herblaw", BRINEWORT);
+    runTicks(10);
+    expect(food("b")).toEqual(["brinewort"]);
+    expect(player("b").skills.herblawXp - before).toBe(80);
+    expect(picksLeft(BRINEWORT)).toBe(2);
+  });
+});

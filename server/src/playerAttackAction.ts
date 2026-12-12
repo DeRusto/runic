@@ -243,7 +243,6 @@ export class PlayerAttackAction {
               accuracy,
             );
     for (const [field, gained] of xp) this.world.earnXp(player, field, gained);
-    this.world.fitHealth(id);
     this.world.events.push({
       type: "playerSwing",
       player: id,
@@ -274,6 +273,8 @@ export class PlayerAttackAction {
       spendRunes(this.world, id);
       this.stopForRefusal(id, player);
     }
+    // A spent stack can take its Fortitude away on the same tick as a Hitpoints gain.
+    this.world.fitHealth(id);
     const defeat = this.enemies.takeHit(
       this.world.state.tick,
       enemyId,

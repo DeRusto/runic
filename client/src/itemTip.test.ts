@@ -1,4 +1,4 @@
-import { xpForLevel } from "@runic/shared";
+import { CURIOS, xpForLevel } from "@runic/shared";
 import { describe, expect, test } from "vitest";
 import { itemTip, recipeTip } from "./itemTip.ts";
 
@@ -181,5 +181,13 @@ describe("the gossamer cloak's augmentation tip (#225)", () => {
     expect(recipeTip("gossamerCloak", player(1, 1, 14)).refusal).toBe(
       "Needs Crafting 15",
     );
+  });
+});
+
+test("a curio's tip names it a Curio and reads its description", () => {
+  expect(itemTip("oxBell")).toMatchObject({
+    name: "Ox bell",
+    kind: "Curio",
+    stats: [CURIOS.oxBell.description],
   });
 });

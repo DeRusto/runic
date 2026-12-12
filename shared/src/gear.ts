@@ -158,31 +158,42 @@ export const GEAR = new Map<string, Gear>([
   ["ironSword", sword(10, 200)],
   ["steelSword", sword(15, 250)],
   ["emberiteSword", sword(20, 300)],
+  ["brightemberSword", sword(25, 350)],
+  ["duskiteSword", sword(30, 400)],
   // #228's bows, at the Ranged levels their woods' Woodcutting gates sit at: 1, 10, 20 (#268).
   ["birchBow", bow(1, 5)],
   ["oakBow", bow(10, 10)],
   ["charwoodBow", bow(20, 15)],
+  // #388: Greypine's bow and staff, at its Woodcutting gate of 30.
+  ["greypineBow", bow(30, 20)],
   // Magic spec §2's staves, on the bows' gates and Accuracy.
   ["birchStaff", staff(1, 5)],
   ["oakStaff", staff(10, 10)],
   ["charwoodStaff", staff(20, 15)],
+  ["greypineStaff", staff(30, 20)],
   // #228's arrows, on the sword ladder's gates and hit bonuses (#268, #269).
   ["copperArrow", arrow(1, 100)],
   ["bronzeArrow", arrow(5, 150)],
   ["ironArrow", arrow(10, 200)],
   ["steelArrow", arrow(15, 250)],
   ["emberiteArrow", arrow(20, 300)],
+  ["brightemberArrow", arrow(25, 350)],
+  ["duskiteArrow", arrow(30, 400)],
   // #228's throwing knives, on the arrows' gates and hit bonuses (#269).
   ["copperThrowingKnife", throwingKnife(1, 100)],
   ["bronzeThrowingKnife", throwingKnife(5, 150)],
   ["ironThrowingKnife", throwingKnife(10, 200)],
   ["steelThrowingKnife", throwingKnife(15, 250)],
   ["emberiteThrowingKnife", throwingKnife(20, 300)],
+  ["brightemberThrowingKnife", throwingKnife(25, 350)],
+  ["duskiteThrowingKnife", throwingKnife(30, 400)],
   ["copperShield", shield(1, 10)],
   ["bronzeShield", shield(5, 15)],
   ["ironShield", shield(10, 20)],
   ["steelShield", shield(15, 25)],
   ["emberiteShield", shield(20, 30)],
+  ["brightemberShield", shield(25, 35)],
+  ["duskiteShield", shield(30, 40)],
   ["copperHelmet", armour("head", 1, 2)],
   ["copperChestplate", armour("body", 1, 4)],
   ["copperLeggings", armour("legs", 1, 2)],
@@ -196,8 +207,14 @@ export const GEAR = new Map<string, Gear>([
   ["steelChestplate", armour("body", 15, 10)],
   ["steelLeggings", armour("legs", 15, 5)],
   ["emberiteHelmet", armour("head", 20, 6)],
+  ["brightemberHelmet", armour("head", 25, 7)],
+  ["duskiteHelmet", armour("head", 30, 8)],
   ["emberiteChestplate", armour("body", 20, 12)],
+  ["brightemberChestplate", armour("body", 25, 14)],
+  ["duskiteChestplate", armour("body", 30, 16)],
   ["emberiteLeggings", armour("legs", 20, 6)],
+  ["brightemberLeggings", armour("legs", 25, 7)],
+  ["duskiteLeggings", armour("legs", 30, 8)],
   // #217's capes, three Virtues to a tier: might, fortitude, avoidance, on the hands' armour line. Leatherworking makes them (#238).
   ["copperMightCape", cape(1, 1)],
   ["copperFortitudeCape", cape(1, 1)],
@@ -212,30 +229,46 @@ export const GEAR = new Map<string, Gear>([
   ["steelFortitudeCape", cape(15, 4)],
   ["steelAvoidanceCape", cape(15, 4)],
   ["emberiteMightCape", cape(20, 5)],
+  ["brightemberMightCape", cape(25, 6)],
+  ["duskiteMightCape", cape(30, 7)],
   ["emberiteFortitudeCape", cape(20, 5)],
+  ["brightemberFortitudeCape", cape(25, 6)],
+  ["duskiteFortitudeCape", cape(30, 7)],
   ["emberiteAvoidanceCape", cape(20, 5)],
+  ["brightemberAvoidanceCape", cape(25, 6)],
+  ["duskiteAvoidanceCape", cape(30, 7)],
   // #238's Leatherworking pieces: the hands on their own 1–5% line and the feet on the helmet's 2–6% one (spec §5, #217).
   ["copperGloves", leather("hands", 1, 1)],
   ["bronzeGloves", leather("hands", 5, 2)],
   ["ironGloves", leather("hands", 10, 3)],
   ["steelGloves", leather("hands", 15, 4)],
   ["emberiteGloves", leather("hands", 20, 5)],
+  ["brightemberGloves", leather("hands", 25, 6)],
+  ["duskiteGloves", leather("hands", 30, 7)],
+  ["saltbackGloves", leather("hands", 40, 9)],
   ["copperBoots", leather("feet", 1, 2)],
   ["bronzeBoots", leather("feet", 5, 3)],
   ["ironBoots", leather("feet", 10, 4)],
   ["steelBoots", leather("feet", 15, 5)],
   ["emberiteBoots", leather("feet", 20, 6)],
+  ["brightemberBoots", leather("feet", 25, 7)],
+  ["duskiteBoots", leather("feet", 30, 8)],
+  ["saltbackBoots", leather("feet", 40, 10)],
   // #238's Jewelsmithing pieces: the amulet's Avoidance in tenths and the ring's Accuracy in points (#238; #217's hitBonus became Accuracy).
   ["copperAmulet", amulet(1, 5)],
   ["bronzeAmulet", amulet(5, 8)],
   ["ironAmulet", amulet(10, 10)],
   ["steelAmulet", amulet(15, 13)],
   ["emberiteAmulet", amulet(20, 16)],
+  ["brightemberAmulet", amulet(25, 19)],
+  ["duskiteAmulet", amulet(30, 22)],
   ["copperRing", ring(1, 5)],
   ["bronzeRing", ring(5, 8)],
   ["ironRing", ring(10, 10)],
   ["steelRing", ring(15, 13)],
   ["emberiteRing", ring(20, 16)],
+  ["brightemberRing", ring(25, 19)],
+  ["duskiteRing", ring(30, 22)],
   // Every new character's clothes (playerSave's newSave).
   ["leafTunic", clothes("body")],
   ["brownPants", clothes("legs")],
@@ -245,10 +278,21 @@ export const GEAR = new Map<string, Gear>([
 /** The gear an item id is, improved or not, or undefined if it isn't gear. An improved piece has its common form's stats and gate (spec §2). */
 export const gearOf = (item: string) => GEAR.get(itemParts(item).base);
 
-/** Whether making `item` can roll an improved version: any gear but what a shot spends, arrows and throwing knives, which no decision made improvable (Ranged spec §2, §5). */
+/** #387 lets both new tiers roll Quality on their arrows and throwing knives. */
+const IMPROVABLE_AMMO = new Set([
+  "brightemberArrow",
+  "duskiteArrow",
+  "brightemberThrowingKnife",
+  "duskiteThrowingKnife",
+]);
+
+/** Whether making this gear can roll an improvement. Earlier tiers' ammo stays common. */
 export const canBeImproved = (item: string) => {
   const gear = GEAR.get(item);
-  return !!gear && gear.slot !== "ammo" && !gear.thrown;
+  return (
+    !!gear &&
+    ((gear.slot !== "ammo" && !gear.thrown) || IMPROVABLE_AMMO.has(item))
+  );
 };
 
 /** The percentage all worn armour takes off a hit. */

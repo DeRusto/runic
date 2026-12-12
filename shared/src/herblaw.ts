@@ -23,6 +23,22 @@ export const BUSHES = {
     xp: 50,
     item: "emberbloom",
   },
+  /** The Wilderness herb (#393): the deep band's one prize, mixed into the Bloodthorn potion. */
+  bloodthornBush: {
+    level: 35,
+    holds: 2,
+    regrowTicks: 250,
+    xp: 100,
+    item: "bloodthorn",
+  },
+  /** The Saltfen's marsh plant (#397): mixed into a finished Virtue potion to make its strong form. */
+  brinewortBush: {
+    level: 30,
+    holds: 3,
+    regrowTicks: 200,
+    xp: 80,
+    item: "brinewort",
+  },
 } as const;
 export type BushKind = keyof typeof BUSHES;
 /**
@@ -35,6 +51,12 @@ export const FOOD_HEALS = new Map([
   ["cookedPerch", { perTick: 200, ticks: 4 }],
   ["cookedTrout", { perTick: 300, ticks: 4 }],
   ["cookedPike", { perTick: 500, ticks: 4 }],
+  // The sea fish (#396) step up from Pike.
+  ["cookedMullet", { perTick: 650, ticks: 4 }],
+  ["cookedSeaBass", { perTick: 800, ticks: 4 }],
+  ["cookedConger", { perTick: 1000, ticks: 4 }],
+  // Wenna's drink (#389) heals less than cooked Pike, so it tops up without replacing Cooking.
+  ["cider", { perTick: 300, ticks: 4 }],
   ["berryPerch", { perTick: 250, ticks: 4 }],
   ["berryTrout", { perTick: 350, ticks: 4 }],
   ["berryPike", { perTick: 550, ticks: 4 }],

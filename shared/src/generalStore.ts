@@ -8,6 +8,7 @@ import {
   removeItems,
   type Quality,
 } from "./items.ts";
+import { CURIOS, isCurio } from "./curios.ts";
 import { capeOfGossamer } from "./virtues.ts";
 import { AUGMENTATIONS, costsOf, RECIPES, type RecipeItem } from "./making.ts";
 import { POTIONS, type PotionId } from "./potions.ts";
@@ -32,6 +33,12 @@ export const RAW_VALUES: Partial<Record<ItemId, number>> = {
   ashstone: 25,
   cinderglass: 50,
   heartflame: 100,
+  // The Duskite vein's ore and finds (#386): ore a step past Emberite's, bluestone like coal's step, gems a tier past Emberite's.
+  duskiteOre: 40,
+  bluestone: 12,
+  murkstone: 60,
+  gloamglass: 120,
+  nightheart: 240,
   // #232's essence: the masked find is worth a coin until it is identified, and an
   // elemental rune outsells the essence it is made of, by its gate.
   strangeMaterial: 1,
@@ -55,20 +62,31 @@ export const RAW_VALUES: Partial<Record<ItemId, number>> = {
   birchLog: 3,
   oakLog: 6,
   charwoodLog: 12,
+  greypineLog: 20,
   // #238's hides, priced so a piece costs what its hides do: two of them, and a rope for a cape.
   tarnHide: 4,
   bristleHide: 12,
   cinderHide: 30,
+  screeHide: 45,
+  saltbackHide: 55,
+  briarwolfHide: 30,
   // Raw fish, priced like logs (#210).
   perch: 3,
   trout: 6,
   pike: 12,
+  mullet: 18,
+  seaBass: 26,
+  conger: 40,
+  // Wenna's drink (#389), which she sells at this price.
+  cider: 10,
   // Meat and Marta's Cooking ingredients (Cooking spec).
   rawTarnOx: 3,
   rawFenwing: 4,
   rawSpiderLeg: 5,
   rawBristleback: 8,
   rawCinderhorn: 12,
+  rawScreeRam: 16,
+  rawSaltback: 20,
   spiceBlend: 4,
   onion: 3,
   carrot: 3,
@@ -77,6 +95,8 @@ export const RAW_VALUES: Partial<Record<ItemId, number>> = {
   dewpetal: 6,
   nightbloom: 12,
   emberbloom: 20,
+  bloodthorn: 40,
+  brinewort: 30,
   // The silk is priced like the emberbone (#217); Spiders drop it (#272).
   spiderSilk: 10,
   // #217's capes, priced by their tier: their Leatherworking recipes will set the final ones.
@@ -103,17 +123,23 @@ export const RAW_VALUES: Partial<Record<ItemId, number>> = {
   ironArrowhead: 4,
   steelArrowhead: 6,
   emberiteArrowhead: 10,
+  brightemberArrowhead: 12,
+  duskiteArrowhead: 14,
   copperArrow: 12,
   bronzeArrow: 16,
   ironArrow: 20,
   steelArrow: 26,
   emberiteArrow: 40,
+  brightemberArrow: 50,
+  duskiteArrow: 60,
   // A throwing knife is a small weapon from one bar, plus an Emberbone at Emberite.
   copperThrowingKnife: 6,
   bronzeThrowingKnife: 12,
   ironThrowingKnife: 16,
   steelThrowingKnife: 24,
   emberiteThrowingKnife: 60,
+  brightemberThrowingKnife: 70,
+  duskiteThrowingKnife: 80,
   // The starter clothes: worth a coin, as nobody makes them.
   leafTunic: 1,
   brownPants: 1,
@@ -129,7 +155,7 @@ export const QUALITY_VALUE_TIMES: Record<Quality, number> = {
 };
 
 /**
- * What an item costs at the general store, in coins: its hand-set value, or for a bar or gear what it is
+ * What an item costs at the general store, in coins: its hand-set value (a curio's is in its row), or for a bar or gear what it is
  * made of (village spec §5). Coins, which the store doesn't buy, are worth 0; any other item with no
  * value throws, so a new item can't quietly become trash.
  */
@@ -140,16 +166,16 @@ export function valueOf(item: string): number {
   const cape = capeOfGossamer(item);
   if (cape !== undefined)
     return valueOf(cape) + valueOf(AUGMENTATIONS.gossamerCloak.reagent);
-  let common = RAW_VALUES[base];
+  let common = isCurio(base) ? CURIOS[base].value : RAW_VALUES[base];
   if (common === undefined && Object.hasOwn(RECIPES, base))
     common = costsOf(base as RecipeItem).reduce(
       (total, [cost, count]) => total + valueOf(cost) * count,
       0,
     );
-  // A potion is what its mixing costs: one vial and its plant (#222).
+  // A potion is what its mixing costs: its vial, or the plain potion it strengthens, and its plant (#222, #397).
   if (common === undefined && Object.hasOwn(POTIONS, base)) {
-    const { plant } = POTIONS[base as PotionId];
-    common = valueOf("vial") + valueOf(plant);
+    const potion = POTIONS[base as PotionId];
+    common = valueOf(potion.base) + valueOf(potion.plant);
   }
   if (common === undefined) throw new Error(`No store value for ${item}`);
   return common * QUALITY_VALUE_TIMES[quality];
@@ -220,6 +246,8 @@ export function sellRefusal(item: string) {
   if (item === COINS) return "The store doesn't buy coins.";
   // Sold, it would sit on the shelf for anyone to buy, and the delivery would be lost.
   if (item === "parcel") return "Marta won't buy back her own parcel.";
+  // Wenna sells it and nothing else does, so it never reaches the shelf (#389).
+  if (item === "cider") return "The store doesn't buy Wenna's cider.";
   return undefined;
 }
 

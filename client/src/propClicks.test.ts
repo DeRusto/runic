@@ -215,7 +215,7 @@ clickTable(
     const anvil = standIn();
     anvil.position.set(3, 0, 3);
     scene.add(anvil);
-    return addStations(regionWith({ station: "anvil" }), { anvil });
+    return addStations(regionWith({ station: "anvil" }), { anvil: [anvil] });
   }),
   "anvil",
   0.2,
@@ -311,7 +311,7 @@ describe("a station over two tiles, like the range", () => {
     const range = standIn();
     range.position.set(3.5, 0, 3);
     scene.add(range);
-    return addStations(tiles, { range });
+    return addStations(tiles, { range: [range] });
   });
 
   test.each(VIEWS)(

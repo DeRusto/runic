@@ -217,6 +217,9 @@ export function walkOnClick(
         ...(offers(villager.villager, "openBank")
           ? ([["Bank", visit("openBank")]] as const)
           : []),
+        ...(offers(villager.villager, "openBarter")
+          ? ([["Barter", visit("openBarter")]] as const)
+          : []),
         ...(isPickpocketTarget(id)
           ? ([["Pickpocket", () => pickpocket(id, x, y)]] as const)
           : []),
@@ -336,8 +339,6 @@ export function walkOnClick(
     const x = Math.round(hit.x);
     const y = Math.round(hit.z);
     if (!tiles[y]?.[x]) return;
-    if (tiles[y][x].prop === "gate")
-      return printChatLine("The gate is locked.");
 
     showMarker(x, y);
     room.send(WALK_INTENT, { x, y });

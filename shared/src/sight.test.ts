@@ -6,7 +6,7 @@ import { inSight, isTall } from "./sight.ts";
 const region = (...rows: string[]) => parseRegion(rows.join("\n"));
 
 /** The test map characters for tall tiles: walls, tree props, rocks, veins and Woodcutting trees. */
-const TALL_CHARS = new Set("HTtAociEegkC%");
+const TALL_CHARS = new Set("HTtAociEegkC&%^");
 
 describe("isTall", () => {
   test("house walls, trees, rocks, veins, columns and standing stones are tall", () => {

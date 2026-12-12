@@ -21,6 +21,13 @@ const TILESET = {
 };
 const at = (x: number, y: number) => ({ x: x * 16, y: y * 16 });
 const respawn = { type: "respawn", ...at(0, 0) };
+const wildernessBand = (name: string, x: number, y: number) => ({
+  type: "wildernessBand",
+  name,
+  ...at(x, y),
+  width: 16,
+  height: 16,
+});
 
 /** A 3×2 region: path then grass, with a tree, a tuft and a vein. gids are local ids + 1. */
 const mapWith = (changes: object = {}, objects: object[] = [respawn]) => ({
@@ -79,6 +86,57 @@ const lake = (objects: object[], ground = [2, 1, 1, 1, 6, 1]) =>
 
 describe("loadRegion", () => {
   it.each([
+    { pack: undefined, band: "shallow", message: "needs a pack name" },
+    { pack: "west", band: "shallow", message: "needs 3 homes" },
+  ])("refuses a Briarwolf home that $message", ({ pack, band, message }) => {
+    const home = {
+      type: "enemyHome",
+      ...at(1, 1),
+      properties: [property("enemy", "briarwolf"), property("pack", pack)],
+    };
+    expect(() =>
+      load(mapWith({}, [respawn, home, wildernessBand(band, 1, 1)])),
+    ).toThrow(message);
+  });
+
+  it("refuses a pack name on the home of an enemy that does not live in packs", () => {
+    const home = {
+      type: "enemyHome",
+      ...at(1, 1),
+      properties: [property("enemy", "spider"), property("pack", "west")],
+    };
+    expect(() =>
+      load(mapWith({}, [respawn, home, wildernessBand("shallow", 1, 1)])),
+    ).toThrow('"spider" does not live in packs');
+  });
+
+  it("paints Wilderness bands over existing ground and features", () => {
+    const { tiles } = load(
+      mapWith({}, [
+        respawn,
+        { ...wildernessBand("shallow", 1, 0), width: 32 },
+        wildernessBand("deep", 1, 1),
+      ]),
+    );
+    expect(tiles.map((row) => row.map((tile) => tile.wilderness))).toEqual([
+      [undefined, "shallow", "shallow"],
+      [undefined, "deep", undefined],
+    ]);
+    expect(tiles[0]![1]).toMatchObject({ prop: "tree", blocks: true });
+  });
+
+  it.each([
+    [wildernessBand("middle", 2, 0), "unknown Wilderness band"],
+    [{ ...wildernessBand("deep", 2, 0), width: 32 }, "on the grid"],
+    [{ ...wildernessBand("deep", 2, 0), height: 8 }, "on the grid"],
+    [wildernessBand("deep", 1, 0), "Wilderness bands overlap"],
+  ])("refuses an invalid Wilderness band rectangle (%j)", (band, message) => {
+    expect(() =>
+      load(mapWith({}, [respawn, wildernessBand("shallow", 1, 0), band])),
+    ).toThrow(message);
+  });
+
+  it.each([
     ["stall", "fish", "two fish stalls"],
     ["strongbox", "boneyard", "two boneyard strongboxes"],
   ])("refuses two of the same %s kind", (feature, kind, message) => {
@@ -119,6 +177,17 @@ describe("loadRegion", () => {
         { ground: "grass", villager: "marta", blocks: true },
       ],
     ]);
+  });
+
+  it("marks one of Jory's stops on plain ground he blocks only while there (#391)", () => {
+    const { tiles } = load(
+      mapWith({}, [respawn, { type: "stop", name: "pickstead", ...at(1, 1) }]),
+    );
+    expect(tiles[1]![1]).toEqual({
+      ground: "grass",
+      stop: "pickstead",
+      blocks: false,
+    });
   });
 
   it("stands a mark on its tile, where it blocks like a villager (#250)", () => {
@@ -281,6 +350,25 @@ describe("loadRegion", () => {
       "an unknown NPC",
       mapWith({}, [respawn, { type: "npc", name: "Bob", ...at(1, 1) }]),
       "Bob",
+    ],
+    [
+      "an unknown stop of Jory's",
+      mapWith({}, [respawn, { type: "stop", name: "harbour", ...at(1, 1) }]),
+      "harbour",
+    ],
+    [
+      "a second stop of the same name",
+      mapWith({}, [
+        respawn,
+        { type: "stop", name: "pickstead", ...at(1, 1) },
+        { type: "stop", name: "pickstead", ...at(2, 1) },
+      ]),
+      "two pickstead stops",
+    ],
+    [
+      "Jory standing as an NPC, off his round",
+      mapWith({}, [respawn, { type: "npc", name: "jory", ...at(1, 1) }]),
+      "stops",
     ],
     [
       "an unknown mark",

@@ -545,6 +545,7 @@ async function fakeModel(path: string) {
       "Idle_A",
       "Idle_B",
       "Idle_Loop",
+      "AnimalArmature|Idle",
     ].map((name) => new THREE.AnimationClip(name, 1, [])),
   } as unknown as GLTF;
 }
@@ -567,6 +568,7 @@ describe("loadEnemies", () => {
   it.each([
     ["fenwing", "Fenwing"],
     ["gorger", "Gorger"],
+    ["briarwolf", "Briarwolf"],
   ] as const)(
     "gives %s a named look with five clips in its own model",
     (kind, name) => {

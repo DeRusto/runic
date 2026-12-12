@@ -4,11 +4,12 @@ import {
   obstacleLanding,
   type ObstacleKind,
 } from "./agility.ts";
+import { isJoryStop } from "./barter.ts";
 import { VILLAGERS } from "./dialogue.ts";
 import { MARKS } from "./thieving.ts";
 import { STALLS } from "./stalls.ts";
 import { STRONGBOXES } from "./strongboxes.ts";
-import { ENEMIES } from "./enemies.ts";
+import { ENEMIES, type EnemyKind } from "./enemies.ts";
 import { FISHING_SPOTS } from "./fishing.ts";
 import { BUSHES } from "./herblaw.ts";
 import {
@@ -29,6 +30,8 @@ type TiledObject = {
   y: number;
   width?: number;
   height?: number;
+  rotation?: number;
+  ellipse?: boolean;
   properties?: TiledProperty[];
 };
 type TiledLayer = {
@@ -50,7 +53,7 @@ type TiledTileset = {
   tiles?: { id: number; properties?: TiledProperty[] }[];
 };
 type TileProperties = Partial<
-  Omit<TileKind, "enemy" | "villager" | "obstacle">
+  Omit<TileKind, "enemy" | "enemyPack" | "villager" | "obstacle" | "wilderness">
 >;
 
 const LAYERS = ["ground", "features", "placements"];
@@ -91,8 +94,10 @@ const GROUND_VALUES = {
   path: 1,
   ashen: 1,
   water: 1,
+  sea: 1,
   moss: 1,
   cobble: 1,
+  boardwalk: 1,
 } satisfies Record<TileKind["ground"], 1>;
 
 const fail = (message: string): never => {
@@ -150,15 +155,28 @@ function place(tile: TileKind, object: TiledObject) {
   if (tile.blocks) fail(`"${object.type}" stands on a blocking tile`);
   if (object.type === "respawn") tile.respawn = true;
   else if (object.type === "enemyHome") {
-    const { enemy } = propertiesOf(object);
-    if (!Object.hasOwn(ENEMIES, String(enemy)))
+    const { enemy, pack } = propertiesOf(object);
+    if (typeof enemy !== "string" || !Object.hasOwn(ENEMIES, enemy))
       fail(`unknown enemy "${String(enemy)}"`);
-    tile.enemy = enemy as TileKind["enemy"];
+    const kind = enemy as EnemyKind;
+    tile.enemy = kind;
+    if (ENEMIES[kind].packSize !== undefined) {
+      if (typeof pack !== "string" || !pack.trim())
+        return fail(`a "${kind}" home needs a pack name`);
+      tile.enemyPack = pack.trim();
+    } else if (pack !== undefined) {
+      fail(`"${kind}" does not live in packs, so its home cannot name a pack`);
+    }
   } else if (object.type === "npc") {
     if (!Object.hasOwn(VILLAGERS, String(object.name)))
       fail(`unknown NPC "${String(object.name)}"`);
+    if (object.name === "jory") fail("Jory stands only at his stops");
     tile.villager = object.name as TileKind["villager"];
     tile.blocks = true;
+  } else if (object.type === "stop") {
+    if (!isJoryStop(object.name))
+      return fail(`unknown stop "${String(object.name)}"`);
+    tile.stop = object.name;
   } else if (object.type === "mark") {
     if (!Object.hasOwn(MARKS, String(object.name)))
       fail(`unknown mark "${String(object.name)}"`);
@@ -197,6 +215,39 @@ function readPool(object: TiledObject): SitePool {
   if (!Number.isInteger(active) || (active as number) < 1)
     fail(`a ${String(kind)} pool needs a whole active count of at least 1`);
   return { skill, kind: String(kind), active: active as number, spots: [] };
+}
+
+/** Applies one named Wilderness band without changing the ground or what stands on it. */
+function paintWilderness(
+  map: TiledMap,
+  tiles: TileKind[][],
+  object: TiledObject,
+) {
+  const band = object.name;
+  if (band !== "shallow" && band !== "deep")
+    return fail(`unknown Wilderness band "${String(band)}"`);
+  const left = object.x / map.tilewidth;
+  const top = object.y / map.tileheight;
+  const width = (object.width ?? 0) / map.tilewidth;
+  const height = (object.height ?? 0) / map.tileheight;
+  if (
+    object.rotation ||
+    object.ellipse ||
+    ![left, top, width, height].every(Number.isInteger) ||
+    width < 1 ||
+    height < 1 ||
+    left < 0 ||
+    top < 0 ||
+    left + width > map.width ||
+    top + height > map.height
+  )
+    return fail(`the ${band} Wilderness band needs a rectangle on the grid`);
+  for (let y = top; y < top + height; y++)
+    for (let x = left; x < left + width; x++) {
+      const tile = tiles[y]![x]!;
+      if (tile.wilderness) fail(`Wilderness bands overlap at ${x},${y}`);
+      tile.wilderness = band;
+    }
 }
 
 /** The region from a Tiled map and its tileset: its tiles, indexed [y][x], and its site pools. Throws on anything the game couldn't use. */
@@ -245,9 +296,14 @@ export function loadRegion(
   const rectangles = placements.objects.filter((o) => o.type === "sitePool");
   const pools = rectangles.map(readPool);
   const taken = new Set<string>();
+  const stops = new Set<string>();
   const obstacles = new Map<ObstacleKind, Tile>();
   for (const object of placements.objects) {
     if (object.type === "sitePool") continue;
+    if (object.type === "wildernessBand") {
+      paintWilderness(map, tiles, object);
+      continue;
+    }
     const x = object.x / map.tilewidth;
     const y = object.y / map.tileheight;
     const tile = tiles[y]?.[x];
@@ -263,6 +319,9 @@ export function loadRegion(
       obstacles.set(object.name, obstacleLanding(object.name, { x, y }));
       continue;
     }
+    if (object.type === "stop" && stops.has(String(object.name)))
+      fail(`two ${String(object.name)} stops`);
+    if (object.type === "stop") stops.add(String(object.name));
     if (object.type !== "siteSpot") {
       place(tile, object);
       continue;
@@ -282,7 +341,7 @@ export function loadRegion(
     if (inside.length > 1) fail(`the spot at ${x},${y} is inside two pools`);
     // A site on water is fished from the bank; any other stands on open ground.
     if (GATHERING[inside[0]!.skill].onWater) {
-      if (tile.ground !== "water")
+      if (!groundBlocks(tile.ground))
         fail(`a ${siteName(inside[0]!)} at ${x},${y} must be on water`);
     } else if (tile.blocks)
       fail(`a spot stands on a blocking tile at ${x},${y}`);
@@ -307,6 +366,18 @@ export function loadRegion(
   const poolSpots = new Set(
     pools.flatMap(({ spots }) => spots.map(({ x, y }) => `${x},${y}`)),
   );
+  const packs = new Map<string, { kind: EnemyKind; homes: number }>();
+  for (const row of tiles)
+    for (const { enemy, enemyPack } of row) {
+      if (enemy === undefined || enemyPack === undefined) continue;
+      const pack = packs.get(enemyPack) ?? { kind: enemy, homes: 0 };
+      pack.homes++;
+      packs.set(enemyPack, pack);
+    }
+  for (const [name, { kind, homes }] of packs) {
+    const size = ENEMIES[kind].packSize;
+    if (homes !== size) fail(`pack "${name}" needs ${size} homes`);
+  }
   for (const [name, { x, y }] of obstacles) {
     const landing = tiles[y]?.[x];
     if (landing?.blocks !== false || poolSpots.has(`${x},${y}`))

@@ -4,6 +4,7 @@ import {
   INVENTORY_SLOTS,
   MAX_XP,
   parseRegion,
+  xpForLevel,
   type GearSlot,
 } from "@runic/shared";
 import { beforeEach, describe, expect, test } from "vitest";
@@ -691,6 +692,25 @@ describe("Virtues", () => {
     expect(me()).toMatchObject({ maxHealth: 1020, health: 500 });
   });
 });
+
+test.each([
+  {
+    weapon: "birchBow",
+    ammo: "brightemberArrow:uncommon:fortitude",
+    ammoCount: 1,
+  },
+  { weapon: "brightemberThrowingKnife:uncommon:fortitude", weaponCount: 1 },
+])(
+  "spending the last Fortitude projectile immediately lowers max health",
+  (gear) => {
+    start({ ...gear, rangedXp: xpForLevel(25), health: 1120 });
+    expect(me().maxHealth).toBe(1120);
+    sim.queueTarget("a", "0");
+    sim.tick();
+    expect(swings()).toHaveLength(1);
+    expect(me()).toMatchObject({ maxHealth: 1000, health: 1000 });
+  },
+);
 
 describe("the ammo slot (Ranged spec §2)", () => {
   const LEVEL_5_XP = 800;

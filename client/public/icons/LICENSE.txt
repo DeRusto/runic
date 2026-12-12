@@ -18,16 +18,22 @@ the sources for regeneration. The file's number in its pack is in brackets.
     copperOre.png (37), ironOre.png (26), emberiteOre.png (38), tin.png (31),
     cinderglass.png (35), heartflame.png (39), runeEssence.png (49),
     hollowEssence.png (43), pickaxe.png (2)
+    cider.png (#389) is a copy of vial.png, so that icon's terms apply
+    duskiteOre.png, bluestone.png, murkstone.png, gloamglass.png and
+    nightheart.png (#386) are hue-shifted copies of emberiteOre.png, coal.png,
+    ashstone.png, cinderglass.png and heartflame.png, so those icons' terms apply
 "RPG Monster Loot Icons"
     emberbone.png (24), feather.png (33), berry.png (7), herb.png (8)
 "Skull and Bone RPG Icons"
     bones.png (15), heavyBones.png (17), from the "without_shadow" folder
 "RPG Spider Loot Icons"
-    spiderSilk.png (5), mightPotion.png (33), avoidancePotion.png (41),
+    spiderSilk.png (5), mightPotion.png (33), avoidancePotion.png (41), and strongMightPotion.png and
+    strongAvoidancePotion.png recoloured and brightened from them,
     rawSpiderLeg.png (17)
 "RPG Dwarf Loot Icons"
-    axe.png (12), hammer.png (21), bristleHide.png (50), tarnHide.png (37);
-    oakLog.png (35), and birchLog and charwoodLog recoloured from it; the five
+    axe.png (12), hammer.png (21), bristleHide.png (50), tarnHide.png (37),
+    and briarwolfHide recoloured from bristleHide;
+    oakLog.png (35), and birchLog, charwoodLog and greypineLog recoloured from it; the five
     bars (28), recoloured by tier
 "RPG Kobold Loot Icons"
     torch.png (23), ashstone.png (3), strangeMaterial.png (50), and coal.png
@@ -48,23 +54,26 @@ the sources for regeneration. The file's number in its pack is in brackets.
 "50 RPG Loot Game Icons"
     cinderHide.png (7)
 "RPG Flower Game Icons"
-    dewpetal.png (1), nightbloom.png (25), emberbloom.png (13)
+    dewpetal.png (1), nightbloom.png (25), emberbloom.png (13);
+    brinewort.png recoloured from emberbloom.png (13) by way of bloodthorn.png
 "RPG Elixir Icons"
-    fortitudePotion.png (23)
+    fortitudePotion.png (23); strongFortitudePotion.png recoloured and brightened from it
 "RPG Sea Loot Icons"
     perch.png (34), pike.png (35)
+    mullet.png, seaBass.png and conger.png (35, recoloured)
 "50 RPG Food Icons"
     cookedPerch.png (1), cookedPike.png (47), cookedTrout.png (27), and the
     berry and herb perch, pike and trout recoloured from them;
+    cookedMullet.png, cookedSeaBass.png and cookedConger.png (47, recoloured);
     rawBristleback.png (16), cookedFenwing.png (19), spicedFenwingSkewers.png (5),
     cookedTarnOx.png (26), tarnOxAndOnionStew.png (37), cookedSpiderLeg.png (2),
     spiderLegBroth.png (49), cookedBristleback.png (40),
     bristlebackRoastWithCarrots.png (48), cookedCinderhorn.png (28),
     spicedCinderhornHotpot.png (36)
 "Bow and Crossbow RPG Icons"
-    birchBow.png (1), oakBow.png (12), charwoodBow.png (17)
+    birchBow.png (1), oakBow.png (12), charwoodBow.png (17), greypineBow.png (17, recoloured)
 "50 RPG Staff Icons"
-    birchStaff.png (2), oakStaff.png (1), charwoodStaff.png (49)
+    birchStaff.png (2), oakStaff.png (1), charwoodStaff.png (49), greypineStaff.png (49, recoloured)
 "50 RPG Armor Icons"
     gossamerCloak.png (38); the five chestplates (23) and the fifteen capes (7),
     recoloured by tier
@@ -82,6 +91,10 @@ the sources for regeneration. The file's number in its pack is in brackets.
     the five throwing knives (31), recoloured by tier
 "50 RPG Lance Icons"
     the five arrowheads, the head cut from lance (2), recoloured by tier
+
+Brightember and Duskite item icons (#387) use recoloured Emberite icons of
+the same items. The Craftpix terms above apply to each except the two shields,
+which use the KayKit shield described in part 2.
 
 Terms:   https://craftpix.net/file-licenses/ (the licence link the packs ship in
          their license.txt)
@@ -134,3 +147,7 @@ leafTunic.png, brownPants.png, burlapBoots.png
 cairnstoneFragment.png
     Drawn procedurally for Runic as a grey stone chip. No pack and no model
     behind it.
+
+Saltback hide and raw Saltback are recoloured from screeHide.png and
+rawScreeRam.png. Saltback gloves and boots are recoloured from the Duskite
+gloves and boots. Each follows the source icon’s licence.

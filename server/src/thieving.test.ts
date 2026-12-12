@@ -43,7 +43,9 @@ function thief(
     username = "ada",
   } = {},
 ) {
-  const sim = new Simulation(tiles, random);
+  // Jory draws his first barter list as the region is built, so the test's rolls start after it.
+  const sim = new Simulation(tiles, () => 0);
+  Object.assign(sim, { random });
   const inventory = Array<string>(INVENTORY_SLOTS).fill("");
   inventory.splice(0, items.length, ...items);
   sim.addPlayer(
@@ -265,7 +267,7 @@ const regionWith = (standing: string) =>
   );
 
 describe.each([
-  ["pedlar", "J"],
+  ["jory", "J"],
   ["marta", "M"],
   ["odo", "B"],
   ["hollis", "L"],
@@ -327,20 +329,19 @@ describe.each([
     expect(sim.isBusy("a")).toBe(true);
   });
 
-  if (target !== "pedlar")
-    test("talk still opens once the stun ends", () => {
-      const sim = thief(() => FAIL, { tiles, thievingXp: xpForLevel(level) });
-      sim.queuePickpocket("a", target);
-      runTicks(sim, 1 + STUN_TICKS);
-      sim.queueVisit("a", target);
-      expect(runTicks(sim, 1)).toContainEqual(
-        expect.objectContaining({
-          type: "talk",
-          player: "a",
-          villager: target,
-        }),
-      );
-    });
+  test("talk still opens once the stun ends", () => {
+    const sim = thief(() => FAIL, { tiles, thievingXp: xpForLevel(level) });
+    sim.queuePickpocket("a", target);
+    runTicks(sim, 1 + STUN_TICKS);
+    sim.queueVisit("a", target);
+    expect(runTicks(sim, 1)).toContainEqual(
+      expect.objectContaining({
+        type: "talk",
+        player: "a",
+        villager: target,
+      }),
+    );
+  });
 });
 
 describe("the villagers who aren't marks", () => {

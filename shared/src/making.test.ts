@@ -46,8 +46,35 @@ const holding = (
   inventoryCounts: held.map(([, count]) => count),
 });
 
+const SEA_DISHES = ["cookedMullet", "cookedSeaBass", "cookedConger"];
+
+test("each sea fish cooks into its own food at the range, at its catch level", () => {
+  expect(
+    SEA_DISHES.map((dish) => [dish, RECIPES[dish as "cookedMullet"].level]),
+  ).toEqual([
+    ["cookedMullet", 25],
+    ["cookedSeaBass", 30],
+    ["cookedConger", 40],
+  ]);
+  for (const [fish, dish] of [
+    ["mullet", "cookedMullet"],
+    ["seaBass", "cookedSeaBass"],
+    ["conger", "cookedConger"],
+  ] as const)
+    expect(RECIPES[dish].costs).toEqual({ [fish]: 1 });
+});
+
 test("the recipes are the rebalance spec §3's Making table, #221's range, #225's Crafting and #228's Fletching at the workbench, #232's four elemental runes at the altar, and #238's Leatherworking and Jewelsmithing after it", () => {
-  expect(RECIPES).toEqual({
+  const earlierRecipes = Object.fromEntries(
+    Object.entries(RECIPES).filter(
+      ([item]) =>
+        !item.startsWith("brightember") &&
+        !item.startsWith("duskite") &&
+        !item.startsWith("saltback") &&
+        !SEA_DISHES.includes(item),
+    ),
+  );
+  expect(earlierRecipes).toEqual({
     copperBar: {
       skill: "Mining",
       level: 1,
@@ -508,6 +535,13 @@ test("the recipes are the rebalance spec §3's Making table, #221's range, #225'
       ticks: 6,
       xp: 25,
     },
+    greypineStaff: {
+      skill: "Crafting",
+      level: 30,
+      costs: { greypineLog: 1, gloamglass: 1 },
+      ticks: 6,
+      xp: 35,
+    },
     arrowShaft: {
       skill: "Fletching",
       level: 1,
@@ -576,6 +610,13 @@ test("the recipes are the rebalance spec §3's Making table, #221's range, #225'
       costs: { charwoodLog: 1, rope: 1 },
       ticks: 6,
       xp: 90,
+    },
+    greypineBow: {
+      skill: "Fletching",
+      level: 30,
+      costs: { greypineLog: 1, rope: 1 },
+      ticks: 6,
+      xp: 140,
     },
     airRune: {
       skill: "Runecrafting",
@@ -1806,3 +1847,21 @@ describe("make", () => {
     });
   });
 });
+
+test.each([
+  ["brightemberGloves", 25, "brightemberBar", 60],
+  ["brightemberBoots", 25, "brightemberBar", 60],
+  ["duskiteGloves", 30, "duskiteBar", 70],
+  ["duskiteBoots", 30, "duskiteBar", 70],
+] as const)(
+  "%s is Leatherworking %i from the Scree Ram's hide and a bar (#390)",
+  (piece, level, bar, xp) => {
+    expect(RECIPES[piece]).toEqual({
+      skill: "Leatherworking",
+      level,
+      costs: { [bar]: 1, screeHide: 2 },
+      ticks: 8,
+      xp,
+    });
+  },
+);

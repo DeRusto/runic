@@ -56,6 +56,26 @@ describe("VEINS", () => {
           essence,
         ],
       },
+      duskite: {
+        level: 30,
+        holds: 3,
+        regrowTicks: 700,
+        xp: 45,
+        doubleChance: 0.15,
+        item: "duskiteOre",
+        finds: [
+          { chance: 1 / 2, item: "bluestone" },
+          {
+            chance: 1 / 20,
+            split: [
+              { item: "murkstone", share: 0.7 },
+              { item: "gloamglass", share: 0.25 },
+              { item: "nightheart", share: 0.05 },
+            ],
+          },
+          essence,
+        ],
+      },
       essence: {
         level: 25,
         holds: 3,
@@ -145,5 +165,30 @@ describe("gatherRefusal on veins", () => {
         inventoryCounts: [19],
       }),
     ).toBeUndefined();
+  });
+});
+
+describe("the Duskite vein", () => {
+  it("needs Mining 30 and gives bluestone half the time, a gem 1 in 20 and the essence find", () => {
+    expect(VEINS.duskite).toMatchObject({ level: 30, item: "duskiteOre" });
+    expect(VEINS.duskite.finds).toEqual([
+      { chance: 1 / 2, item: "bluestone" },
+      {
+        chance: 1 / 20,
+        split: [
+          { item: "murkstone", share: 0.7 },
+          { item: "gloamglass", share: 0.25 },
+          { item: "nightheart", share: 0.05 },
+        ],
+      },
+      { chance: 0.2, item: "strangeMaterial" },
+    ]);
+  });
+
+  it("refuses a miner below Mining 30", () => {
+    const below = { ...MINER, miningXp: xpForLevel(29) };
+    expect(gatherRefusal("mining", "duskite", 3, below)).toBe(
+      "You need Mining 30 to mine this.",
+    );
   });
 });

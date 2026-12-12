@@ -9,9 +9,9 @@ import {
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { Simulation } from "./simulation.ts";
 
-// The furnace is at (4,1) and the anvil at (6,1), with (5,1) next to both.
+// The furnace, anvil and workbench are all next to (5,1).
 const TILES = parseRegion(
-  ["TTTTTTTTT", "TR..F.N.T", "T.......T", "TS......T", "TTTTTTTTT"].join("\n"),
+  ["TTTTTTTTT", "TR..F.N.T", "T....w..T", "TS......T", "TTTTTTTTT"].join("\n"),
 );
 const FAIL = 0.99;
 
@@ -34,6 +34,9 @@ function add(
     y = 1,
     smithingXp = 0,
     miningXp = 0,
+    fletchingXp = 0,
+    leatherworkingXp = 0,
+    jewelsmithingXp = 0,
     tools = ["hammer"],
     fill = "",
     fillCount = 0,
@@ -56,6 +59,9 @@ function add(
       y,
       smithingXp,
       miningXp,
+      fletchingXp,
+      leatherworkingXp,
+      jewelsmithingXp,
       tools,
       inventory,
       inventoryCounts,
@@ -131,6 +137,182 @@ test("an Emberite bar gives 12 Mining experience and no Smithing", () => {
   expect(player().skills.smithingXp).toBe(0);
   expect(player().skills.miningXp).toBe(xpForLevel(20) + 12);
 });
+
+test.each([
+  [25, "brightemberBar", "brightemberSword", "emberiteOre", 3],
+  [30, "duskiteBar", "duskiteSword", "duskiteOre", 0],
+] as const)(
+  "a miner and smith at level %i can smelt three bars and smith an improved sword",
+  (level, bar, sword, ore, bluestone) => {
+    sim = new Simulation(TILES, () => 0);
+    add(
+      [
+        [ore, 3],
+        ...(bluestone ? [["bluestone", bluestone] as [string, number]] : []),
+      ],
+      { miningXp: xpForLevel(level), smithingXp: xpForLevel(level) },
+    );
+    sim.queueMake("a", { item: bar, all: true });
+    run(19);
+    expect(items()).toEqual([[bar, 3]]);
+
+    sim.queueMake("a", { item: sword, all: false });
+    run(13);
+    expect(items()).toEqual([[`${sword}:rare:fortitude`, 1]]);
+  },
+);
+
+test.each(["saltbackGloves", "saltbackBoots"])(
+  "a workbench makes %s from two Saltback hides and a Duskite bar at Leatherworking 40",
+  (item) => {
+    const materials: [string, number][] = [
+      ["saltbackHide", 2],
+      ["duskiteBar", 1],
+    ];
+    const xp = xpForLevel(40);
+    add(materials, { id: "novice", leatherworkingXp: xp - 1 });
+    sim.queueMake("novice", { item, all: false });
+    run(12);
+    expect(items("novice")).toEqual(materials);
+
+    add(materials, { leatherworkingXp: xp });
+    sim.queueMake("a", { item, all: false });
+    run(12);
+    expect(items()).toEqual([[item, 1]]);
+    expect(player().skills.leatherworkingXp).toBe(xp + 90);
+  },
+);
+
+describe.each([
+  ["brightember", 25, "murkstone"],
+  ["duskite", 30, "gloamglass"],
+] as const)("%s gear", (tier, level, gem) => {
+  const cases: [string, [string, number][]][] = [
+    ["Shield", [[`${tier}Bar`, 4]]],
+    ["Helmet", [[`${tier}Bar`, 2]]],
+    ["Chestplate", [[`${tier}Bar`, 5]]],
+    ["Leggings", [[`${tier}Bar`, 3]]],
+    ["ThrowingKnife", [[`${tier}Bar`, 1]]],
+    [
+      "Gloves",
+      [
+        [`${tier}Bar`, 1],
+        ["screeHide", 2],
+      ],
+    ],
+    [
+      "Boots",
+      [
+        [`${tier}Bar`, 1],
+        ["screeHide", 2],
+      ],
+    ],
+    [
+      "MightCape",
+      [
+        [`${tier}Bar`, 1],
+        ["cinderHide", 2],
+        ["rope", 1],
+        ["dewpetal", 1],
+      ],
+    ],
+    [
+      "FortitudeCape",
+      [
+        [`${tier}Bar`, 1],
+        ["cinderHide", 2],
+        ["rope", 1],
+        ["nightbloom", 1],
+      ],
+    ],
+    [
+      "AvoidanceCape",
+      [
+        [`${tier}Bar`, 1],
+        ["cinderHide", 2],
+        ["rope", 1],
+        ["emberbloom", 1],
+      ],
+    ],
+    [
+      "Amulet",
+      [
+        [`${tier}Bar`, 1],
+        [gem, 1],
+      ],
+    ],
+    [
+      "Ring",
+      [
+        [`${tier}Bar`, 1],
+        [gem, 1],
+      ],
+    ],
+  ];
+
+  test.each(cases)(
+    "%s can be made at its gate and roll improved",
+    (piece, materials) => {
+      sim = new Simulation(TILES, () => 0.039);
+      const xp = xpForLevel(level);
+      add(materials, {
+        smithingXp: xp,
+        leatherworkingXp: xp,
+        jewelsmithingXp: xp,
+      });
+      const item = `${tier}${piece}`;
+      sim.queueMake("a", { item, all: false });
+      run(21);
+      expect(items()).toEqual([[`${item}:rare:fortitude`, 1]]);
+    },
+  );
+
+  test("an anvil batch of arrowheads fletches into ten improved arrows", () => {
+    sim = new Simulation(TILES, () => 0.039);
+    const xp = xpForLevel(level);
+    add(
+      [
+        [`${tier}Bar`, 1],
+        ["arrowShaft", 10],
+        ["feather", 10],
+      ],
+      { smithingXp: xp, fletchingXp: xp },
+    );
+    sim.queueMake("a", { item: `${tier}Arrowhead`, all: false });
+    run(7);
+    expect(items()).toContainEqual([`${tier}Arrowhead`, 10]);
+    sim.queueMake("a", { item: `${tier}Arrow`, all: false });
+    run(7);
+    expect(items()).toEqual([[`${tier}Arrow:rare:fortitude`, 10]]);
+  });
+});
+
+test.each([
+  [190, 200, 10],
+  [195, 195, 20],
+])(
+  "fletching into a full inventory with %i matching improved arrows keeps the batch whole",
+  (held, expected, materialsLeft) => {
+    sim = new Simulation(TILES, () => 0.039);
+    add(
+      [
+        ["brightemberArrow:rare:fortitude", held],
+        ["brightemberArrowhead", 20],
+        ["arrowShaft", 20],
+        ["feather", 20],
+      ],
+      { fletchingXp: xpForLevel(25), fill: "herb", fillCount: 20 },
+    );
+    sim.queueMake("a", { item: "brightemberArrow", all: false });
+    run(7);
+    expect([...player().inventoryCounts].slice(0, 4)).toEqual([
+      expected,
+      materialsLeft,
+      materialsLeft,
+      materialsLeft,
+    ]);
+  },
+);
 
 test("a sword or shield gives only Smithing experience", () => {
   add([["copperBar", 7]]);
@@ -866,6 +1048,7 @@ describe("crafting at the workbench (#225)", () => {
   describe.each([
     ["oakStaff", "oakLog", "ashstone", 10, 16],
     ["charwoodStaff", "charwoodLog", "cinderglass", 20, 25],
+    ["greypineStaff", "greypineLog", "gloamglass", 30, 35],
   ] as const)("%s at the workbench", (item, log, gem, level, xp) => {
     test("needs its Crafting level", () => {
       craft(
@@ -1097,6 +1280,32 @@ describe("fletching at the workbench (#228)", () => {
     sim.queueMake("b", { item: "birchBow", all: false });
     run(7);
     expect(items("b")).toEqual([["birchBow:rare:fortitude", 1]]);
+  });
+
+  test("a Greypine bow costs a Greypine log and a rope, gated on Fletching 30, and pays 140", () => {
+    const held: [string, number][] = [
+      ["greypineLog", 1],
+      ["rope", 1],
+    ];
+    fletch(held, { fletchingXp: xpForLevel(29) });
+    sim.queueMake("a", { item: "greypineBow", all: false });
+    run(7);
+    expect(items()).toEqual(held);
+    expect(lines()).toEqual(["Needs Fletching 30"]);
+    fletch(held, { id: "b", fletchingXp: xpForLevel(30) });
+    sim.queueMake("b", { item: "greypineBow", all: false });
+    run(7);
+    expect(items("b")).toEqual([["greypineBow", 1]]);
+    expect(sim.state.players.get("b")!.skills.fletchingXp).toBe(
+      xpForLevel(30) + 140,
+    );
+  });
+
+  test("a Greypine log splits into ten shafts like any log", () => {
+    fletch([["greypineLog", 1]]);
+    sim.queueMake("a", { item: "arrowShaft", all: false });
+    run(7);
+    expect(items()).toEqual([["arrowShaft", 10]]);
   });
 
   test("a bow costs its own wood and a rope, gated on Fletching at 1, 10 and 20", () => {

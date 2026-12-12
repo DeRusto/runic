@@ -9,6 +9,8 @@ import type { PlayerSave } from "./saves.ts";
 import { Simulation } from "./simulation.ts";
 
 const MISS = 0.99;
+/** Each damager's curio roll, after the rest of its table and before its bone roll: a miss. */
+const NO_CURIO = MISS;
 const SWING = [0, 0, MISS];
 
 const SAVE: PlayerSave = {
@@ -42,23 +44,57 @@ function fight(kind: EnemyKind, players: number, lootRolls: number[]) {
 
 const groundItems = (s: Simulation) => [...s.state.groundItems.values()];
 
+test("a Skeleton Mage's seeded coin and rune rolls land on its tile for its damager", () => {
+  const s = fight("skeletonMage", 1, [
+    MISS,
+    NO_CURIO,
+    0,
+    0.5,
+    0,
+    0.6,
+    0.99,
+    MISS,
+  ]);
+  expect(groundItems(s)).toMatchObject([
+    { item: "coins", count: 18, owner: "a", x: 8, y: 1 },
+    { item: "earthRune", count: 3, owner: "a", x: 8, y: 1 },
+  ]);
+  expect(s.events.filter((event) => event.type === "told")).toMatchObject([
+    { player: "a", items: ["coins"] },
+    { player: "a", items: ["earthRune"] },
+  ]);
+});
+
 test.each([
-  ["Skeleton", "skeleton", "bones", ["emberbone"], [0]],
-  ["Skeleton Mage", "skeletonMage", "heavyBones", [], [0]],
-  ["Tarn Ox", "tarnOx", "bones", ["tarnHide", "rawTarnOx"], []],
+  ["Skeleton", "skeleton", "bones", ["emberbone"], [0, NO_CURIO, MISS]],
+  [
+    "Skeleton Mage",
+    "skeletonMage",
+    "heavyBones",
+    [],
+    [0, NO_CURIO, MISS, MISS],
+  ],
+  ["Tarn Ox", "tarnOx", "bones", ["tarnHide", "rawTarnOx"], [NO_CURIO]],
   [
     "Bristleback",
     "bristleback",
     "bones",
     ["bristleHide", "rawBristleback"],
-    [],
+    [NO_CURIO],
   ],
   [
     "Cinderhorn",
     "cinderhorn",
     "heavyBones",
     ["cinderHide", "rawCinderhorn"],
-    [],
+    [NO_CURIO],
+  ],
+  [
+    "Scree Ram",
+    "screeRam",
+    "heavyBones",
+    ["screeHide", "rawScreeRam"],
+    [NO_CURIO],
   ],
 ] as const)(
   "%s leaves its bone kind with a two-in-three chance",
@@ -86,7 +122,16 @@ test("each damager rolls for their own bones and only the winner sees the drop f
     [0, MISS, "a", "b"],
     [MISS, 0, "b", "a"],
   ] as const) {
-    const s = fight("skeleton", 2, [MISS, a, MISS, b]);
+    const s = fight("skeleton", 2, [
+      MISS,
+      NO_CURIO,
+      MISS,
+      a,
+      MISS,
+      NO_CURIO,
+      MISS,
+      b,
+    ]);
     expect(groundItems(s)).toEqual([
       expect.objectContaining({
         item: "bones",
@@ -118,8 +163,10 @@ test.each(["a", "b"])(
     const high = 2 / 3;
     const s = fight("fenwing", 2, [
       0,
+      NO_CURIO,
       winner === "a" ? low : high,
       MISS,
+      NO_CURIO,
       winner === "b" ? low : high,
     ]);
     const drops = [...s.state.groundItems];
@@ -171,14 +218,17 @@ test.each(["a", "b"])(
 );
 
 test.each([
-  ["spider", ["spiderSilk", "rawSpiderLeg"]],
-  ["imp", []],
-  ["thornling", []],
-] as const)("%s leaves no bones even on a winning roll", (kind, expected) => {
-  expect(groundItems(fight(kind, 1, [0, 0])).map(({ item }) => item)).toEqual(
-    expected,
-  );
-});
+  ["spider", [0, NO_CURIO, 0], ["spiderSilk", "rawSpiderLeg"]],
+  ["imp", [NO_CURIO, MISS, 0], []],
+  ["thornling", [NO_CURIO, 0], []],
+] as const)(
+  "%s leaves no bones even on a winning roll",
+  (kind, rolls, expected) => {
+    expect(
+      groundItems(fight(kind, 1, [...rolls])).map(({ item }) => item),
+    ).toEqual(expected);
+  },
+);
 
 test.each([
   ["bones", "Bones"],

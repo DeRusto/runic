@@ -502,6 +502,7 @@
       #journal,
       #store,
       #bank,
+      #barter,
       #logout-confirm {
         box-sizing: border-box;
         padding: 3px;
@@ -565,7 +566,8 @@
       #pile-rows,
       #journal-quests,
       #store-buy,
-      #store-sell {
+      #store-sell,
+      #barter-rows {
         scrollbar-width: thin;
         scrollbar-color: #8a6a44 transparent;
       }
@@ -590,7 +592,8 @@
         opacity: 0.6;
       }
       /* The title bar: a dark band with a grip mark, the title in small caps and a square X (spec §6). */
-      :is(#sheet, #social, #smithing, #pile, #journal, #store, #bank) > h2 {
+      :is(#sheet, #social, #smithing, #pile, #journal, #store, #bank, #barter)
+        > h2 {
         display: flex;
         align-items: center;
         gap: 6px;
@@ -609,7 +612,7 @@
         user-select: none;
         touch-action: none;
       }
-      :is(#sheet, #social, #smithing, #pile, #journal, #store, #bank)
+      :is(#sheet, #social, #smithing, #pile, #journal, #store, #bank, #barter)
         > h2::before {
         content: "⠿" / "";
         color: #8a6a44;
@@ -621,7 +624,8 @@
       #pile-close,
       #journal-close,
       #store-close,
-      #bank-close {
+      #bank-close,
+      #barter-close {
         width: 20px;
         height: 20px;
         margin-left: auto;
@@ -639,7 +643,8 @@
         #pile-close,
         #journal-close,
         #store-close,
-        #bank-close
+        #bank-close,
+        #barter-close
       )::before {
         content: "✕" / "";
       }
@@ -650,7 +655,8 @@
         #pile-close,
         #journal-close,
         #store-close,
-        #bank-close
+        #bank-close,
+        #barter-close
       ):hover {
         border-color: #e06a50;
         background: #5a1d12;
@@ -1174,6 +1180,71 @@
       #smithing-rows > :first-child {
         border-top: 0;
       }
+      /* Jory's swaps, one row each: what the player gives, then what Jory gives back (#391). */
+      #barter {
+        position: fixed;
+        display: flex;
+        flex-direction: column;
+        width: 320px;
+        max-height: calc(100vh - var(--bottom-bar-height) - 16px);
+      }
+      #barter[hidden] {
+        display: none;
+      }
+      #barter-rows {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        padding: 6px 10px 0;
+        overflow-y: auto;
+      }
+      #barter-rows button {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 4px;
+        border: 0;
+        border-top: 1px solid #8a6a4488;
+        background: none;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+      }
+      #barter-rows button[hidden] {
+        display: none;
+      }
+      #barter-rows > :first-child {
+        border-top: 0;
+      }
+      #barter-rows button::before,
+      #barter-rows button::after {
+        content: "";
+        flex: none;
+        width: 24px;
+        height: 24px;
+        background: var(--give) center / contain no-repeat;
+        order: -1;
+      }
+      #barter-rows button::after {
+        background-image: var(--get);
+      }
+      #barter-rows button:hover:not([aria-disabled="true"]),
+      #barter-rows button:focus-visible {
+        background: #2a1f14;
+      }
+      #barter-rows button[aria-disabled="true"] {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      #barter-status {
+        margin: 0;
+        padding: 6px 10px 8px;
+        color: #c9a77c;
+        font-size: 11px;
+      }
+      #barter-status.refused {
+        color: #e06a50;
+      }
       /* A fixed size that doesn't grow as the trays fill; only the trays scroll (village spec §5). */
       #store {
         position: fixed;
@@ -1673,6 +1744,14 @@
           <button id="pile-close" type="button" aria-label="Close"></button>
         </h2>
         <div id="pile-rows"></div>
+      </section>
+      <section id="barter" role="dialog" aria-labelledby="barter-title" hidden>
+        <h2>
+          <span id="barter-title">Jory's barter</span>
+          <button id="barter-close" type="button" aria-label="Close"></button>
+        </h2>
+        <div id="barter-rows"></div>
+        <p id="barter-status" role="status"></p>
       </section>
       <section id="store" role="dialog" aria-labelledby="store-title" hidden>
         <h2>

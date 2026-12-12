@@ -90,19 +90,25 @@ const {
   iron: IRON,
   steel: STEEL,
   emberite: EMBERITE,
+  brightember: BRIGHTEMBER,
+  duskite: DUSKITE,
 } = TIER_LOOKS;
-/** Each tier's model and colour in hand, by item id (spec §7). Bronze and Steel reuse the model below them. */
+/** Each tier's model and colour in hand, by item id (spec §7). Later tiers can reuse a model with their own colours. */
 const GEAR_LOOKS: Record<string, TierLook & { file: string; hand: string }> = {
   copperSword: { file: "sword_A", hand: "handslotr", ...COPPER },
   bronzeSword: { file: "sword_A", hand: "handslotr", ...BRONZE },
   ironSword: { file: "sword_B", hand: "handslotr", ...IRON },
   steelSword: { file: "sword_B", hand: "handslotr", ...STEEL },
   emberiteSword: { file: "sword_C", hand: "handslotr", ...EMBERITE },
+  brightemberSword: { file: "sword_C", hand: "handslotr", ...BRIGHTEMBER },
+  duskiteSword: { file: "sword_C", hand: "handslotr", ...DUSKITE },
   copperShield: { file: "shield_A", hand: "handslotl", ...COPPER },
   bronzeShield: { file: "shield_A", hand: "handslotl", ...BRONZE },
   ironShield: { file: "shield_B", hand: "handslotl", ...IRON },
   steelShield: { file: "shield_B", hand: "handslotl", ...STEEL },
   emberiteShield: { file: "shield_C", hand: "handslotl", ...EMBERITE },
+  brightemberShield: { file: "shield_C", hand: "handslotl", ...BRIGHTEMBER },
+  duskiteShield: { file: "shield_C", hand: "handslotl", ...DUSKITE },
 };
 
 /** Between swings, holding anything. Holding nothing is the gait's own fight stance. */
@@ -320,6 +326,65 @@ export const ENEMY_LOOKS: Record<EnemyKind, EnemyLook> = {
     fit: { width: 1.4 },
     swing: HEADBUTT,
     hit: "Idle_HitReact1",
+  },
+  // Gobkit's Goat from Free Animal Pack Vol. 2 (CC0, like the Vol. 5 pack's licence beside it), its one baked track split into idle, walk, attack and dead (#390).
+  screeRam: {
+    file: "ScreeRam.glb",
+    fit: { width: 1.2 },
+    clips: "own",
+    gait: { idle: "idle", move: "walk", moveSpeed: 1.5, fight: "idle" },
+    swing: () => ({ clip: "attack", contactMs: 600 }),
+    death: "dead",
+    returns: "reappear",
+  },
+  saltback: {
+    name: "Saltback",
+    file: "Saltback.glb",
+    fit: { width: 1.65 },
+    clips: "own",
+    gait: { idle: "idle", move: "walk", moveSpeed: 1.5, fight: "idle" },
+    swing: () => ({ clip: "attack", contactMs: 550 }),
+    death: "dead",
+    returns: "reappear",
+  },
+  briarwolf: {
+    name: "Briarwolf",
+    file: "Briarwolf.glb",
+    fit: { width: 1.2 },
+    clips: "own",
+    gait: {
+      idle: "AnimalArmature|Idle",
+      move: "AnimalArmature|Walk",
+      moveSpeed: 1.5,
+      fight: "AnimalArmature|Idle_2_HeadLow",
+    },
+    swing: () => ({ clip: "AnimalArmature|Attack", contactMs: 450 }),
+    hit: "AnimalArmature|Idle_HitReact_Left",
+    death: "AnimalArmature|Death",
+    returns: "reappear",
+  },
+  // #395: hooded outlaws in the Rogue's cloak on the players' rig; the melee one carries a blade, the archer shoots empty-handed as no bow model is committed.
+  outlaw: {
+    name: "Outlaw",
+    file: "Rogue_Hooded.glb",
+    fit: { height: HEIGHT },
+    clips: "players",
+    held: [{ file: "sword_A.gltf", slot: "handslotr" }],
+    armed: true,
+    swing: armedSwing,
+    death: "Death_A",
+    hit: "Hit_A",
+    returns: "reappear",
+  },
+  outlawArcher: {
+    name: "Outlaw archer",
+    file: "Rogue_Hooded.glb",
+    fit: { height: HEIGHT },
+    clips: "players",
+    swing: () => BOW_SHOT,
+    death: "Death_A",
+    hit: "Hit_A",
+    returns: "reappear",
   },
 };
 
@@ -938,6 +1003,12 @@ const VILLAGER_MODELS: Record<
   shrineKeeper: "Mage",
   // A robed hermit, in the KayKit Mage's robes.
   hollis: "Mage",
+  // Pickstead's (#389): the foreman in the Barbarian's build, the barkeep in the Mage's robes.
+  brannoc: "Barbarian",
+  wenna: "Mage",
+  maelis: { file: "Tamsin", idle: "Idle_02" },
+  // A hooded traveller, empty-handed where Bram, in the same cloak, carries his axe (#251, #391).
+  jory: "Rogue_Hooded",
 };
 
 /** What a KayKit villager holds, by their model's node name for it. */
@@ -979,8 +1050,6 @@ async function loadKayKitFigure(tile: Tile, file: string, held?: string) {
 /** Each mark's KayKit model, one no player or villager wears (#250). */
 const MARK_MODELS: Record<MarkId, string> = {
   drunk: "Barbarian",
-  // A hooded traveller, empty-handed where Bram, in the same cloak, carries his axe.
-  pedlar: "Rogue_Hooded",
 };
 
 /** A mark on their tile (#250). */

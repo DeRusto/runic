@@ -8,9 +8,12 @@ import {
   MIGHT_POTION_HIT,
   MIX_XP_PER_PICK,
   potionFromPlant,
+  potionMixedFrom,
+  strengthenableFrom,
   potionOf,
   POTIONS,
   POTION_BUFF_TICKS,
+  potionEffect,
 } from "./potions.ts";
 import { describe, expect, it, test } from "vitest";
 
@@ -39,7 +42,7 @@ describe("POTIONS", () => {
   ] as const)(
     "%s carries %s, mixed from %s at Herblaw %i",
     (potion, virtue, plant, level) => {
-      expect(POTIONS[potion].virtue).toBe(virtue);
+      expect(Object.keys(POTIONS[potion].effects)).toEqual([virtue]);
       expect(POTIONS[potion].plant).toBe(plant);
       expect(POTIONS[potion].level).toBe(BUSHES[`${plant}Bush`].level);
       expect(potionFromPlant(plant)).toBe(potion);
@@ -73,6 +76,39 @@ describe("POTIONS", () => {
     expect(FORTITUDE_POTION_PERCENT).toBe(25);
     // A whole point: 10 tenths of gear.ts's Avoidance scale.
     expect(AVOIDANCE_POTION_POINTS * AVOIDANCE_TENTHS_PER_POINT).toBe(10);
+  });
+});
+
+describe("the Bloodthorn potion (#393)", () => {
+  const safe = ["mightPotion", "fortitudePotion", "avoidancePotion"] as const;
+
+  it("is mixed from the Bloodthorn at its Herblaw 35 pick gate", () => {
+    expect(BUSHES.bloodthornBush).toMatchObject({
+      level: 35,
+      item: "bloodthorn",
+    });
+    expect(POTIONS.bloodthornPotion.plant).toBe("bloodthorn");
+    expect(POTIONS.bloodthornPotion.level).toBe(35);
+    expect(potionFromPlant("bloodthorn")).toBe("bloodthornPotion");
+    expect(POTIONS.bloodthornPotion.xp).toBe(
+      MIX_XP_PER_PICK * BUSHES.bloodthornBush.xp,
+    );
+  });
+
+  it.each(["might", "fortitude", "avoidance"] as const)(
+    "gives more %s than any safe potion",
+    (virtue) => {
+      const best = Math.max(...safe.map((p) => potionEffect(p, virtue)));
+      expect(potionEffect("bloodthornPotion", virtue)).toBeGreaterThan(best);
+    },
+  );
+
+  test("is refused below Herblaw 35", () => {
+    const player = mixer(34, ["vial", 1], ["bloodthorn", 1]);
+    expect(mixRefusal("bloodthornPotion", player)).toBe("Needs Herblaw 35");
+    expect(
+      mixRefusal("bloodthornPotion", { ...player, herblawXp: xpForLevel(35) }),
+    ).toBeUndefined();
   });
 });
 
@@ -128,5 +164,75 @@ describe("mixRefusal", () => {
       ...holding(...stacks, ["nightbloom", 2]),
     };
     expect(mixRefusal("fortitudePotion", player)).toBeUndefined();
+  });
+});
+
+describe("the strong potions (#397)", () => {
+  const plain = ["mightPotion", "fortitudePotion", "avoidancePotion"] as const;
+  const strong = {
+    mightPotion: "strongMightPotion",
+    fortitudePotion: "strongFortitudePotion",
+    avoidancePotion: "strongAvoidancePotion",
+  } as const;
+
+  it("is mixed from the Brinewort, which needs Herblaw 30 to pick", () => {
+    expect(BUSHES.brinewortBush).toMatchObject({
+      level: 30,
+      item: "brinewort",
+    });
+  });
+
+  it.each(plain)("makes %s's strong form from one Brinewort", (base) => {
+    expect(potionMixedFrom("brinewort", base)).toBe(strong[base]);
+    expect(POTIONS[strong[base]].level).toBe(30);
+    expect(POTIONS[strong[base]].xp).toBe(
+      MIX_XP_PER_PICK * BUSHES.brinewortBush.xp,
+    );
+  });
+
+  it("is not mixed into by a vial: the Brinewort alone makes no potion", () => {
+    expect(potionFromPlant("brinewort")).toBeUndefined();
+    expect(potionMixedFrom("brinewort", "vial")).toBeUndefined();
+    expect(potionMixedFrom("dewpetal", "vial")).toBe("mightPotion");
+    expect(potionMixedFrom("dewpetal", "mightPotion")).toBeUndefined();
+  });
+
+  it.each(plain)(
+    "%s's strong form gives more than it, and less than the Bloodthorn potion",
+    (base) => {
+      const virtue = Object.keys(POTIONS[base].effects)[0] as
+        "might" | "fortitude" | "avoidance";
+      const size = potionEffect(strong[base], virtue);
+      expect(size).toBeGreaterThan(potionEffect(base, virtue));
+      expect(size).toBeLessThan(potionEffect("bloodthornPotion", virtue));
+      expect(Object.keys(POTIONS[strong[base]].effects)).toEqual([virtue]);
+    },
+  );
+
+  it("offers a Brinewort only the finished potions held, never the vial", () => {
+    expect(
+      strengthenableFrom("brinewort", [
+        "vial",
+        "mightPotion",
+        "mightPotion",
+        "strongMightPotion",
+        "berry",
+        "avoidancePotion",
+      ]),
+    ).toEqual(["mightPotion", "avoidancePotion"]);
+    expect(strengthenableFrom("dewpetal", ["vial", "mightPotion"])).toEqual([]);
+  });
+
+  it("is refused below Herblaw 30, without a plain potion or without a Brinewort", () => {
+    const needs = (level: number, ...stacks: [string, number][]) =>
+      mixRefusal("strongMightPotion", mixer(level, ...stacks));
+    expect(needs(29, ["mightPotion", 1], ["brinewort", 1])).toBe(
+      "Needs Herblaw 30",
+    );
+    expect(needs(30, ["vial", 1], ["brinewort", 1])).toBe(
+      "Not enough materials",
+    );
+    expect(needs(30, ["mightPotion", 1])).toBe("Not enough materials");
+    expect(needs(30, ["mightPotion", 1], ["brinewort", 1])).toBeUndefined();
   });
 });

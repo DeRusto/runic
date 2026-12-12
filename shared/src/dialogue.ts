@@ -1,18 +1,20 @@
+import { JORY } from "./barter.ts";
+import { PICKSTEAD_VILLAGERS } from "./pickstead.ts";
 import type { Tool } from "./tools.ts";
 
 /** A conversation's line, said by the villager or by the player, whose words the chosen choice puts in their mouth. */
 export type DialogueLine = { speaker: "villager" | "you"; text: string };
 
 /** The actions a choice runs without a check that can refuse it, which a visit's `then` may also run. */
-export type VisitAction = "giveTools" | "openStore" | "openBank";
+export type VisitAction = "giveTools" | "openStore" | "openBank" | "openBarter";
 
 /**
  * What the server does when a choice is picked, once it has checked the player is still beside
  * the villager. `quest` runs the villager's own quest: it starts it, or takes the turn-in the
- * player's stage or its repeats ask for (#231). `collect` takes the item another villager's
+ * player's stage or its repeats ask for (#231). `buyDrink` sells Wenna's cider, and like a quest it keeps the node when the purchase is refused (#389). `collect` takes the item another villager's
  * quest stage has this villager hand over, as Aldous hands over Marta's parcel.
  */
-export type DialogueAction = VisitAction | "quest" | "collect";
+export type DialogueAction = VisitAction | "quest" | "collect" | "buyDrink";
 
 /** `to` is the node the conversation moves to. */
 export type DialogueChoice = {
@@ -644,6 +646,32 @@ export const VILLAGERS = {
       bye: { lines: [you("Bye."), villager("Mind the Mages.")] },
     },
   },
+  ...PICKSTEAD_VILLAGERS,
+  maelis: {
+    name: "Maelis",
+    role: "eel-fisher",
+    start: "greet",
+    nodes: {
+      greet: {
+        lines: [
+          villager(
+            "Welcome to Brackwater. The tide floods the Saltfen, so we keep our houses up on posts.",
+          ),
+          villager(
+            "Look for rings at the sea spots along the shore. Bring your usual rod and Fishing 25. You'll catch mullet first, then sea bass and conger as you get better.",
+          ),
+          villager(
+            "There's a range right here if you want to cook your catch.",
+          ),
+        ],
+        choices: [{ text: "Bye.", to: "bye" }],
+      },
+      bye: {
+        lines: [you("Bye."), villager("Watch the tide on your way out.")],
+      },
+    },
+  },
+  jory: JORY,
 } satisfies Record<string, Villager>;
 
 export type VillagerId = keyof typeof VILLAGERS;
@@ -659,8 +687,12 @@ export function choicesNodeOf(villager: VillagerId, node: string) {
   return nodes[node]?.then;
 }
 
-/** The actions a right-click shortcut may run without the talk: Trade and Bank. Tools are given only when asked (village spec §2). */
-const SHORTCUT_ACTIONS: readonly unknown[] = ["openStore", "openBank"];
+/** The actions a right-click shortcut may run without the talk: Trade, Bank and Barter. Tools are given only when asked (village spec §2). */
+const SHORTCUT_ACTIONS: readonly unknown[] = [
+  "openStore",
+  "openBank",
+  "openBarter",
+];
 
 /** Whether `action` is a shortcut and some choice in `villager`'s conversation runs it, so the shortcut may skip the talk. */
 export function offers(villager: VillagerId, action: unknown) {

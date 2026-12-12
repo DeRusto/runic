@@ -51,6 +51,48 @@ test("a player walks one tile every 2 ticks and stops on arrival", () => {
   expect(tiles).toEqual([2, 2, 3, 3, 3, 3]);
 });
 
+test("walking into and out of the Wilderness tells the walker once per crossing", () => {
+  const region = parseRegion("R.....").map((row) =>
+    row.map((tile) => ({ ...tile })),
+  );
+  for (const x of [2, 3, 4, 5])
+    region[0]![x]!.wilderness = x < 4 ? "shallow" : "deep";
+  sim = new Simulation(region, () => 0);
+  sim.addPlayer("a");
+  sim.addPlayer("b");
+
+  const heard: unknown[] = [];
+  const walkTo = (x: number) => {
+    sim.queueWalk("a", { x, y: 0 });
+    for (let tick = 0; tick < 12; tick++) {
+      sim.tick();
+      heard.push(
+        ...sim.events.splice(0).map((event) => ({ ...event, at: tile() })),
+      );
+    }
+    expect(tile()).toEqual({ x, y: 0 });
+  };
+
+  walkTo(5);
+  walkTo(0);
+
+  expect(tile("b")).toEqual({ x: 0, y: 0 });
+  expect(heard).toEqual([
+    {
+      type: "told",
+      player: "a",
+      line: "You enter the Wilderness.",
+      at: { x: 2, y: 0 },
+    },
+    {
+      type: "told",
+      player: "a",
+      line: "You leave the Wilderness.",
+      at: { x: 1, y: 0 },
+    },
+  ]);
+});
+
 test("a newer click replaces the current walk", () => {
   sim.queueWalk("a", { x: 3, y: 1 });
   runTicks(2);
@@ -428,6 +470,24 @@ const SAVED = {
 test("a returning player comes back exactly as saved", () => {
   sim.addPlayer("b", SAVED);
   expect(sim.saveOf("b")).toEqual(SAVED);
+});
+
+test("an older save on a new Wilderness tree keeps its progress and rejoins beside the tree", () => {
+  const { tiles, pools } = loadWorldRegion();
+  sim = new Simulation(tiles, () => 0, pools);
+  const tree = { x: 6, y: 74 };
+  expect(tiles[tree.y]![tree.x]).toMatchObject({
+    wilderness: "shallow",
+    tree: "charwood",
+  });
+
+  sim.addPlayer("b", { ...SAVED, ...tree });
+  const { x, y } = tile("b");
+  expect(Math.max(Math.abs(x - tree.x), Math.abs(y - tree.y))).toBe(1);
+  expect(tiles[y]![x]).toMatchObject({ wilderness: "shallow", blocks: false });
+  expect(sim.saveOf("b")).toEqual({ ...SAVED, x, y });
+  runTicks(1);
+  expect(sim.events).toEqual([]);
 });
 
 test.each([

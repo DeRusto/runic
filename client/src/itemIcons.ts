@@ -1,7 +1,70 @@
-import { itemName, itemParts, itemTag } from "@runic/shared";
+import {
+  type CurioId,
+  type ItemId,
+  isCurio,
+  itemName,
+  itemParts,
+  itemTag,
+} from "@runic/shared";
 
-/** Where an item's or tool's icon is. The PNGs are rendered by client/render-icons and committed. An improved item shows its common form's. */
-export const iconUrl = (id: string) => `/icons/${itemParts(id).base}.png`;
+/**
+ * The committed icon each curio shows, borrowed from an item that looks like it (#382).
+ * shortcut: the art packs that render-icons reads are only on the owner's machine; give each
+ * curio its own painting there and drop its line here.
+ */
+const CURIO_ICONS: Record<CurioId, ItemId> = {
+  webbedFly: "spiderSilk",
+  silkDoily: "spiderSilk",
+  driedThorn: "herb",
+  thornlingSeed: "berry",
+  leafSonnet: "dewpetal",
+  smoothPebble: "ashstone",
+  shinyButton: "coins",
+  lostEarring: "copperRing",
+  chewedBoot: "burlapBoots",
+  bentSpoon: "arrowShaft",
+  dietPlan: "parcel",
+  looseTooth: "bones",
+  rustedKey: "tin",
+  funnyBone: "heavyBones",
+  candleStub: "torch",
+  crackedMonocle: "cinderglass",
+  misspelledScroll: "boneSigil",
+  tarnishedBadge: "copperAmulet",
+  visitorLedger: "parcel",
+  complaintLetter: "parcel",
+  tinyPitchfork: "bronzeArrowhead",
+  spentMatch: "arrowShaft",
+  prankList: "parcel",
+  oxBell: "bronzeAmulet",
+  daisyChain: "dewpetal",
+  grudgeList: "parcel",
+  bristleBrush: "bristleHide",
+  acornHoard: "berry",
+  tuskPolish: "vial",
+  charredHornTip: "emberbone",
+  smokeRing: "ironRing",
+  hornShaving: "emberbone",
+  gravelPouch: "ashstone",
+  headbuttWaiver: "parcel",
+  saltCrust: "bluestone",
+  bentEelHook: "ironArrowhead",
+  tideTable: "parcel",
+  gnawedBuckle: "ironRing",
+  chewedWarningSign: "birchLog",
+  loadedDice: "tin",
+  ransomNote: "parcel",
+  misspelledWantedPoster: "parcel",
+  frayedBowstring: "arrowShaft",
+  mismatchedFletching: "feather",
+  thirdPlaceRibbon: "copperAmulet",
+};
+
+/** Where an item's or tool's icon is. The PNGs are rendered by client/render-icons and committed. An improved item shows its common form's, and a curio the one it borrows. */
+export function iconUrl(id: string) {
+  const { base } = itemParts(id);
+  return `/icons/${isCurio(base) ? CURIO_ICONS[base] : base}.png`;
+}
 
 /**
  * `text` with each improved item's name in a span classed by its Quality, which the page

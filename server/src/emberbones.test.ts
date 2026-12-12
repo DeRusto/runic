@@ -10,8 +10,13 @@ const LOSE = 0.25;
 /** The hit roll, the damage roll and the crit roll of a swing doing 100 damage. */
 const SWING = [HIT, HIT, MISS];
 
-/** One damager's Emberbone roll followed by a losing roll for the Skeleton's bones. */
-const skeletonLootRolls = (emberboneRoll: number) => [emberboneRoll, MISS];
+/** One damager's Emberbone roll followed by losing rolls for their curio, coins and bones. */
+const skeletonLootRolls = (emberboneRoll: number) => [
+  emberboneRoll,
+  MISS,
+  MISS,
+  MISS,
+];
 
 // The Skeleton's home is (8,1), with players either side of it.
 const CORRIDOR = [

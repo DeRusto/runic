@@ -52,6 +52,9 @@ _Avoid_: Quarry Hills (its working name), mountains
 The area along the region's south edge, south-west of the Grimfells, where players may fight each other and anyone who dies drops everything but the Toolbelt. A line of standing stones marks its border. It deepens southward in two bands, shallow (levels 20 to 30) and deep (30 to 40), each with denser veins and trees than the safe areas, and the deep band holds the outlaws' ruined camp and a herb found nowhere else (#378).
 _Avoid_: Wild, PvP zone, field
 
+**Wilderness border**:
+The closed line of standing stones around the Wilderness. Players walk between the stones and see a chat line each time they enter or leave (#392).
+
 **Pickstead**:
 The small mining town in the Grimfells, with a furnace and an anvil but no bank. Brannoc and Wenna live there, and Jory visits on his rounds (#379).
 _Avoid_: Village (that is where players spawn), camp
@@ -64,13 +67,20 @@ _Avoid_: Miner, overseer
 The barkeep, the villager in Pickstead who sells a drink that heals a little and passes on rumours about the Wilderness and the areas beyond (#379).
 _Avoid_: Innkeeper (the Inn is the village's building), tavern keeper
 
+**Wenna's drink**:
+The cider, the one drink Wenna sells, for 10 coins from her talk. It heals 300 a tick for 4 ticks, 1,200 in all, where cooked Pike heals 2,000, so it tops up without replacing Cooking. Only Wenna sells it, and nothing makes it (#389).
+_Avoid_: Ale, potion (a potion is mixed and buffs)
+
 **The Saltfen**:
 The salt marsh and tidal shore on the region's east edge, the safe area for levels 35 to 45, where sea spots, the Herblaw-30 marsh plant and a band-40 hide beast are found, with Brackwater among them. The region grows east to hold it, and players reach it from the village side and the Grimfells without crossing the Wilderness (#380).
 _Avoid_: Marsh, swamp, bog
 
 **Brackwater**:
-The stilt hamlet in the Saltfen, with a range but no bank and no store. Maelis lives there, and Jory visits on his rounds (#380).
+The stilt hamlet on the Saltfen shore. Fishers can cook their catch at its range. Maelis lives there, and Jory visits on his round. Brackwater has no bank or store (#399).
 _Avoid_: Village (that is where players spawn), fishing village
+
+**Boardwalk**:
+The raised timber decking that leads from the Saltfen road to Brackwater's cottages and range (#399).
 
 **Maelis**:
 The eel-fisher, the villager in Brackwater who explains the fen and the sea spots to players (#380).
@@ -93,7 +103,7 @@ The part of the village where the furnace, anvil, workbench and Blacksmith stand
 _Avoid_: Forge, workshop
 
 **Bush**:
-A site in a thicket that can be picked. Every bush belongs to a site pool: one that runs out disappears from its spot, and after a while a full bush comes back at another. Comes in five kinds: a **berry bush** anyone can pick, and the **herb**, **dewpetal**, **nightbloom** and **emberbloom** bushes that need a higher Herblaw level.
+A site in a thicket that can be picked. Every bush belongs to a site pool: one that runs out disappears from its spot, and after a while a full bush comes back at another. Comes in seven kinds: a **berry bush** anyone can pick, the **herb**, **dewpetal**, **nightbloom** and **emberbloom** bushes that need a higher Herblaw level, the **brinewort** bush of the Saltfen marsh, and the **bloodthorn** bush that grows only in the Wilderness's deep band.
 _Avoid_: Node, resource, plant
 
 **Vein**:
@@ -101,7 +111,7 @@ A site that can be mined for ore. Every vein belongs to a site pool: one that ru
 _Avoid_: Ore rock, node, resource
 
 **Site pool**:
-An area where a kind of site appears at some of its spots at a time; when one runs out, it comes back at another. The region's Copper, Iron and Emberite veins, its five kinds of bush, and the Lake's fishing spots each have one.
+An area where a kind of site appears at some of its spots at a time; when one runs out, it comes back at another. The region's Copper, Iron, Emberite and Duskite veins, its five kinds of bush, and the Lake's fishing spots each have one.
 _Avoid_: Spawn area, zone
 
 **Spot**:
@@ -109,7 +119,7 @@ One of the tiles in a site pool where a site can appear. With no site on it, a s
 _Avoid_: Spawn point, node
 
 **Tree**:
-A tile in the world that can be chopped for logs with an axe; it runs out after use, shows as a **stump** that still blocks walking, and grows back in the same place. Comes in three kinds: **Birch** (Woodcutting 1), **Oak** (10) and **Charwood** (20). Only trees placed as trees can be chopped; the rows of trees that wall the region are props.
+A tile in the world that can be chopped for logs with an axe; it runs out after use, shows as a **stump** that still blocks walking, and grows back in the same place. Comes in four kinds: **Birch** (Woodcutting 1), **Oak** (10), **Charwood** (20) and **Greypine** (30, found in the Grimfells; it holds 3 chops and regrows in 700 ticks) (#388). Only trees placed as trees can be chopped; the rows of trees that wall the region are props.
 _Avoid_: Choppable tree, node, resource
 
 **Fishing spot**:
@@ -149,7 +159,7 @@ A furnace, an anvil, a range, a workbench or an altar: a fixed place where a pla
 _Avoid_: Workstation, crafting table
 
 **Villager**:
-A named person who stands on one tile and talks to players: most in the village, some at their work outside it, such as the Forester at the edge of the thicket. Jory alone travels, standing on one of two tiles at a time. Each has one job they offer while talking. Never an enemy, and can't be attacked.
+A named person who stands on one tile and talks to players. Most live in the village, and some work outside it, such as the Forester at the edge of the thicket. Jory alone travels, standing at one stop at a time. Each has one job they offer while talking. Players cannot attack villagers.
 _Avoid_: NPC, townsfolk, character
 
 **Blacksmith**:
@@ -200,7 +210,25 @@ An item with a value of 0. The general store takes it but pays nothing for it.
 _Avoid_: Junk, vendor trash
 
 **Curio**:
-An item an enemy leaves that has no use beyond its description and a few coins at the general store. Each enemy has its own two or three, found now and then. Unlike trash, a curio has a value.
+An item an enemy leaves that has no use beyond its description and a few coins at the general store. Each enemy has its own two or three, found now and then, and the funniest is the rarest. Unlike trash, a curio has a value. The curios, by enemy:
+
+- Spider: Webbed fly, Silk doily.
+- Thornling: Dried thorn, Thornling seed, Leaf sonnet.
+- Fenwing: Smooth pebble, Shiny button, Lost earring.
+- Gorger: Chewed boot, Bent spoon, Diet plan.
+- Skeleton: Loose tooth, Rusted key, Funny bone.
+- Skeleton Mage: Candle stub, Cracked monocle, Misspelled scroll.
+- Cairn warden: Tarnished badge, Visitor ledger, Complaint letter.
+- Imp: Tiny pitchfork, Spent match, Prank list.
+- Tarn Ox: Ox bell, Daisy chain, Grudge list.
+- Bristleback: Bristle brush, Acorn hoard, Tusk polish.
+- Cinderhorn: Charred horn tip, Smoke ring.
+- Scree Ram: Horn shaving, Gravel pouch, Headbutt waiver.
+- Saltback: Salt crust, Bent eel hook, Tide table.
+- Briarwolf: Gnawed buckle, Chewed warning sign.
+- Outlaw: Loaded dice, Ransom note, Misspelled wanted poster.
+- Outlaw archer: Frayed bowstring, Mismatched fletching, Third-place ribbon.
+
 _Avoid_: Flavour item, trinket, junk
 
 **Counter**:
@@ -230,6 +258,19 @@ _Avoid_: Mob, monster, NPC
 **Elite**:
 A tougher enemy of the same kind that can appear when a non-docile enemy returns after death. It has double health, higher Accuracy and a higher max hit. Among enemies, only elites can land critical hits (#304). Its gear and material loot roll twice for each damager, and its bone kind drops every kill if it has one (#303). It also has a row no ordinary enemy has: gear at its own tier, 1 in 4 for each damager and often improved (#377).
 
+**Enemy level**:
+The level an enemy kind fights at, set with its other numbers when it is built: the Skeleton is level 12 and the Cinderhorn level 20. Players don't see it yet. The elite row's metal tier follows it (#385).
+_Avoid_: Combat level (a player's)
+
+**Elite row**:
+The loot row only an elite rolls, after its doubled ordinary loot and its bones. Each damager gets a piece 1 time in 4, at the highest metal tier whose gate is at or below the enemy level. A piece is improved 40% of the time, and one improved piece in five is rare. Each enemy sets which pieces it gives, such as rings and amulets for the Skeleton Mage; one that sets none gives swords, bows, chestplates and helmets. Arrows are never on it (#377, #385).
+
+**Beast**:
+An enemy that is a creature rather than an armed person or caster: the Spider, Thornling, Fenwing, Gorger, Briarwolf and the four hide creatures, the Tarn Ox included. It leaves what it is made of, and never something it would have to use, such as runes or a sword in its hand (#376).
+
+**Hoard**:
+Something a beast swallowed or got caught in its hide, web or thorns. An elite beast's elite row piece lands as one, and its finder is told it came from the beast's hoard (#377).
+
 **Spider**:
 The weaker enemy: a large spider that fights back only when attacked, unlike a Skeleton.
 _Avoid_: Thornback (its old name)
@@ -251,7 +292,7 @@ The harder enemy: an armed skeleton that attacks players who come near, unlike a
 _Avoid_: Undead, boss
 
 **Docile creature**:
-An enemy that never fights back, never chases and never wanders: it stands where it starts while it is hit. Only the Tarn Ox is one now. With the Bristleback and the Cinderhorn it makes the three **hide creatures**, each of which leaves its hide with every player who damaged it.
+An enemy that never fights back, never chases and never wanders: it stands where it starts while it is hit. Only the Tarn Ox is one now. It shares the safe-area **hide creature** ladder with the Bristleback, Cinderhorn, Scree Ram and Saltback. Each leaves its hide with every player who damaged it.
 _Avoid_: Passive mob, harmless enemy
 
 **Tarn Ox**:
@@ -270,16 +311,33 @@ _Avoid_: Ox of ash, fire beast
 The hide creature that grazes in herds in the Grimfells, away from Pickstead, the hide band 30's. Like the Cinderhorn, it bites back only once hit and chases only 2 tiles, and it has an elite form (#379).
 _Avoid_: Goat, mountain ram
 
+**Saltback**:
+A scaled band-40 hide creature in the Saltfen. A landed hit makes it fight back, and it chases two tiles from the attacker's tile. It leaves Saltback hide, raw Saltback, heavy bones and curios. Its elite can leave Duskite gloves or boots from its hoard (#398).
+
+**Saltback gloves and Saltback boots**:
+Level-40 Leatherworking pieces made at the workbench from two Saltback hides and one Duskite bar each. Both require Defense 40. The gloves take 9% and the boots 10% off a hit (#398).
+
 **Outlaw**:
-The enemy of the Wilderness's deep band, band 30: an armed person, mostly melee with some bows, who attacks every player on sight whatever their level. Outlaws carry coins and food, and the elite outlaw's row gives Duskite gear (#378).
+The enemy of the Wilderness's deep band, band 30: an armed person who attacks every player on sight whatever their level. Most swing a blade, and a few, the Outlaw archers, shoot a bow from 5 tiles. They gather at the ruined camp, carry coins, food and gear below the Duskite tier, and the elite outlaw's row gives Duskite gear (#378, #395).
 _Avoid_: Bandit, brigand, player killer
+
+**Ruined camp**:
+The deep band's heart, where the outlaws gather: broken columns, crates and barrels with no NPC, station, stall or bank, so every haul is carried out (#378, #395).
+_Avoid_: Hideout, fort
+
+**Briarwolf**:
+A band-20 beast that roams the Wilderness's shallow band in packs of three. It attacks any player within notice range, whatever their level. It leaves Briarwolf hide, bones and curios, and an elite can leave an Emberite piece from its hoard (#394).
+
+**Pack**:
+A group of enemies of one kind whose homes share a pack name in the map. Its members roam together, inside the Wilderness band of their homes, and can fight the same player, while no other pack of that kind joins in. The enemy's stats set how many homes each pack has.
+_Avoid_: Group, herd
 
 **Hide**:
 The skin a hide creature leaves with each of its killers, one to a player, every kill. It stacks like ore, and Leatherworking works two of a band's hides into its pieces.
 _Avoid_: Pelt, leather (that's what the pieces are made of)
 
 **Leash**:
-How far an enemy follows a player who walks away. It measures from the tile of the last attacker when they attacked, even on a miss. If the enemy noticed the player first, it measures from its own notice tile until someone attacks it. Past that distance it gives up, walks home and recovers.
+How far an enemy follows a player who walks away. It measures from the attacker’s tile on the last attack that renewed the chase. A miss renews the chase for most enemies. A Saltback needs a landed hit. If the enemy noticed the player first, it measures from its own notice tile until someone attacks it. Past that distance it gives up, walks home and recovers.
 _Avoid_: Aggro range, chase radius
 
 **Tick**:
@@ -485,7 +543,7 @@ Stealing from a person, a villager or a mark, mostly for coins, now and then for
 _Avoid_: Steal from, rob
 
 **Mark**:
-A person who stands in the region only to be pickpocketed, with no job to offer, such as the drunk outside the inn. A mark is not a villager.
+A person who stands in the region only to be pickpocketed, with no job to offer, such as Pell, the drunk outside the inn. A mark is not a villager; Jory was one until he took to the road (#391).
 _Avoid_: Victim, target (alone), NPC
 
 **Pell**:
@@ -497,8 +555,16 @@ The travelling pedlar, a villager who travels on a fixed round with his pack, fr
 _Avoid_: Peddler, trader, merchant
 
 **Barter**:
-Jory's job: a short list of swaps, one item for another with no coins, that changes each time he arrives somewhere. A barter never gives current-tier bars or gear (#379).
+Jory's job: a short list of swaps, one item for another with no coins, that changes each time he arrives somewhere. A barter never gives current-tier bars or gear (#379): no bar or piece of gear of Emberite or a higher tier, the tiers Smithing alone gives (#391). The client sends only which swap the player picked; the server checks they hold what Jory asks for.
 _Avoid_: Trade (that is between players), deal, exchange
+
+**Round**:
+Jory starts at the village square, moves to Pickstead, then to Brackwater, and returns to the square. He stays 10 minutes at each stop and moves to the next at once, so a round takes 30 minutes (#399). His round and barter list start over when the server does.
+_Avoid_: Route, patrol, schedule
+
+**Stop**:
+One of the tiles on Jory's round where he stands and barters. A stop is plain ground while he is away (#391).
+_Avoid_: Station (that is where a player makes something), post
 
 **Stun**:
 A few ticks after a failed pickpocket when the player can't act or move and clicks are ignored. Enemies can still hit them.
@@ -607,8 +673,14 @@ What an enemy leaves when it dies: a ground item on the enemy's tile for each pl
 _Avoid_: Drop, reward
 
 **Loot table**:
-An enemy's **loot** by category (gear, material or quest). Each player who damaged it rolls the whole table: each of a category's picks gives one of its items at the category's chance, chosen by weight, as a fixed count or a count from a range. If the enemy can leave bones, each player who damaged it rolls for them separately after rolling its loot table.
+An enemy's **loot** by category (gear, material, quest, curio, coin or rune). Each player who damaged it rolls the whole table: each of a category's picks gives one of its items at the category's chance, chosen by weight, as a fixed count or a count from a range. If the enemy can leave bones, each player who damaged it rolls for them separately after rolling its loot table.
 _Avoid_: Drop table
+
+**Coin row**:
+A loot table row for an enemy that carries coins. Its count range follows the enemy's band and sits below the comparable strongbox's range. The Gorger can leave coins as one of the picks from its bag (#383).
+
+**Rune row**:
+A caster's loot table row. Each successful pick gives a few air, water, earth or fire runes (#383).
 
 **Pile**:
 All the ground items on one tile. A tile holds any number of them.
@@ -638,6 +710,22 @@ _Avoid_: Night flower
 An ember-orange flower picked from its own bush in the deepest Thicket, at Herblaw 20. A potion plant: mixed with a vial into the Avoidance potion. Not food.
 _Avoid_: Ember flower
 
+**Bloodthorn**:
+A blood-red thorn picked from its own bush in the Wilderness's deep band, at Herblaw 35, and nowhere else. A potion plant: mixed with a vial into the Bloodthorn potion. Not food (#393).
+_Avoid_: Redthorn, wilderness herb
+
+**Bloodthorn potion**:
+The one potion the Wilderness gives, mixed at Herblaw 35. Drinking it starts all three Virtues at once for two minutes: +300 to the hit, +50% max health and +3 to Avoidance, each more than any safe potion gives. Like every potion, drinking again refreshes it and it is not saved on logout (#393).
+_Avoid_: Wilderness potion, super potion
+
+**Brinewort**:
+A grey-green marsh plant picked from its own bush in the Saltfen, at Herblaw 30. Not mixed with a vial: used on a finished Might, Fortitude or Avoidance potion, it makes that potion's strong form. Not food (#397).
+_Avoid_: Saltwort
+
+**Strong potion**:
+A **Strong might**, **Strong fortitude** or **Strong avoidance** potion, made at Herblaw 30 by mixing one Brinewort into one finished plain potion of that Virtue; mixing pays experience like any other mix. It carries the same Virtue for the same two minutes at a larger size (+200 to the hit, +40% max health, +2 to Avoidance), above the plain potion and below the Bloodthorn potion. Drinking one refreshes any potion buff, never stacking (#397).
+_Avoid_: Super potion, greater potion
+
 **Vial**:
 A small empty bottle the general store sells from day one, and Crafting makes a second supply of from a cinderglass at the workbench (#225). One holds a potion while it is mixed, and is used up with the plant.
 _Avoid_: Flask, bottle
@@ -659,20 +747,27 @@ The raw metal a player takes from a vein. A successful mine gives 1 or 2.
 _Avoid_: Rock, stone
 
 **Log**:
-The wood a player takes from a tree: birch, oak or charwood logs. A successful chop gives 1. Logs stack like ore.
+The wood a player takes from a tree: birch, oak, charwood or greypine logs. A successful chop gives 1. Logs stack like ore.
 _Avoid_: Wood, lumber, timber
 
 **Fish**:
-What a player catches at a fishing spot with a rod: **Perch** (Fishing 1), **Trout** (10) or **Pike** (20) at the Lake, and three sea fish (25, 30 and 40, named at build) at a sea spot (#380). Every lake spot can give any of the lake fish, and every sea spot any of the sea fish. A catch is the spot's lowest fish unless the player's level lets a better fish come up instead. Fish are caught raw, so they are a material, not food, and can't be eaten until the range cooks them. A successful catch gives 1, and fish stack like ore.
+What a player catches at a fishing spot with a rod: **Perch** (Fishing 1), **Trout** (10) or **Pike** (20) at the Lake, and **Mullet** (25), **Sea bass** (30) or **Conger** (40) at a sea spot (#380, #396). Every lake spot can give any of the lake fish, and every sea spot any of the sea fish. The range cooks each sea fish into its own food. A catch is the spot's lowest fish unless the player's level lets a better fish come up instead. Fish are caught raw, so they are a material, not food, and can't be eaten until the range cooks them. A successful catch gives 1, and fish stack like ore.
 _Avoid_: Raw fish
 
 **Find**:
-A material a vein sometimes gives along with its ore on a successful mine: tin from Copper and Iron veins, coal from Iron veins, and gems from Emberite veins; and, from every vein, the essence find at 1 in 5, which is a strange material until the player identifies it (#232). A find is always 1.
+A material a vein sometimes gives along with its ore on a successful mine: tin from Copper and Iron veins, coal from Iron veins, gems from Emberite and Duskite veins, and bluestone from Duskite veins; and, from every vein, the essence find at 1 in 5, which is a strange material until the player identifies it (#232). A find is always 1.
 _Avoid_: Drop, extra, byproduct, bonus
 
 **Gem**:
-A rare find from an Emberite vein: Ashstone, Cinderglass or Heartflame, rarest last. Nothing uses gems yet.
+A rare find from an Emberite or Duskite vein, rarest last. An Emberite vein gives Ashstone, Cinderglass or Heartflame; a Duskite vein gives Murkstone, Gloamglass or Nightheart, split 70%, 25% and 5% the same way. Jewelsmithing uses Murkstone for Brightember pieces and Gloamglass for Duskite pieces.
 _Avoid_: Jewel, stone
+
+**Duskite vein**:
+The vein of the Grimfells, mined at Mining 30 for Duskite ore. It holds 3 mines and regrows in 700 ticks. On half its mines it also gives a **bluestone** (coal's rate), a gem on 1 in 20 (Emberite's rate: Murkstone, Gloamglass or Nightheart), and the essence find. Like every vein it is a site in a pool (#386).
+_Avoid_: Duskite rock, Duskite node
+
+**Bluestone**:
+The find a Duskite vein gives on half its mines, a blue ore that stacks like coal. Brightember bars are smelted from Emberite ore and bluestone (#379).
 
 **Bar**:
 Metal made at a furnace from ore, plus a find for Bronze (tin) and Steel (coal), ready to become gear at an anvil.
@@ -761,7 +856,7 @@ Part of the arrow recipe. Fenwings leave feathers, and the general store sells t
 _Avoid_: Plume, quill
 
 **Throwing knife**:
-A ranged weapon smithed from one bar at the anvil, plus an Emberbone at Emberite. Up to 20 of the same tier fit in the weapon slot. Each attack spends one from that stack (#228, #279).
+A ranged weapon smithed from one bar at the anvil, plus an Emberbone at Emberite. Matching knives fit together in the weapon slot, up to 200. Each attack spends one from that stack (#228, #279).
 _Avoid_: Dagger, knife (alone)
 
 **Gear**:
@@ -769,11 +864,11 @@ What a player equips to fight better: a weapon (a sword raises how hard they hit
 _Avoid_: Equipment
 
 **Bow**:
-A weapon fletched at the workbench from a log and a rope: the birch bow, the oak bow and the charwood bow, from their own wood. It goes in the weapon slot, gated on Ranged at 1, 10 and 20, and adds 5, 10 or 15 points of Accuracy; it carries no hit bonus, since the arrow decides how hard a shot hits (#268). A bow worn before the Ranged gate came stays worn. Bows can still roll improved versions; arrows never do.
+A weapon fletched at the workbench from a log and a rope: the birch bow, the oak bow, the charwood bow and the Greypine bow (#388), from their own wood. It goes in the weapon slot, gated on Ranged at 1, 10, 20 and 30, and adds 5, 10, 15 or 20 points of Accuracy; it carries no hit bonus, since the arrow decides how hard a shot hits (#268). A bow worn before the Ranged gate came stays worn. Bows can roll improved versions, as can Brightember and Duskite arrows.
 _Avoid_: Ranged weapon, longbow
 
 **Staff**:
-A weapon crafted at the workbench: the birch staff from a birch log, the oak staff from an oak log and an ashstone, and the charwood staff from a charwood log and a cinderglass, at Crafting 1, 10 and 20. It goes in the weapon slot, gated on Magic at 1, 10 and 20, adds 5, 10 or 15 points of Accuracy, and carries no hit bonus, since the combat spell carries it. A shield can be worn with it. Staves roll improved versions on Crafting. A staff in hand fights in the magic style, casting the picked combat spell from up to 8 tiles every 10 ticks (Magic spec §2, §5).
+A weapon crafted at the workbench: the birch staff from a birch log, the oak staff from an oak log and an ashstone, the charwood staff from a charwood log and a cinderglass, and the Greypine staff from a Greypine log and a Gloamglass (#388), at Crafting 1, 10, 20 and 30. It goes in the weapon slot, gated on Magic at 1, 10, 20 and 30, adds 5, 10, 15 or 20 points of Accuracy, and carries no hit bonus, since the combat spell carries it. A shield can be worn with it. Staves roll improved versions on Crafting. A staff in hand fights in the magic style, casting the picked combat spell from up to 8 tiles every 10 ticks (Magic spec §2, §5).
 _Avoid_: Wand, rod (that is the fishing tool)
 
 **Ability bar**:
@@ -832,7 +927,7 @@ A rune for Magic spells, made at the altar from rune essence at Runecrafting 15 
 _Avoid_: Chaos rune, death rune
 
 **Improved item**:
-Gear of uncommon or rare Quality, which carries a Virtue. Making gives one, and so can a piece of gear in an enemy's loot (#376).
+Gear of uncommon or rare Quality, which carries a Virtue. Making gives one, and so can a piece of gear in an enemy's loot, at the 4% a maker at the gate gets (#376, #384). Brightember and Duskite arrows and throwing knives can roll improved too (#387); the earlier tiers' ammo, which enemies drop, never does. One roll applies to a batch, and only matching Quality and Virtue stack together.
 _Avoid_: Magic item, enchanted item, rare item (rare is one Quality)
 
 **Quality**:
@@ -852,11 +947,11 @@ Gear worn on the back: small armour, on the hands' line, and the slot an augment
 _Avoid_: Cloak (that's the Gossamer cloak), mantle
 
 **Gloves**:
-The hands' gear, made from hides at the workbench: small armour on its own line, 1–5% by tier (#217, #238).
+The hands' gear, made from hides at the workbench: small armour on its own line, 1–7% by tier (#217, #238, #387).
 _Avoid_: Gauntlets, mitts
 
 **Boots**:
-The feet's gear, made from hides at the workbench: small armour on the helmet's line, 2–6% by tier (#217, #238).
+The feet's gear, made from hides at the workbench: small armour on the helmet's line, 2–8% by tier (#217, #238, #387).
 _Avoid_: Shoes, foot armour
 
 **Amulet**:
@@ -920,8 +1015,14 @@ The panel a player opens with O or the Social button on the bottom bar. It has t
 _Avoid_: Friends panel, friends window
 
 **Tier**:
-One of the metals, from lowest to highest: Copper (1), Bronze (5), Iron (10), Steel (15) and Emberite (20), with Brightember (25) and Duskite (30) to come with the Grimfells (#379). A tier's bars and gear, and its ore where it has veins, all share its level gate. Only Copper, Iron, Emberite and Duskite have veins; Bronze, Steel and Brightember bars are smelted from another tier's ore and a find (Brightember from Emberite ore and bluestone, a Duskite vein's find).
+One of the metals, from lowest to highest: Copper (1), Bronze (5), Iron (10), Steel (15), Emberite (20), Brightember (25) and Duskite (30). A tier's bars and gear, and its ore where it has veins, all share its level gate. Only Copper, Iron, Emberite and Duskite have veins; Bronze, Steel and Brightember bars are smelted from another tier's ore and a find (Brightember from Emberite ore and bluestone, a Duskite vein's find).
 _Avoid_: Grade, rank
+
+**Brightember**:
+The level-25 metal. One Emberite ore and one bluestone smelt into a Brightember bar at a furnace (#387).
+
+**Duskite**:
+The level-30 metal. One Duskite ore smelts into a Duskite bar at a furnace (#387).
 
 **Tinderbox**:
 A tool the Forester gives players alongside the axe, free on ask in conversation. Lighting a fire takes one, along with a log.

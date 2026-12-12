@@ -10,7 +10,7 @@ export function placeLootOf(
   enemy: InstanceType<typeof Enemy>,
   loot: LootWon[],
 ) {
-  const questLoot = new Set(
+  const questLoot = new Set<string>(
     ENEMIES[enemy.kind].loot
       .filter(({ category }) => category === "quest")
       .flatMap(({ items }) => items.map(({ item }) => item)),
@@ -20,11 +20,11 @@ export function placeLootOf(
       placeLoot(world, enemy, won);
 }
 
-/** One winner's loot, on the enemy's tile and theirs for the first minute, with a line saying so. */
+/** One winner's loot, on the enemy's tile and theirs for the first minute, with a line saying so; an elite beast's piece is told as its hoard (#377). */
 function placeLoot(
   world: World,
   at: Tile,
-  { player: id, item, count }: LootWon,
+  { player: id, item, count, hoard }: LootWon,
 ) {
   const { username } = world.state.players.get(id)!;
   world.groundItems.spawn(at, item, count, username, world.state.tick);
@@ -38,7 +38,9 @@ function placeLoot(
   world.events.push({
     type: "told",
     player: id,
-    line: `You find ${found}. It is on the ground.`,
+    line: hoard
+      ? `From its hoard, you find ${itemTag(item)}. It is on the ground.`
+      : `You find ${found}. It is on the ground.`,
     items: [item],
   });
 }

@@ -1,6 +1,7 @@
 import type { GatheringSkill, GatheringVerb } from "./gathering.ts";
 import type { VillagerId } from "./dialogue.ts";
-import type { ItemId, Virtue } from "./items.ts";
+import type { ItemId } from "./items.ts";
+import type { PotionId } from "./potions.ts";
 import type { StationKind } from "./stations.ts";
 import type { StallKind } from "./stalls.ts";
 import type { StrongboxKind } from "./strongboxes.ts";
@@ -35,6 +36,10 @@ export const END_TALK_INTENT = "endTalk";
 export const DEAL_INTENT = "deal";
 /** The close store intent's message type, for closing the store window; it has no payload. */
 export const CLOSE_STORE_INTENT = "closeStore";
+/** The barter intent's message type, for picking one of Jory's swaps (#391); its payload is `{ swap, arrival }`: the swap's index in his list, and the arrival whose list it was. */
+export const BARTER_INTENT = "barter";
+/** The close barter intent's message type, for closing Jory's barter window; it has no payload. */
+export const CLOSE_BARTER_INTENT = "closeBarter";
 /** The bury intent carries the inventory slot of the bone to bury. */
 export const BURY_INTENT = "bury";
 /** The pray intent carries the clicked shrine's Tile. */
@@ -50,7 +55,7 @@ export const EAT_INTENT = "eat";
 export const DROP_INTENT = "drop";
 /** The move intent's message type, for a drag in the inventory; its payload is `{ from, to }`, two slots' indexes. */
 export const MOVE_INTENT = "move";
-/** The mix intent's message type, for using a vial on a plant (#222); its payload is the plant's inventory slot's index. */
+/** The mix intent's message type, for using a vial on a plant (#222); its payload is `{ slot, base? }`: the plant's inventory slot and, to strengthen a plain potion with a Brinewort, that potion's item (#397). */
 export const MIX_INTENT = "mix";
 /** The light intent's message type, for lighting a fire (#224); its payload is the clicked inventory slot's index, holding a log. */
 export const LIGHT_INTENT = "light";
@@ -241,7 +246,7 @@ export type WorldEvent =
   /** A Delicious fish's buff started or was refreshed for `player`, with `ticks` of it left (#221). */
   | { type: "delicious"; player: string; ticks: number }
   /** A Virtue potion's buff started or was refreshed for `player`, with `ticks` of it left (#222). */
-  | { type: "potion"; player: string; virtue: Virtue; ticks: number }
+  | { type: "potion"; player: string; potion: PotionId; ticks: number }
   /** A healing tick that restored health; `amount` is what it actually restored. */
   | { type: "healed"; player: string; amount: number }
   /** A chat-box line only the server can decide. Everyone gets it, and only `player` prints it. */
@@ -262,6 +267,10 @@ export type WorldEvent =
   | { type: "storeOpened"; player: string }
   /** The server closed a store window, on a walk away or a hit. */
   | { type: "storeClosed"; player: string }
+  /** Jory's barter window opens for `player` (#391). */
+  | { type: "barterOpened"; player: string }
+  /** The server shut a barter window, on a walk away, a hit or Jory moving on. */
+  | { type: "barterClosed"; player: string }
   /** The player's bank window opens (village spec §6). */
   | { type: "bankOpened"; player: string }
   /** The server shut the bank window, on a walk away or a hit. */
@@ -283,9 +292,12 @@ export type WorldEvent =
   | { type: "slipped"; player: string; damage: number };
 
 export * from "./bank.ts";
+export * from "./barter.ts";
 export * from "./combat.ts";
 export * from "./dialogue.ts";
 export * from "./elites.ts";
+export * from "./eliteRow.ts";
+export * from "./curios.ts";
 export * from "./enemies.ts";
 export * from "./firemaking.ts";
 export * from "./herblaw.ts";

@@ -1,10 +1,21 @@
-import { ITEMS } from "@runic/shared";
+import { CURIOS, ITEMS } from "@runic/shared";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { describe, expect, test, vi } from "vitest";
 import { chatItems, colouredNames, iconUrl } from "./itemIcons.ts";
 
 const ICONS_DIR = "client/public/icons";
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47];
+
+test("a curio shows the committed icon it borrows (#382)", () => {
+  for (const curio of Object.keys(CURIOS)) {
+    const [, file] = iconUrl(curio).split("/icons/");
+    expect(file).not.toBe(`${curio}.png`);
+    expect(
+      [...readFileSync(`${ICONS_DIR}/${file}`).subarray(0, 4)],
+      curio,
+    ).toEqual(PNG_SIGNATURE);
+  }
+});
 
 test("an improved item shows its common form's icon", () => {
   expect(iconUrl("copperChestplate:rare:avoidance")).toBe(
@@ -97,10 +108,10 @@ describe("chat items", () => {
 describe("the committed icons", () => {
   const pngs = readdirSync(ICONS_DIR).filter((file) => file.endsWith(".png"));
 
-  test("cover every item, the workbench's cloak and the five tools (spec §7)", () => {
+  test("cover every item but the curios, the workbench's cloak and the five tools (spec §7)", () => {
     expect(pngs.sort()).toEqual(
       [
-        ...Object.keys(ITEMS),
+        ...Object.keys(ITEMS).filter((id) => !Object.hasOwn(CURIOS, id)),
         "gossamerCloak",
         "pickaxe",
         "hammer",

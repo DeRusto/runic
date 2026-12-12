@@ -6,11 +6,10 @@ import {
   EAT_INTERVAL_TICKS,
   EMPTY_SLOT,
   FOOD_HEALS,
-  FORTITUDE_POTION_PERCENT,
   HEALING_POOL_INTERVAL_TICKS,
   itemParts,
   potionOf,
-  POTIONS,
+  potionEffect,
   POTION_BUFF_TICKS,
   REGEN_INTERVAL_TICKS,
   REGEN_PERCENT_OF_MAX_HEALTH,
@@ -61,25 +60,21 @@ export class Eating {
     }
     // A potion's Virtue replaces the heal: two minutes of it, refreshed never stacked (#222).
     if (potion) {
-      const { virtue } = POTIONS[potion];
       unsynced.potion = {
-        virtue,
+        potion,
         endTick: this.world.state.tick + POTION_BUFF_TICKS,
-        // A Fortitude potion's quarter is worked out once, on the normal max.
-        bonus:
-          virtue === "fortitude"
-            ? Math.round(
-                (maxHealthTotal(flatPlayerOf(player)) *
-                  FORTITUDE_POTION_PERCENT) /
-                  100,
-              )
-            : 0,
+        // A Fortitude potion's share is worked out once, on the normal max.
+        bonus: Math.round(
+          (maxHealthTotal(flatPlayerOf(player)) *
+            potionEffect(potion, "fortitude")) /
+            100,
+        ),
       };
       this.world.fitHealth(id);
       this.world.events.push({
         type: "potion",
         player: id,
-        virtue,
+        potion,
         ticks: POTION_BUFF_TICKS,
       });
     }

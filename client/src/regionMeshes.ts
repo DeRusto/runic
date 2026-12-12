@@ -21,6 +21,7 @@ import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { BUILDING_LOOKS, HOUSE_MODELS, houseParts } from "./houseParts.ts";
 import { flameLook } from "./flame.ts";
+import { clusterStationTiles } from "./stationClusters.ts";
 import { showMoundRestored } from "./moundLook.ts";
 import { instancesModel } from "./instancesModel.ts";
 import { STATION_LOOKS, type StationPart } from "./stationLooks.ts";
@@ -36,10 +37,26 @@ const GROUND: Record<GroundKind, { color: number; top: number }> = {
   path: { color: 0xa77b4f, top: -0.05 },
   ashen: { color: 0x6e6862, top: -0.01 },
   water: { color: 0x3b78b0, top: -0.12 },
+  // The sea is deeper and greener than the Lake.
+  sea: { color: 0x2a5f86, top: -0.14 },
   moss: { color: 0x4f5e4a, top: -0.01 },
   // Under the cobbles, the road's dirt, which their own dirt is painted in too.
   cobble: { color: 0xa77b4f, top: -0.05 },
+  boardwalk: { color: 0x556340, top: 0 },
 };
+
+const BOARDWALK_MUD_TOP = -0.3;
+
+/** Planks sit at walking height, with posts running down to the marsh below. */
+function boardwalkGeometry() {
+  const planks = Array.from({ length: 5 }, (_, i) =>
+    new THREE.BoxGeometry(0.19, 0.07, 1).translate((i - 2) / 5, -0.035, 0),
+  );
+  const posts = [-0.36, 0.36].map((z) =>
+    new THREE.BoxGeometry(0.13, 0.3, 0.13).translate(-0.36, -0.15, z),
+  );
+  return mergeGeometries([...planks, ...posts]);
+}
 /** The village kit's cobble floor: 2×2 tiles, its middle half a tile off its origin each way, so halved and recentred. */
 const COBBLES = "Cobblestone_Floor_1";
 /** The kit's cobbles thinning out to dirt, four ways: dense on their -x half, sparse on their +x half. */
@@ -65,6 +82,8 @@ const BUSH_TINT: Record<BushKind, number> = {
   herbBush: 0xb8f0ff,
   nightbloomBush: 0xb490e8,
   emberbloomBush: 0xffa64d,
+  bloodthornBush: 0x8a1c2e,
+  brinewortBush: 0x5f9e8f,
 };
 // Not gear's tints, which leave veins looking like plain or dark rock. They multiply the ore's near-white vein.
 // The essence rock's vein is a pale violet, apart from every metal's.
@@ -72,6 +91,7 @@ const VEIN_TINT: Record<VeinKind, THREE.Color> = {
   copper: new THREE.Color(0xff8a3c),
   iron: new THREE.Color(0x4f8fd8),
   emberite: new THREE.Color(0xd42a1a),
+  duskite: new THREE.Color(0x6a4fd8),
   essence: new THREE.Color(0xc89cff),
 };
 export const ORE_SCALE = 0.45;
@@ -101,12 +121,15 @@ const BUSH_MODELS: Record<BushKind, string> = {
   herbBush: "Bush_4_B",
   nightbloomBush: "Bush_2_B",
   emberbloomBush: "Bush_2_B",
+  bloodthornBush: "Bush_2_B",
+  brinewortBush: "Bush_4_B",
 };
 /** Each kind of tree its own model and tint, apart from the tree props' models so a choppable one reads as one. */
 const TREE_MODELS: Record<TreeKind, { model: string; tint: number }> = {
   birch: { model: "Tree_3_A", tint: 0xf2ffd8 },
   oak: { model: "Tree_2_B", tint: 0xffffff },
   charwood: { model: "Tree_Bare_1_A", tint: 0x8a4a3a },
+  greypine: { model: "Tree_Bare_1_A", tint: 0xd8e0f0 },
 };
 const TREE_SCALE = 0.5;
 /** Kenney's stump, about a third of a tile across, grown to most of one. */
@@ -310,6 +333,8 @@ export async function addRegionMeshes(scene: THREE.Scene, tiles: TileKind[][]) {
       herbBush,
       nightbloomBush,
       emberbloomBush,
+      bloodthornBush,
+      brinewortBush,
       ...propMeshes
     ],
     treeMeshes,
@@ -363,6 +388,8 @@ export async function addRegionMeshes(scene: THREE.Scene, tiles: TileKind[][]) {
     herbBush: herbBush!,
     nightbloomBush: nightbloomBush!,
     emberbloomBush: emberbloomBush!,
+    bloodthornBush: bloodthornBush!,
+    brinewortBush: brinewortBush!,
   };
   const propVariants = {} as Record<PropKind, THREE.BufferGeometry[]>;
   for (const [kind, { models }] of Object.entries(KAYKIT_PROPS)) {
@@ -512,6 +539,8 @@ export async function addRegionMeshes(scene: THREE.Scene, tiles: TileKind[][]) {
   const matrix = new THREE.Matrix4();
   const color = new THREE.Color();
   const up = new THREE.Vector3(0, 1, 0);
+  const boards = boardwalkGeometry();
+  const timber = new THREE.Color(0x996844);
 
   const texturedProps: { prop: TexturedProp; at: THREE.Vector3 }[] = [];
   tiles.forEach((row, y) =>
@@ -519,13 +548,21 @@ export async function addRegionMeshes(scene: THREE.Scene, tiles: TileKind[][]) {
       const hash = tileHash(x, y);
       const { color: groundColor, top } = GROUND[tile.ground];
 
-      matrix.makeTranslation(x, top - SLAB_HEIGHT / 2, y);
+      const slabTop = tile.ground === "boardwalk" ? BOARDWALK_MUD_TOP : top;
+      matrix.makeTranslation(x, slabTop - SLAB_HEIGHT / 2, y);
       slabs.setMatrixAt(y * row.length + x, matrix);
       const shade = ((hash & 255) / 255 - 0.5) * 0.08;
       slabs.setColorAt(
         y * row.length + x,
         color.set(groundColor).offsetHSL(0, 0, shade),
       );
+
+      if (tile.ground === "boardwalk")
+        place(
+          boards,
+          new THREE.Matrix4().makeTranslation(x, top, y),
+          timber.clone().offsetHSL(0, 0, shade),
+        );
 
       if (tile.ground === "cobble") {
         // Where a dirt road leaves the cobbles, an edge piece thins them out towards it;
@@ -600,6 +637,11 @@ export async function addRegionMeshes(scene: THREE.Scene, tiles: TileKind[][]) {
       } else if (isTexturedProp(prop!)) {
         texturedProps.push({ prop: prop as TexturedProp, at });
       } else {
+        // Border stones stand at tile corners so walkers can pass between them.
+        if (prop === "standingStone" && !tile.blocks) {
+          at.x += 0.5;
+          at.z += 0.5;
+        }
         const options = propVariants[prop!];
         const geometry = options[((hash >>> 8) & 255) % options.length]!;
         const { scale, fixed } =
@@ -641,14 +683,26 @@ export async function addRegionMeshes(scene: THREE.Scene, tiles: TileKind[][]) {
     showMoundRestored(damaged, restored);
   };
   setMoundRestored(false);
-  // One model per station, at the middle of the tiles it covers.
-  const placedStations: Partial<Record<FixedStation, THREE.Object3D>> = {};
+  // One model per station, at the middle of the tiles it covers; a kind with stations far apart (the smithy's furnace and Pickstead's) gets one model each.
+  const placedStations: Partial<Record<FixedStation, THREE.Object3D[]>> = {};
   for (const [kind, tilesUnder] of Object.entries(footprints)) {
-    if (!tilesUnder.length) continue;
-    const model = stations[kind as FixedStation];
-    new THREE.Box3().setFromPoints(tilesUnder).getCenter(model.position);
-    scene.add(model);
-    placedStations[kind as FixedStation] = model;
+    const stationKind = kind as FixedStation;
+    const apart = clusterStationTiles(
+      tilesUnder.map((point) => ({ x: point.x, y: point.z, point })),
+    );
+    placedStations[stationKind] = await Promise.all(
+      apart.map(async (cluster, i) => {
+        const model =
+          i === 0
+            ? stations[stationKind]
+            : await loadStation(STATION_LOOKS[stationKind]);
+        new THREE.Box3()
+          .setFromPoints(cluster.map(({ point }) => point))
+          .getCenter(model.position);
+        scene.add(model);
+        return model;
+      }),
+    );
   }
 
   const meshes = new Map<THREE.BufferGeometry, THREE.InstancedMesh>();

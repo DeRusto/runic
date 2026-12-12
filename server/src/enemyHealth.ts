@@ -1,4 +1,4 @@
-import { ENEMIES, rollLoot, type LootWon } from "@runic/shared";
+import { ENEMIES, rollEliteRow, rollLoot, type LootWon } from "@runic/shared";
 import type { EnemyEffects } from "./enemyEffects.ts";
 import type { SyncedEnemy } from "./enemyState.ts";
 
@@ -35,8 +35,8 @@ export function applyEnemyDamage(
   // It starts over, as it can't be damaged until it returns.
   const damagers = memory.damagers;
   memory.damagers = new Map();
-  return {
-    damagers,
-    loot: rollLoot(loot, damagers.keys(), random, bone, enemy.elite),
-  };
+  const won = rollLoot(loot, damagers.keys(), random, bone, enemy.elite);
+  if (enemy.elite)
+    won.push(...rollEliteRow(enemy.kind, damagers.keys(), random));
+  return { damagers, loot: won };
 }

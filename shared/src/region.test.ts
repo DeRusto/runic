@@ -25,6 +25,9 @@ const { tiles: region, pools } = loadRegion(
 );
 const blocks = (x: number, y: number) => region[y]![x]!.blocks;
 const key = (x: number, y: number) => `${x},${y}`;
+const wildernessAt = (x: number, y: number) => region[y]?.[x]?.wilderness;
+const outsideWilderness = ([x, y]: readonly [number, number]) =>
+  !wildernessAt(x, y);
 
 /** The field painted north of the Boneyard for #302. */
 const inCairns = ([x, y]: readonly [number, number]) =>
@@ -64,6 +67,8 @@ const IS = {
   herbBush: (tile) => tile.bush === "herbBush",
   nightbloomBush: (tile) => tile.bush === "nightbloomBush",
   emberbloomBush: (tile) => tile.bush === "emberbloomBush",
+  bloodthornBush: (tile) => tile.bush === "bloodthornBush",
+  brinewortBush: (tile) => tile.bush === "brinewortBush",
   fenwing: (tile) => tile.enemy === "fenwing",
   cairnWarden: (tile) => tile.enemy === "cairnWarden",
   burialMound: (tile) => tile.prop === "burialMound",
@@ -76,18 +81,28 @@ const IS = {
   tarnOx: (tile) => tile.enemy === "tarnOx",
   bristleback: (tile) => tile.enemy === "bristleback",
   cinderhorn: (tile) => tile.enemy === "cinderhorn",
+  briarwolf: (tile) => tile.enemy === "briarwolf",
+  outlaw: (tile) => tile.enemy === "outlaw",
+  outlawArcher: (tile) => tile.enemy === "outlawArcher",
+  saltback: (tile) => tile.enemy === "saltback",
   copper: (tile) => tile.vein === "copper",
   iron: (tile) => tile.vein === "iron",
   emberite: (tile) => tile.vein === "emberite",
+  duskite: (tile) => tile.vein === "duskite",
   essence: (tile) => tile.vein === "essence",
   birch: (tile) => tile.tree === "birch",
   oak: (tile) => tile.tree === "oak",
   charwood: (tile) => tile.tree === "charwood",
+  greypine: (tile) => tile.tree === "greypine",
   forester: (tile) => tile.villager === "bram",
   fisher: (tile) => tile.villager === "tamsin",
   shrineKeeper: (tile) => tile.villager === "shrineKeeper",
   runekeeper: (tile) => tile.villager === "hollis",
+  foreman: (tile) => tile.villager === "brannoc",
+  barkeep: (tile) => tile.villager === "wenna",
+  eelFisher: (tile) => tile.villager === "maelis",
   water: (tile) => tile.ground === "water",
+  sea: (tile) => tile.ground === "sea",
   path: (tile) => tile.ground === "path",
   moss: (tile) => tile.ground === "moss",
   furnace: (tile) => tile.station === "furnace",
@@ -101,9 +116,12 @@ const IS = {
   blacksmith: (tile) => tile.villager === "odo",
   villager: (tile) => !!tile.villager,
   mark: (tile) => !!tile.mark,
+  joryStop: (tile) => !!tile.stop,
   boneyardStrongbox: (tile) => tile.strongbox === "boneyard",
   hollowStrongbox: (tile) => tile.strongbox === "hollow",
   house: (tile) => !!tile.house,
+  shallow: (tile) => tile.wilderness === "shallow",
+  deep: (tile) => tile.wilderness === "deep",
 } satisfies Record<string, (tile: TileKind) => boolean>;
 
 function tilesOf(...kinds: (keyof typeof IS)[]) {
@@ -142,13 +160,15 @@ const nearestSteps = (kind: string, from: Map<string, number>) =>
 
 const key2 = ([x, y]: readonly [number, number]) => key(x, y);
 const asTile = ([x, y]: readonly [number, number]) => ({ x, y });
-const VEINS = ["copper", "iron", "emberite"] as const;
+const VEINS = ["copper", "iron", "emberite", "duskite"] as const;
 const BUSHES = [
   "berryBush",
   "dewpetalBush",
   "herbBush",
   "nightbloomBush",
   "emberbloomBush",
+  "bloodthornBush",
+  "brinewortBush",
 ] as const;
 const STATIONS_AND_BLACKSMITH = [
   "furnace",
@@ -156,7 +176,7 @@ const STATIONS_AND_BLACKSMITH = [
   "workbench",
   "blacksmith",
 ] as const;
-const TREES = ["birch", "oak", "charwood"] as const;
+const TREES = ["birch", "oak", "charwood", "greypine"] as const;
 
 describe("the region", () => {
   const respawn = tilesOf("respawn")[0]!;
@@ -189,8 +209,13 @@ describe("the region", () => {
     (x, y) => blocks(x, y) || region[y]![x]!.ground === "ashen",
   );
 
-  it("is exactly 128×96, grown east and south so every older tile kept its place", () => {
-    expect(region.map((row) => row.length)).toEqual(Array(96).fill(128));
+  it("grows east past column 128 and keeps existing landmarks at their coordinates (#396)", () => {
+    const width = region[0]!.length;
+    expect(region).toHaveLength(96);
+    expect(width).toBeGreaterThan(128);
+    expect(region.every((row) => row.length === width)).toBe(true);
+    expect(region[40]![20]!.stop).toBe("villageSquare");
+    expect(region[77]![101]!.stop).toBe("pickstead");
   });
 
   it.each([
@@ -202,16 +227,17 @@ describe("the region", () => {
     ["tarnOx", 4],
     ["bristleback", 4],
     ["cinderhorn", 3],
-    ["furnace", 4],
-    ["anvil", 1],
-    ["range", 2],
+    ["furnace", 8],
+    ["anvil", 2],
+    ["range", 4],
     ["workbench", 2],
     ["altar", 4],
     ["blacksmith", 1],
     ["forester", 1],
     ["fisher", 1],
-    ["villager", 7],
-    ["mark", 2],
+    ["villager", 10],
+    ["mark", 1],
+    ["joryStop", 3],
   ] as const)("has the right number of %s", (kind, count) => {
     expect(tilesOf(kind)).toHaveLength(count);
   });
@@ -220,6 +246,7 @@ describe("the region", () => {
     ["copper", "mining", 9, 18],
     ["iron", "mining", 6, 12],
     ["emberite", "mining", 5, 9],
+    ["duskite", "mining", 5, 9],
     ["essence", "mining", 5, 9],
     ["berryBush", "herblaw", 12, 24],
     ["dewpetalBush", "herblaw", 5, 8],
@@ -227,16 +254,286 @@ describe("the region", () => {
     ["nightbloomBush", "herblaw", 4, 8],
     ["emberbloomBush", "herblaw", 3, 8],
   ] as const)(
-    "keeps %s in one open %s pool, %i active of %i spots, and none fixed",
+    "keeps %s outside the Wilderness in one open %s pool, %i active of %i spots, and none fixed",
     (kind, skill, active, spots) => {
       expect(
         pools
-          .filter((pool) => pool.kind === kind && isOpen(pool))
+          .filter(
+            (pool) =>
+              pool.kind === kind &&
+              pool.spots.every(({ x, y }) => !wildernessAt(x, y)) &&
+              isOpen(pool),
+          )
           .map((pool) => [pool.skill, pool.active, pool.spots.length]),
       ).toEqual([[skill, active, spots]]);
       expect(tilesOf(kind)).toEqual([]);
     },
   );
+
+  describe("the Wilderness (#392)", () => {
+    it("places reachable Briarwolf homes in three packs of three in the shallow band", () => {
+      const packs = new Map<string, number>();
+      for (const [x, y] of tilesOf("briarwolf")) {
+        const { enemyPack, wilderness } = region[y]![x]!;
+        expect(wilderness).toBe("shallow");
+        expect(reachable.has(key(x, y))).toBe(true);
+        expect(enemyPack).toBeTruthy();
+        packs.set(enemyPack!, (packs.get(enemyPack!) ?? 0) + 1);
+      }
+      expect([...packs.values()]).toEqual([3, 3, 3]);
+    });
+
+    describe("the outlaws and their ruined camp (#395)", () => {
+      const CAMP = { left: 10, right: 17, top: 84, bottom: 87 };
+      const inCamp = ([x, y]: readonly [number, number]) =>
+        x >= CAMP.left && x <= CAMP.right && y >= CAMP.top && y <= CAMP.bottom;
+
+      it("gathers six outlaws and two archers in the deep band, all reachable and inside the camp", () => {
+        const outlaws = tilesOf("outlaw");
+        const archers = tilesOf("outlawArcher");
+        expect([outlaws.length, archers.length]).toEqual([6, 2]);
+        for (const [x, y] of [...outlaws, ...archers]) {
+          expect(wildernessAt(x, y)).toBe("deep");
+          expect(reachable.has(key(x, y))).toBe(true);
+          expect(inCamp([x, y])).toBe(true);
+          expect(region[y]![x]!.enemyPack).toBeUndefined();
+        }
+      });
+
+      it("keeps the camp to ruined scenery: no villager, station, stall or bank", () => {
+        const camp: TileKind[] = [];
+        for (let y = CAMP.top; y <= CAMP.bottom; y++)
+          for (let x = CAMP.left; x <= CAMP.right; x++)
+            camp.push(region[y]![x]!);
+        expect(
+          camp.filter((tile) => tile.prop === "column").length,
+        ).toBeGreaterThanOrEqual(5);
+        expect(
+          camp.filter((tile) => tile.prop === "crate" || tile.prop === "barrel")
+            .length,
+        ).toBeGreaterThanOrEqual(3);
+        for (const tile of camp) {
+          expect(tile.villager).toBeUndefined();
+          expect(tile.station).toBeUndefined();
+          expect(tile.stall).toBeUndefined();
+          expect(tile.strongbox).toBeUndefined();
+        }
+      });
+    });
+
+    it.each([
+      ["shallow", 71],
+      ["deep", 83],
+    ] as const)("paints the %s band across the south-west", (band, top) => {
+      expect(tilesOf(band)).toEqual(
+        Array.from({ length: 12 }, (_, dy) =>
+          Array.from({ length: 32 }, (_, dx) => [2 + dx, top + dy]),
+        ).flat(),
+      );
+    });
+
+    it("closes the border with walkable standing stones and reaches it through the town gate", () => {
+      const edge = tilesOf("shallow", "deep").filter(([x, y]) =>
+        neighbours({ x, y }).some(({ x, y }) => !wildernessAt(x, y)),
+      );
+      expect(edge).toHaveLength(2 * 32 + 2 * (24 - 2));
+      expect(
+        edge.filter(
+          ([x, y]) => region[y]![x]!.prop !== "standingStone" || blocks(x, y),
+        ),
+      ).toEqual([]);
+      expect(reachable.has(key(18, 70))).toBe(true);
+      expect(reachable.has(key(18, 71))).toBe(true);
+      expect(reachable.has(key(19, 89))).toBe(true);
+    });
+
+    it("grows the Bloodthorn only in the deep band, in one pool of 2 active spots out of 4, all reachable", () => {
+      const bloodthorn = pools.filter(({ kind }) => kind === "bloodthornBush");
+      expect(
+        bloodthorn.map(({ skill, active, spots }) => [
+          skill,
+          active,
+          spots.length,
+        ]),
+      ).toEqual([["herblaw", 2, 4]]);
+      const spots = spotsOf("bloodthornBush");
+      expect(spots.filter(([x, y]) => wildernessAt(x, y) !== "deep")).toEqual(
+        [],
+      );
+      const spotKeys = new Set(spots.map(key2));
+      const approaches = stepsFrom(
+        respawn,
+        (x, y) => blocks(x, y) || spotKeys.has(key(x, y)),
+      );
+      expect(
+        spots.filter(
+          (tile) =>
+            !tilesNextTo(tile).some((side) => approaches.has(key2(side))),
+        ),
+      ).toEqual([]);
+    });
+
+    it.each([
+      ["shallow", "emberite", "charwood"],
+      ["deep", "duskite", "greypine"],
+    ] as const)(
+      "packs accessible %s-band veins and trees into the Wilderness",
+      (band, vein, tree) => {
+        const within = ([x, y]: readonly [number, number]) =>
+          wildernessAt(x, y) === band;
+        const veins = pools.filter(
+          ({ kind, spots }) =>
+            kind === vein &&
+            spots.every(({ x, y }) => wildernessAt(x, y) === band),
+        );
+        expect(
+          veins.map(({ skill, active, spots }) => [
+            skill,
+            active,
+            spots.length,
+          ]),
+        ).toEqual([["mining", 8, 12]]);
+        const trees = tilesOf(tree).filter(within);
+        expect(trees).toHaveLength(10);
+
+        const spots = spotsOf(vein).filter(within);
+        const spotKeys = new Set(spots.map(key2));
+        const approaches = stepsFrom(
+          respawn,
+          (x, y) => blocks(x, y) || spotKeys.has(key(x, y)),
+        );
+        expect(
+          [...trees, ...spots].filter(
+            (tile) =>
+              !tilesNextTo(tile).some(
+                (side) => within(side) && approaches.has(key2(side)),
+              ),
+          ),
+        ).toEqual([]);
+      },
+    );
+  });
+
+  describe("the Grimfells (#386)", () => {
+    /** The painted hills: about 32×24 tiles in the south-east corner of the south third. */
+    const GRIMFELLS = { left: 95, right: 126, top: 71, bottom: 94 };
+    const inGrimfells = ([x, y]: readonly [number, number]) =>
+      x >= GRIMFELLS.left &&
+      x <= GRIMFELLS.right &&
+      y >= GRIMFELLS.top &&
+      y <= GRIMFELLS.bottom;
+    /** Any pool's spot may hold a vein or bush that blocks, so the walk can't count on crossing one. */
+    const poolSpots = new Set(
+      pools.flatMap(({ spots }) => spots.map(({ x, y }) => key(x, y))),
+    );
+    const withoutWilderness = stepsFrom(
+      respawn,
+      (x, y) =>
+        blocks(x, y) || !!wildernessAt(x, y) || poolSpots.has(key(x, y)),
+    );
+
+    it("keeps every Duskite vein spot on the hills, in one pool of Mining 30 veins", () => {
+      expect(
+        spotsOf("duskite")
+          .filter(outsideWilderness)
+          .filter((spot) => !inGrimfells(spot)),
+      ).toEqual([]);
+      expect(
+        pools
+          .filter(
+            (pool) =>
+              pool.kind === "duskite" &&
+              pool.spots.every(({ x, y }) => inGrimfells([x, y])),
+          )
+          .map((p) => p.skill),
+      ).toEqual(["mining"]);
+    });
+
+    it("lets a player walk from the respawn tile next to every Duskite vein spot without entering the Wilderness", () => {
+      expect(
+        spotsOf("duskite")
+          .filter(inGrimfells)
+          .filter(
+            (spot) =>
+              !tilesNextTo(spot).some(([x, y]) =>
+                withoutWilderness.has(key(x, y)),
+              ),
+          ),
+      ).toEqual([]);
+    });
+
+    it("reaches the hills' far corner on foot from the respawn tile", () => {
+      expect(withoutWilderness.has(key(GRIMFELLS.right - 1, 93))).toBe(true);
+    });
+
+    describe("Pickstead (#389)", () => {
+      /** Pickstead's room: the clear ground at x 97–108, y 72–79. */
+      const inPickstead = ([x, y]: readonly [number, number]) =>
+        x >= 97 && x <= 108 && y >= 72 && y <= 79;
+      const stands = ["furnace", "anvil", "foreman", "barkeep"] as const;
+
+      it.each(stands)("has its %s inside the room", (kind) => {
+        // The furnace is drawn on a 2×2 footprint; every other kind is one tile.
+        expect(tilesOf(kind).filter(inPickstead)).toHaveLength(
+          kind === "furnace" ? 4 : 1,
+        );
+      });
+
+      it("builds Wenna's stall as a counter of barrels and a crate on the tiles in front of her", () => {
+        const [wx, wy] = tilesOf("barkeep")[0]!;
+        expect([105, 106, 107].map((x) => region[wy + 1]![x]!.prop)).toEqual([
+          "barrel",
+          "crate",
+          "barrel",
+        ]);
+        expect(wx).toBe(106);
+      });
+
+      it("lets a player walk from the respawn tile next to the furnace, the anvil, Brannoc and Wenna without entering the Wilderness", () => {
+        expect(
+          tilesOf(...stands)
+            .filter(inPickstead)
+            .filter(
+              (tile) =>
+                !tilesNextTo(tile).some(([x, y]) =>
+                  withoutWilderness.has(key(x, y)),
+                ),
+            ),
+        ).toEqual([]);
+      });
+    });
+
+    it("stands every Greypine tree on the hills, at least five of them", () => {
+      const safeTrees = tilesOf("greypine").filter(outsideWilderness);
+      expect(safeTrees.length).toBeGreaterThanOrEqual(5);
+      expect(safeTrees.filter((tree) => !inGrimfells(tree))).toEqual([]);
+    });
+
+    it("lets a player walk from the respawn tile next to every Greypine tree without entering the Wilderness", () => {
+      expect(
+        tilesOf("greypine")
+          .filter(inGrimfells)
+          .filter(
+            (tree) =>
+              !tilesNextTo(tree).some(([x, y]) =>
+                withoutWilderness.has(key(x, y)),
+              ),
+          ),
+      ).toEqual([]);
+    });
+
+    it("looks like hills: thicket slopes and bare scree, with rock outcrops", () => {
+      const tiles = region
+        .slice(GRIMFELLS.top, GRIMFELLS.bottom + 1)
+        .flatMap((row) => row.slice(GRIMFELLS.left, GRIMFELLS.right + 1));
+      expect(tiles).toHaveLength(32 * 24);
+      const share = (match: (tile: TileKind) => boolean) =>
+        tiles.filter(match).length / tiles.length;
+      expect(share((tile) => tile.ground === "thicket")).toBeGreaterThan(0.3);
+      expect(share((tile) => tile.ground === "ashen")).toBeGreaterThan(0.15);
+      expect(share((tile) => tile.prop === "rock")).toBeGreaterThan(0.03);
+    });
+  });
 
   it("puts one small pool in each pocket a shortcut opens", () => {
     expect(
@@ -251,11 +548,13 @@ describe("the region", () => {
   });
 
   it("has an outer ring of blocks", () => {
-    for (let x = 0; x < 128; x++) {
-      expect([blocks(x, 0), blocks(x, 95)]).toEqual([true, true]);
+    const east = region[0]!.length - 1;
+    const south = region.length - 1;
+    for (let x = 0; x <= east; x++) {
+      expect([blocks(x, 0), blocks(x, south)]).toEqual([true, true]);
     }
-    for (let y = 0; y < 96; y++) {
-      expect([blocks(0, y), blocks(127, y)]).toEqual([true, true]);
+    for (let y = 0; y <= south; y++) {
+      expect([blocks(0, y), blocks(east, y)]).toEqual([true, true]);
     }
   });
 
@@ -398,10 +697,105 @@ describe("the region", () => {
     const bank = water.filter((tile) => tilesNextTo(tile).length > 0);
     expect(
       pools
-        .filter((pool) => pool.skill === "fishing")
+        .filter((pool) => pool.skill === "fishing" && pool.kind === "shore")
         .map((pool) => [pool.kind, pool.active]),
     ).toEqual([["shore", 3]]);
     expect(spotsOf("shore").map(key2).sort()).toEqual(bank.map(key2).sort());
+  });
+
+  describe("the Saltfen (#396)", () => {
+    const sea = tilesOf("sea");
+    const inSaltfen = ([x]: readonly [number, number]) => x >= 128;
+
+    it("paints the sea only east of column 127, and it blocks walking", () => {
+      expect(sea.length).toBeGreaterThan(0);
+      expect(sea.every(inSaltfen)).toBe(true);
+      expect(sea.every(([x, y]) => blocks(x, y))).toBe(true);
+    });
+
+    it("makes every sea bank tile a spot of one sea pool, 6 active", () => {
+      const bank = sea.filter(
+        ([x, y]) =>
+          x < 159 && y > 0 && y < 95 && tilesNextTo([x, y]).length > 0,
+      );
+      expect(bank.length).toBeGreaterThan(6);
+      expect(
+        pools.filter((pool) => pool.kind === "sea").map((pool) => pool.active),
+      ).toEqual([6]);
+      expect(spotsOf("sea").map(key2).sort()).toEqual(bank.map(key2).sort());
+    });
+
+    it("reaches every sea spot's bank through the existing south gate without entering the Wilderness", () => {
+      const banks = spotsOf("sea").map(tilesNextTo);
+      const dryRoute = stepsFrom(
+        respawn,
+        (x, y) => blocks(x, y) || !!wildernessAt(x, y),
+      );
+      expect(
+        banks.every((bank) => bank.some((tile) => dryRoute.has(key2(tile)))),
+      ).toBe(true);
+
+      const gateShut = stepsFrom(
+        respawn,
+        (x, y) => blocks(x, y) || (y === 63 && (x === 18 || x === 19)),
+      );
+      expect(banks.flat().some((tile) => gateShut.has(key2(tile)))).toBe(false);
+    });
+
+    it("places Saltbacks on dry Saltfen tiles reachable without the Wilderness (#398)", () => {
+      const homes = tilesOf("saltback");
+      expect(homes).toHaveLength(3);
+      const safeRoute = stepsFrom(
+        respawn,
+        (x, y) => blocks(x, y) || !!wildernessAt(x, y),
+      );
+      for (const [x, y] of homes) {
+        expect(x).toBeGreaterThanOrEqual(128);
+        expect(y).toBeGreaterThanOrEqual(52);
+        expect(y).toBeLessThanOrEqual(83);
+        expect(region[y]![x]!.ground).not.toBe("sea");
+        expect(safeRoute.has(key(x, y))).toBe(true);
+      }
+    });
+
+    it("grows the Brinewort only in the marsh, in one pool of 3 active spots out of 6, all reachable without the Wilderness (#397)", () => {
+      const brinewort = pools.filter(({ kind }) => kind === "brinewortBush");
+      expect(
+        brinewort.map(({ skill, active, spots }) => [
+          skill,
+          active,
+          spots.length,
+        ]),
+      ).toEqual([["herblaw", 3, 6]]);
+      const spots = spotsOf("brinewortBush");
+      expect(spots.every(inSaltfen)).toBe(true);
+      const spotKeys = new Set(spots.map(key2));
+      const approaches = stepsFrom(
+        respawn,
+        (x, y) =>
+          blocks(x, y) || !!wildernessAt(x, y) || spotKeys.has(key(x, y)),
+      );
+      expect(
+        spots.filter(
+          (tile) =>
+            !tilesNextTo(tile).some((side) => approaches.has(key2(side))),
+        ),
+      ).toEqual([]);
+    });
+
+    it("holds about 32×32 tiles of marsh, level with or north of the Grimfells", () => {
+      const land = region.flatMap((row, y) =>
+        row.flatMap((tile, x) =>
+          x >= 128 && !tile.blocks ? [[x, y] as const] : [],
+        ),
+      );
+      const ys = land.map(([, y]) => y);
+      const height = Math.max(...ys) - Math.min(...ys) + 1;
+      expect(height).toBeGreaterThanOrEqual(28);
+      expect(height).toBeLessThanOrEqual(36);
+      expect(Math.max(...ys)).toBeLessThan(95);
+      expect(Math.min(...ys)).toBeLessThan(71);
+    });
   });
 
   it("homes four Fenwings on walkable Lake shore beside the Tarn Oxen", () => {
@@ -433,13 +827,14 @@ describe("the region", () => {
     ["birch", 1],
     ["oak", 10],
     ["charwood", 20],
+    ["greypine", 30],
   ] as const)("places fixed %s trees, Woodcutting %i", (kind, level) => {
     expect(tilesOf(kind).length).toBeGreaterThanOrEqual(3);
     expect(pools.filter((pool) => pool.kind === kind)).toEqual([]);
     expect(TREES_TABLE[kind].level).toBe(level);
   });
 
-  it("puts the Birch trees at the Thicket's edge beside the Forester, Oak in the east field and Charwood in the Boneyard", () => {
+  it("puts Birch beside the Forester, Oak in the east field and the Charwood outside the Wilderness in the Boneyard", () => {
     const forester = asTile(tilesOf("forester")[0]!);
     const thicketNear = (x: number, y: number) =>
       tilesOf("thicket").some(
@@ -453,25 +848,29 @@ describe("the region", () => {
     for (const [x, y] of tilesOf("oak")) {
       expect([x >= 64, y <= 28]).toEqual([true, true]);
     }
-    for (const [x, y] of tilesOf("charwood"))
+    for (const [x, y] of tilesOf("charwood").filter(outsideWilderness))
       expect(region[y]![x]!.ground).toBe("ashen");
   });
 
-  it("makes the Boneyard the only route to every Charwood tree", () => {
+  it("reaches Charwood outside the Wilderness only through the Boneyard", () => {
     expect(
-      tilesOf("charwood").filter((tree) =>
-        tilesNextTo(tree).some(([x, y]) => withoutAshen.has(key(x, y))),
-      ),
+      tilesOf("charwood")
+        .filter(outsideWilderness)
+        .filter((tree) =>
+          tilesNextTo(tree).some(([x, y]) => withoutAshen.has(key(x, y))),
+        ),
     ).toEqual([]);
   });
 
-  it("makes the Boneyard the only route to every Emberite spot", () => {
+  it("reaches Emberite outside the Wilderness only through the Boneyard", () => {
     expect(
-      spotsOf("emberite").filter((spot) =>
-        [spot, ...tilesNextTo(spot)].some(([x, y]) =>
-          withoutAshen.has(key(x, y)),
+      spotsOf("emberite")
+        .filter(outsideWilderness)
+        .filter((spot) =>
+          [spot, ...tilesNextTo(spot)].some(([x, y]) =>
+            withoutAshen.has(key(x, y)),
+          ),
         ),
-      ),
     ).toEqual([]);
   });
 
@@ -496,13 +895,72 @@ describe("the region", () => {
     expect(region[45]![12]!.station).toBe("range");
   });
 
-  it("stands Jory, the pedlar, in the village square, on its cobbles (#251)", () => {
-    expect(region[40]![20]!.mark).toBe("pedlar");
-    expect(region[40]![20]!.ground).toBe("cobble");
+  it("puts Jory's first stop in the village square, on its cobbles (#251, #391)", () => {
+    expect(region[40]![20]).toMatchObject({
+      stop: "villageSquare",
+      ground: "cobble",
+      blocks: false,
+    });
+  });
+
+  it("puts Jory's second stop inside Pickstead, on its cobbles (#391)", () => {
+    expect(region[77]![101]).toMatchObject({
+      stop: "pickstead",
+      ground: "cobble",
+      blocks: false,
+    });
+  });
+
+  describe("Brackwater (#399)", () => {
+    const inBrackwater = ([x, y]: readonly [number, number]) =>
+      x >= 143 && x <= 151 && y >= 62 && y <= 69;
+
+    it("has a two-tile range, Maelis and Jory's third stop, with no bank or store", () => {
+      expect(tilesOf("range").filter(inBrackwater)).toEqual([
+        [144, 68],
+        [145, 68],
+      ]);
+      expect(tilesOf("villager").filter(inBrackwater)).toEqual(
+        tilesOf("eelFisher"),
+      );
+      expect(tilesOf("eelFisher").filter(inBrackwater)).toHaveLength(1);
+      expect(tilesOf("joryStop").filter(inBrackwater)).toEqual([[145, 65]]);
+      expect(region[65]![145]).toMatchObject({
+        stop: "brackwater",
+        blocks: false,
+      });
+    });
+
+    it("reaches its range, Maelis and Jory through the south gate without entering the Wilderness", () => {
+      const dryRoute = stepsFrom(
+        respawn,
+        (x, y) => blocks(x, y) || !!wildernessAt(x, y),
+      );
+      const gateShut = stepsFrom(
+        respawn,
+        (x, y) => blocks(x, y) || (y === 63 && (x === 18 || x === 19)),
+      );
+      for (const tile of tilesOf("range", "eelFisher", "joryStop").filter(
+        inBrackwater,
+      )) {
+        const beside = tilesNextTo(tile);
+        expect(beside.some((at) => dryRoute.has(key2(at)))).toBe(true);
+        expect(beside.some((at) => gateShut.has(key2(at)))).toBe(false);
+      }
+    });
+  });
+
+  it("lets a player walk beside all of Jory's stops from the respawn (#399)", () => {
+    for (const stop of tilesOf("joryStop"))
+      expect(tilesNextTo(stop).some(([x, y]) => reachable.has(key(x, y)))).toBe(
+        true,
+      );
   });
 
   it("stands the furnace, anvil and Blacksmith at the crossroads' north-east corner", () => {
-    for (const [x, y] of tilesOf(...STATIONS_AND_BLACKSMITH)) {
+    for (const [x, y] of tilesOf(...STATIONS_AND_BLACKSMITH).filter(
+      ([x]) => x < 60,
+    )) {
       expect(x).toBeGreaterThanOrEqual(36);
       expect(x).toBeLessThanOrEqual(40);
       expect(y).toBeGreaterThanOrEqual(37);
@@ -512,7 +970,7 @@ describe("the region", () => {
 
   it("draws the furnace on a 2×2 footprint", () => {
     const [[x, y]] = tilesOf("furnace") as [[number, number]];
-    expect(tilesOf("furnace")).toEqual([
+    expect(tilesOf("furnace").filter(([fx]) => fx < 60)).toEqual([
       [x, y],
       [x + 1, y],
       [x, y + 1],
@@ -522,7 +980,7 @@ describe("the region", () => {
 
   it("stands the range outside the inn, the town's south-west building, east of its door (#221)", () => {
     expect(region[45]![10]!.house).toBe("door");
-    expect(tilesOf("range")).toEqual([
+    expect(tilesOf("range").filter(([x]) => x < 128)).toEqual([
       [12, 45],
       [13, 45],
     ]);
@@ -581,7 +1039,9 @@ describe("the region", () => {
   });
 
   it("lets a player into Runestone Hollow only through the Boneyard, by the gap behind the Emberite pocket", () => {
-    const moss = tilesOf("moss").filter((tile) => !inCairns(tile));
+    const moss = tilesOf("moss")
+      .filter(outsideWilderness)
+      .filter((tile) => !inCairns(tile));
     expect(moss.length).toBeGreaterThan(0);
     expect(moss.filter(([x, y]) => withoutAshen.has(key(x, y)))).toEqual([]);
     // Every walkable way out of the Hollow is the one gap tile in the old east border.
@@ -607,7 +1067,10 @@ describe("the region", () => {
     const hollow = tilesOf("skeletonMage", "imp");
     expect(hollow.filter(([x, y]) => !IS.moss(region[y]![x]!))).toEqual([]);
     expect(hollow.filter(([x, y]) => !reachable.has(key(x, y)))).toEqual([]);
-    const safe = [...spotsOf("emberite"), [95, 42] as const];
+    const safe = [
+      ...spotsOf("emberite").filter(outsideWilderness),
+      [95, 42] as const,
+    ];
     expect(
       hollow.flatMap((home) =>
         safe.filter(
@@ -667,21 +1130,29 @@ describe("the region", () => {
     ).toHaveLength(7);
   });
 
-  it("runs the town's south road to a locked double gate, and nothing past it can be reached", () => {
+  it("runs the town's south road through an open gateway in the south wall, the only way into the south third (#386)", () => {
     expect([region[63]![18]!.prop, region[63]![19]!.prop]).toEqual([
-      "gate",
-      "gate",
+      undefined,
+      undefined,
     ]);
-    expect([blocks(18, 63), blocks(19, 63)]).toEqual([true, true]);
-    for (let y = 57; y <= 62; y++)
+    expect([blocks(18, 63), blocks(19, 63)]).toEqual([false, false]);
+    expect([IS.path(region[63]![18]!), IS.path(region[63]![19]!)]).toEqual([
+      true,
+      true,
+    ]);
+    for (let y = 57; y <= 65; y++)
       expect([IS.path(region[y]![18]!), IS.path(region[y]![19]!)]).toEqual([
         true,
         true,
       ]);
-    expect(reachable.has(key(18, 62))).toBe(true);
-    expect([...reachable.keys()].filter((k) => +k.split(",")[1]! > 63)).toEqual(
-      [],
+    expect(reachable.has(key(18, 64))).toBe(true);
+    expect(reachable.has(key(18, 65))).toBe(true);
+    // Shut the gateway and nothing south of the wall is reachable.
+    const shut = stepsFrom(
+      respawn,
+      (x, y) => blocks(x, y) || (y === 63 && (x === 18 || x === 19)),
     );
+    expect([...shut.keys()].filter((k) => +k.split(",")[1]! > 63)).toEqual([]);
   });
 });
 

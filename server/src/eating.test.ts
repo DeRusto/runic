@@ -717,7 +717,7 @@ describe("a Virtue potion's buff (#222)", () => {
       {
         type: "potion",
         player: "a",
-        virtue: "might",
+        potion: "mightPotion",
         ticks: POTION_BUFF_TICKS,
       },
       { type: "eaten", player: "a" },
@@ -788,6 +788,93 @@ describe("a Virtue potion's buff (#222)", () => {
     // The drink puts the first swing on tick 5, where the fight starts, so the
     // Spider's answer comes on tick 9 — and misses, by the point of Avoidance.
     expect(enemySwings(buffed, 9)).toEqual([0]);
+  });
+
+  test("a Bloodthorn potion gives all three Virtues at once, each above a safe potion's (#393)", () => {
+    const sim = eater(1000, "bloodthornPotion");
+    vi.spyOn(sim, "random").mockReturnValue(0.2);
+    sim.queueEat("a", 0);
+    sim.queueTarget("a", "0");
+    // Max health up by half, kept on the normal max of 1000.
+    sim.tick();
+    expect(player(sim).maxHealth).toBe(1500);
+    // The first swing lands 300 above the plain 120, on tick 5.
+    expect(swings(sim, 4)).toEqual([420]);
+  });
+
+  test("a Bloodthorn potion's 3 points of Avoidance turn a hit a safe potion's 1 can't", () => {
+    // A roll between the buffed 32% and the single point's 34%.
+    const safe = eater(500, "avoidancePotion");
+    vi.spyOn(safe, "random").mockReturnValue(0.33);
+    safe.queueEat("a", 0);
+    safe.queueTarget("a", "0");
+    expect(enemySwings(safe, 9)[0]).toBeGreaterThan(0);
+    const thorn = eater(500, "bloodthornPotion");
+    vi.spyOn(thorn, "random").mockReturnValue(0.33);
+    thorn.queueEat("a", 0);
+    thorn.queueTarget("a", "0");
+    expect(enemySwings(thorn, 9)).toEqual([0]);
+  });
+
+  test("a strong Might potion adds 200 to the hit, above the plain 100, for the same 400 ticks (#397)", () => {
+    const sim = eater(5, "strongMightPotion");
+    vi.spyOn(sim, "random").mockReturnValue(0.2);
+    sim.queueEat("a", 0);
+    sim.queueTarget("a", "0");
+    expect(swings(sim, 5)).toEqual([320]);
+  });
+
+  test("a strong Fortitude potion raises max health by 40%, and drinking it tells the client its ticks (#397)", () => {
+    const sim = eater(1000, "strongFortitudePotion");
+    sim.queueEat("a", 0);
+    sim.tick();
+    expect(player(sim).maxHealth).toBe(1400);
+    expect(sim.events).toContainEqual({
+      type: "potion",
+      player: "a",
+      potion: "strongFortitudePotion",
+      ticks: POTION_BUFF_TICKS,
+    });
+  });
+
+  test("a strong Avoidance potion's 2 points turn a hit the plain 1 can't (#397)", () => {
+    // A roll between the buffed 33% and the single point's 34%.
+    const plain = eater(500, "avoidancePotion");
+    vi.spyOn(plain, "random").mockReturnValue(0.335);
+    plain.queueEat("a", 0);
+    plain.queueTarget("a", "0");
+    expect(enemySwings(plain, 9)[0]).toBeGreaterThan(0);
+    const strong = eater(500, "strongAvoidancePotion");
+    vi.spyOn(strong, "random").mockReturnValue(0.335);
+    strong.queueEat("a", 0);
+    strong.queueTarget("a", "0");
+    expect(enemySwings(strong, 9)).toEqual([0]);
+  });
+
+  test("a strong potion refreshes a plain one of its Virtue, never stacking the two (#397)", () => {
+    const sim = eater(500, "mightPotion", "strongMightPotion");
+    vi.spyOn(sim, "random").mockReturnValue(0.2);
+    sim.queueEat("a", 0);
+    for (let i = 0; i < 5; i++) sim.tick();
+    sim.queueEat("a", 1);
+    sim.queueTarget("a", "0");
+    // Only the strong potion's 200 shows: not 100 and 200 together.
+    expect(swings(sim, 10)).toEqual([320]);
+  });
+
+  test("a refreshing strong potion outlasts the plain one's cutoff, and ends 400 ticks after its own drink (#397)", () => {
+    const sim = eater(1000, "fortitudePotion", "strongFortitudePotion");
+    sim.queueEat("a", 0);
+    for (let i = 0; i < 5; i++) sim.tick();
+    sim.queueEat("a", 1);
+    sim.tick();
+    const drunkAt = sim.state.tick;
+    while (sim.state.tick < 402) sim.tick();
+    expect(player(sim).maxHealth).toBe(1400);
+    while (sim.state.tick < drunkAt + 399) sim.tick();
+    expect(player(sim).maxHealth).toBe(1400);
+    while (sim.state.tick < drunkAt + 401) sim.tick();
+    expect(player(sim).maxHealth).toBe(1000);
   });
 
   test("death clears it", () => {

@@ -61,8 +61,8 @@ const lines = (seen: ReturnType<typeof run>) =>
 
 const groundItem = (s: Simulation) => [...s.state.groundItems.values()][0]!;
 
-// The Tarn Ox stands at (2,1), the Bristleback at (5,1) and the Cinderhorn at (8,1).
-const CORRIDOR = ["TTTTTTTTTTTTTTTT", "TRX..P..Q......T", "TTTTTTTTTTTTTTTT"];
+// The Tarn Ox stands at (2,1), the Bristleback at (5,1), the Cinderhorn at (8,1) and the Scree Ram at (11,1).
+const CORRIDOR = ["TTTTTTTTTTTTTTTT", "TRX..P..Q..3...T", "TTTTTTTTTTTTTTTT"];
 
 test("the region's shore, field and Boneyard's edge start a Tarn Ox, Bristleback and Cinderhorn at full health", () => {
   const s = new Simulation(loadWorldRegion().tiles, () => MISS);
@@ -76,13 +76,16 @@ test("the region's shore, field and Boneyard's edge start a Tarn Ox, Bristleback
     true,
   );
   expect(kinds("cinderhorn").every(({ health }) => health === 2600)).toBe(true);
+  expect(kinds("screeRam")).toHaveLength(6);
+  expect(kinds("screeRam").every(({ health }) => health === 4200)).toBe(true);
 });
 
 // #297: each fights back at its hide band's strength, but still starts nothing and chases little.
-// The Bristleback is enemy "1" at (5,1); the Cinderhorn is "2" at (8,1).
+// The Bristleback is enemy "1" at (5,1); the Cinderhorn is "2" at (8,1); the Scree Ram is "3" at (11,1) (#390).
 describe.each([
   { name: "Bristleback", id: "1", x: 5, health: 1400, xp: 84 },
   { name: "Cinderhorn", id: "2", x: 8, health: 2600, xp: 156 },
+  { name: "Scree Ram", id: "3", x: 11, health: 4200, xp: 252 },
 ])("a $name", ({ id, x, health, xp }) => {
   test("never starts a fight with a player standing beside it, and never wanders", () => {
     const s = world(CORRIDOR);
@@ -145,6 +148,36 @@ describe.each([
     const player = s.state.players.get("a")!;
     expect(player.skills.attackXp + player.skills.strengthXp).toBe(xp);
   });
+});
+
+test("a Saltback waits for a landed hit, fights back, and gives up after two tiles", () => {
+  let roll = MISS;
+  const s = new Simulation(parseRegion("TR.4.....T"), () => roll);
+  placed(s, "a", 4, 0);
+  const saltback = s.state.enemies.get("0")!;
+  expect(saltback).toMatchObject({ kind: "saltback", health: 6000 });
+
+  expect(events(run(s, 20), "enemySwing")).toEqual([]);
+  s.queueTarget("a", "0");
+  expect(damages(run(s, 1))).toEqual([0]);
+  expect(events(run(s, 20), "enemySwing")).toEqual([]);
+  expect(saltback.state).toBe("idle");
+
+  roll = 0;
+  expect(events(run(s, 12), "enemySwing")).toMatchObject([
+    { player: "a", damage: 100 },
+  ]);
+  expect(saltback.target).toBe("a");
+
+  roll = MISS;
+  s.queueWalk("a", { x: 6, y: 0 });
+  run(s, 4);
+  expect(s.state.players.get("a")!.x).toBe(6);
+  expect(saltback.state).toBe("fighting");
+
+  s.queueWalk("a", { x: 7, y: 0 });
+  run(s, 8);
+  expect(saltback).toMatchObject({ x: 3, state: "idle", target: "" });
 });
 
 describe("a docile creature", () => {

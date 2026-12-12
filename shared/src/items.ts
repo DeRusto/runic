@@ -1,3 +1,4 @@
+import { CURIOS, type CurioId } from "./curios.ts";
 import { EMPTY_SLOT } from "./index.ts";
 
 /** How many of one material or food fit in a slot (spec §4). */
@@ -6,6 +7,10 @@ const STACKS = { stack: STACK_SIZE };
 const SINGLE = { stack: 1 };
 /** Arrows, throwing knives and runes are small and spent in fights, so a slot holds many (owner, 2026-11-27). */
 const AMMO = { stack: 200 };
+/** Curios stack and bank like a material (#382). */
+const CURIO_STACKS = Object.fromEntries(
+  Object.keys(CURIOS).map((curio) => [curio, STACKS]),
+) as Record<CurioId, typeof STACKS>;
 
 /** Every item, by the id saves and state hold. `berry` and `herb` are in existing saves, so they can't change (spec §6). */
 export const ITEMS = {
@@ -20,6 +25,12 @@ export const ITEMS = {
   ashstone: STACKS,
   cinderglass: STACKS,
   heartflame: STACKS,
+  /** The Grimfells' Duskite vein (#386): its ore, the bluestone it gives on half its mines, and its three gems. */
+  duskiteOre: STACKS,
+  bluestone: STACKS,
+  murkstone: STACKS,
+  gloamglass: STACKS,
+  nightheart: STACKS,
   /** #232's essence find, which every vein rolls: a strange material until the player identifies it, then rune essence. */
   strangeMaterial: STACKS,
   runeEssence: STACKS,
@@ -72,29 +83,57 @@ export const ITEMS = {
   emberiteBar: STACKS,
   emberiteSword: SINGLE,
   emberiteShield: SINGLE,
+  brightemberShield: SINGLE,
+  duskiteShield: SINGLE,
   emberiteHelmet: SINGLE,
+  brightemberHelmet: SINGLE,
+  duskiteHelmet: SINGLE,
   emberiteChestplate: SINGLE,
+  brightemberChestplate: SINGLE,
+  duskiteChestplate: SINGLE,
   emberiteLeggings: SINGLE,
+  brightemberLeggings: SINGLE,
+  duskiteLeggings: SINGLE,
+  brightemberBar: STACKS,
+  brightemberSword: SINGLE,
+  duskiteBar: STACKS,
+  duskiteSword: SINGLE,
   /** From trees (#208). Processing uses them from Phase 6. */
   birchLog: STACKS,
   oakLog: STACKS,
   charwoodLog: STACKS,
+  /** The Grimfells' Greypine tree's log (#388). */
+  greypineLog: STACKS,
   /** The Herblaw potion plants (#222), each from its own bush. The base herb is Cooking material, not a potion plant. */
   dewpetal: STACKS,
   nightbloom: STACKS,
   emberbloom: STACKS,
+  /** The Wilderness herb (#393), picked in the deep band only. */
+  bloodthorn: STACKS,
+  /** The Saltfen's marsh plant (#397), mixed into a finished Virtue potion. */
+  brinewort: STACKS,
   /** Holds one potion while it's mixed (#222). */
   vial: STACKS,
   /** The Virtue potions (#222), mixed anywhere from a vial and a plant. */
   mightPotion: STACKS,
   fortitudePotion: STACKS,
   avoidancePotion: STACKS,
+  /** The Wilderness potion (#393): all three Virtues at once, above every safe potion. */
+  bloodthornPotion: STACKS,
+  /** A Virtue potion mixed with a Brinewort (#397): the same Virtue, larger. */
+  strongMightPotion: STACKS,
+  strongFortitudePotion: STACKS,
+  strongAvoidancePotion: STACKS,
   /** A Spider leaves 1 or 2 every kill, for each player who damaged it (#272). */
   spiderSilk: STACKS,
   /** #238's three docile creatures' hides, one per winner every kill: Tarn Ox's, Bristleback's and Cinderhorn's. */
   tarnHide: STACKS,
   bristleHide: STACKS,
   cinderHide: STACKS,
+  /** The Scree Ram's hide, one per winner every kill (#390). */
+  screeHide: STACKS,
+  saltbackHide: STACKS,
+  briarwolfHide: STACKS,
   /** Crafting's utilities (#225), dormant until Agility's shortcuts and dark places want them. */
   rope: STACKS,
   torch: STACKS,
@@ -112,8 +151,14 @@ export const ITEMS = {
   steelFortitudeCape: SINGLE,
   steelAvoidanceCape: SINGLE,
   emberiteMightCape: SINGLE,
+  brightemberMightCape: SINGLE,
+  duskiteMightCape: SINGLE,
   emberiteFortitudeCape: SINGLE,
+  brightemberFortitudeCape: SINGLE,
+  duskiteFortitudeCape: SINGLE,
   emberiteAvoidanceCape: SINGLE,
+  brightemberAvoidanceCape: SINGLE,
+  duskiteAvoidanceCape: SINGLE,
   /** Fletching's stock (#228), from a log, a bar and the store's feathers. */
   arrowShaft: STACKS,
   feather: STACKS,
@@ -122,49 +167,67 @@ export const ITEMS = {
   ironArrowhead: STACKS,
   steelArrowhead: STACKS,
   emberiteArrowhead: STACKS,
+  brightemberArrowhead: STACKS,
+  duskiteArrowhead: STACKS,
   copperArrow: AMMO,
   bronzeArrow: AMMO,
   ironArrow: AMMO,
   steelArrow: AMMO,
   emberiteArrow: AMMO,
+  brightemberArrow: AMMO,
+  duskiteArrow: AMMO,
   /** #228's throwing knives, stackables for now: Phase 8 gives combat meaning and decides what a throw spends. */
   copperThrowingKnife: AMMO,
   bronzeThrowingKnife: AMMO,
   ironThrowingKnife: AMMO,
   steelThrowingKnife: AMMO,
   emberiteThrowingKnife: AMMO,
+  brightemberThrowingKnife: AMMO,
+  duskiteThrowingKnife: AMMO,
   /** #228's bows, the first weapons without a blade. */
   birchBow: SINGLE,
   oakBow: SINGLE,
   charwoodBow: SINGLE,
+  greypineBow: SINGLE,
   /** Crafting's staves (Magic spec §2), weapons gated on Magic. */
   birchStaff: SINGLE,
   oakStaff: SINGLE,
   charwoodStaff: SINGLE,
+  greypineStaff: SINGLE,
   /** #238's Leatherworking pieces: the hands of every tier, on their own armour line. */
   copperGloves: SINGLE,
   bronzeGloves: SINGLE,
   ironGloves: SINGLE,
   steelGloves: SINGLE,
   emberiteGloves: SINGLE,
+  brightemberGloves: SINGLE,
+  duskiteGloves: SINGLE,
+  saltbackGloves: SINGLE,
   /** #238's Leatherworking pieces: the feet of every tier, on the helmet's armour line. */
   copperBoots: SINGLE,
   bronzeBoots: SINGLE,
   ironBoots: SINGLE,
   steelBoots: SINGLE,
   emberiteBoots: SINGLE,
+  brightemberBoots: SINGLE,
+  duskiteBoots: SINGLE,
+  saltbackBoots: SINGLE,
   /** #238's Jewelsmithing pieces: the necks of every tier, an amulet of Avoidance. */
   copperAmulet: SINGLE,
   bronzeAmulet: SINGLE,
   ironAmulet: SINGLE,
   steelAmulet: SINGLE,
   emberiteAmulet: SINGLE,
+  brightemberAmulet: SINGLE,
+  duskiteAmulet: SINGLE,
   /** #238's Jewelsmithing pieces: the rings of every tier, Accuracy added to the wearer's chance to hit. */
   copperRing: SINGLE,
   bronzeRing: SINGLE,
   ironRing: SINGLE,
   steelRing: SINGLE,
   emberiteRing: SINGLE,
+  brightemberRing: SINGLE,
+  duskiteRing: SINGLE,
   /** The starter clothes every new character wears, so nobody logs in naked: no bonuses. */
   leafTunic: SINGLE,
   brownPants: SINGLE,
@@ -173,10 +236,19 @@ export const ITEMS = {
   perch: STACKS,
   trout: STACKS,
   pike: STACKS,
+  /** From sea spots (#396), caught raw like the Lake's fish. */
+  mullet: STACKS,
+  seaBass: STACKS,
+  conger: STACKS,
+  cookedMullet: STACKS,
+  cookedSeaBass: STACKS,
+  cookedConger: STACKS,
   /** From the range (#221), and the fish's dishes with a berry or a herb. */
   cookedPerch: STACKS,
   cookedTrout: STACKS,
   cookedPike: STACKS,
+  /** Wenna's drink (#389): bought from her, never made, and it heals less than cooked Pike. */
+  cider: STACKS,
   berryPerch: STACKS,
   berryTrout: STACKS,
   berryPike: STACKS,
@@ -189,6 +261,8 @@ export const ITEMS = {
   rawSpiderLeg: STACKS,
   rawBristleback: STACKS,
   rawCinderhorn: STACKS,
+  rawScreeRam: STACKS,
+  rawSaltback: STACKS,
   spiceBlend: STACKS,
   onion: STACKS,
   carrot: STACKS,
@@ -205,6 +279,7 @@ export const ITEMS = {
   spicedCinderhornHotpot: STACKS,
   /** All of a player's coins share one slot with no cap (village spec §3). */
   coins: { stack: Infinity },
+  ...CURIO_STACKS,
 } as const;
 export type ItemId = keyof typeof ITEMS;
 
@@ -278,8 +353,15 @@ export function itemName(id: string) {
 /** An item as the chat names it: its name in square brackets, which the client styles by its Quality. */
 export const itemTag = (id: string) => `[${itemName(id)}]`;
 
-/** The rare finds from Emberite veins, rarest last. Nothing uses them yet (spec §3). */
-export const GEMS = ["ashstone", "cinderglass", "heartflame"];
+/** The rare finds from Emberite and Duskite veins, rarest last in each set. Jewelsmithing uses all but Nightheart (#387). */
+export const GEMS = [
+  "ashstone",
+  "cinderglass",
+  "heartflame",
+  "murkstone",
+  "gloamglass",
+  "nightheart",
+];
 
 /** A player's two parallel inventory fields, which are also their save columns (spec D9). */
 export type HasInventory = {

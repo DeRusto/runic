@@ -1,5 +1,6 @@
 import type { VillagerId } from "./dialogue.ts";
 import type { MarkId } from "./thieving.ts";
+import type { JoryStop } from "./barter.ts";
 import type { StallKind } from "./stalls.ts";
 import type { ObstacleKind } from "./agility.ts";
 import type { StrongboxKind } from "./strongboxes.ts";
@@ -9,14 +10,23 @@ import type { FixedStation } from "./stations.ts";
 import type { BushKind } from "./herblaw.ts";
 import type { TreeKind } from "./woodcutting.ts";
 
-/** `moss` is Runestone Hollow's mossy stone floor; `cobble` is the village's streets. */
+/** `boardwalk` is Brackwater's raised timber decking. */
 export type GroundKind =
-  "grass" | "thicket" | "path" | "ashen" | "water" | "moss" | "cobble";
-/** Water can never be walked on, with or without a site on it. */
-export const groundBlocks = (ground: GroundKind) => ground === "water";
+  | "grass"
+  | "thicket"
+  | "path"
+  | "ashen"
+  | "water"
+  | "sea"
+  | "moss"
+  | "cobble"
+  | "boardwalk";
+/** Water, the Lake's or the sea's, can never be walked on, with or without a site on it. */
+export const groundBlocks = (ground: GroundKind) =>
+  ground === "water" || ground === "sea";
 /**
- * `gate` is the locked gate on the south road; `column` and `standingStone` are Runestone Hollow's
- * ruins; `appleBarrel`, `carrotCrate` and `fruitBasket` are the goods outside the general store.
+ * `standingStone` marks the Wilderness border and stands among Runestone Hollow's ruins.
+ * `appleBarrel`, `carrotCrate` and `fruitBasket` are the goods outside the general store.
  */
 export type PropKind =
   | "tree"
@@ -34,14 +44,25 @@ export type PropKind =
   | "carrotCrate"
   | "fruitBasket";
 /** The five metals, lowest first. Each tier's item ids start with it (`bronzeSword`). */
-export const TIERS = ["copper", "bronze", "iron", "steel", "emberite"] as const;
+export const TIERS = [
+  "copper",
+  "bronze",
+  "iron",
+  "steel",
+  "emberite",
+  "brightember",
+  "duskite",
+] as const;
 export type Tier = (typeof TIERS)[number];
 /** The tiers that have veins: Bronze and Steel are smelted from another tier's ore and a find. */
-export type VeinTier = Exclude<Tier, "bronze" | "steel">;
-/** Every kind of vein: a tier's ore, or Runestone Hollow's essence rock. */
+export type VeinTier = Exclude<Tier, "bronze" | "steel" | "brightember">;
+/** Every kind of vein: a tier's ore or Runestone Hollow's essence rock. */
 export type VeinKind = VeinTier | "essence";
+/** The Wilderness deepens from the shallow band (20 to 30) to the deep band (30 to 40). */
+export type WildernessBand = "shallow" | "deep";
 export type TileKind = {
   ground: GroundKind;
+  wilderness?: WildernessBand;
   prop?: PropKind;
   bush?: BushKind;
   vein?: VeinKind;
@@ -52,6 +73,8 @@ export type TileKind = {
   /** A fire is never a tile's station: no map places one (#224). */
   station?: FixedStation;
   villager?: VillagerId;
+  /** One of Jory's stops: plain ground he blocks only while he stands on it (#391). */
+  stop?: JoryStop;
   /** A mark to pickpocket, who blocks like a villager (#250). */
   mark?: MarkId;
   /** One of Marta's stalls outside the general store, which blocks like a station (#252). */
@@ -64,6 +87,8 @@ export type TileKind = {
   obstacleEnd?: ObstacleKind;
   house?: "wall" | "door";
   enemy?: EnemyKind;
+  /** The pack this home belongs to, for an enemy that lives in packs. */
+  enemyPack?: string;
   respawn?: true;
   blocks: boolean;
 };
@@ -84,6 +109,8 @@ export const TILE_KINDS = {
   d: { ground: "thicket", bush: "dewpetalBush", blocks: true },
   n: { ground: "thicket", bush: "nightbloomBush", blocks: true },
   m: { ground: "thicket", bush: "emberbloomBush", blocks: true },
+  "!": { ground: "thicket", bush: "bloodthornBush", blocks: true },
+  "(": { ground: "thicket", bush: "brinewortBush", blocks: true },
   u: { ground: "moss", enemy: "cairnWarden", blocks: false },
   y: { ground: "grass", enemy: "gorger", blocks: false },
   j: { ground: "grass", enemy: "fenwing", blocks: false },
@@ -93,6 +120,9 @@ export const TILE_KINDS = {
   X: { ground: "grass", enemy: "tarnOx", blocks: false },
   P: { ground: "grass", enemy: "bristleback", blocks: false },
   Q: { ground: "ashen", enemy: "cinderhorn", blocks: false },
+  // #390: the Grimfells' hide beast.
+  "3": { ground: "grass", enemy: "screeRam", blocks: false },
+  "4": { ground: "grass", enemy: "saltback", blocks: false },
   R: { ground: "path", respawn: true, blocks: false },
   a: { ground: "ashen", blocks: false },
   A: { ground: "ashen", prop: "tree", blocks: true },
@@ -100,12 +130,14 @@ export const TILE_KINDS = {
   c: { ground: "grass", vein: "copper", blocks: true },
   i: { ground: "grass", vein: "iron", blocks: true },
   e: { ground: "ashen", vein: "emberite", blocks: true },
+  "^": { ground: "ashen", vein: "duskite", blocks: true },
   E: { ground: "moss", vein: "essence", blocks: true },
   L: { ground: "moss", villager: "hollis", blocks: true },
   Z: { ground: "moss", enemy: "skeletonMage", blocks: false },
   g: { ground: "thicket", tree: "birch", blocks: true },
   k: { ground: "grass", tree: "oak", blocks: true },
   C: { ground: "ashen", tree: "charwood", blocks: true },
+  "&": { ground: "ashen", tree: "greypine", blocks: true },
   F: { ground: "grass", station: "furnace", blocks: true },
   N: { ground: "grass", station: "anvil", blocks: true },
   G: { ground: "grass", station: "range", blocks: true },
@@ -120,8 +152,14 @@ export const TILE_KINDS = {
   f: { ground: "thicket", villager: "bram", blocks: true },
   _: { ground: "moss", villager: "shrineKeeper", blocks: true },
   Y: { ground: "grass", villager: "tamsin", blocks: true },
+  "{": { ground: "cobble", villager: "brannoc", blocks: true },
+  "}": { ground: "cobble", villager: "wenna", blocks: true },
+  "9": { ground: "boardwalk", villager: "maelis", blocks: true },
   U: { ground: "grass", mark: "drunk", blocks: true },
-  J: { ground: "grass", mark: "pedlar", blocks: true },
+  // Jory's stops: village square (J), Pickstead (7), and Brackwater (8).
+  J: { ground: "grass", stop: "villageSquare", blocks: false },
+  "7": { ground: "cobble", stop: "pickstead", blocks: false },
+  "8": { ground: "boardwalk", stop: "brackwater", blocks: false },
   // Marta's stalls (#252): food, fish (q, for its catch) and gem (z).
   s: { ground: "grass", stall: "food", blocks: true },
   q: { ground: "grass", stall: "fish", blocks: true },
@@ -130,6 +168,7 @@ export const TILE_KINDS = {
   v: { ground: "ashen", strongbox: "boneyard", blocks: true },
   V: { ground: "moss", strongbox: "hollow", blocks: true },
   "~": { ground: "water", blocks: true },
+  "≈": { ground: "sea", blocks: true },
   H: { ground: "grass", house: "wall", blocks: true },
   D: { ground: "grass", house: "door", blocks: true },
   W: { ground: "path", prop: "well", blocks: true },
