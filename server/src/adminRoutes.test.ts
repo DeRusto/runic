@@ -3,7 +3,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CloseCode, matchMaker } from "@colyseus/core";
 import { Client, type Room } from "@colyseus/sdk";
-import { MAX_CHAT_LENGTH, SERVER_LINE, WORLD_ROOM } from "@runic/shared";
+import {
+  CHAT,
+  MAX_CHAT_LENGTH,
+  PRIVATE_LINE,
+  SERVER_LINE,
+  WORLD_ROOM,
+} from "@runic/shared";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { accountNamed, setAdmin } from "./accounts.ts";
 import { logAdminCommand } from "./adminRoutes.ts";
@@ -397,6 +403,80 @@ test("the status and save now need an admin", async () => {
 test("restarting needs an admin", async () => {
   const token = await testToken(PORT, "Restarter0");
   expect((await command(token, "restart", {})).status).toBe(403);
+});
+
+/** Every server line and private line `room` hears from now on. */
+function heardBy(room: Room) {
+  const lines: string[] = [];
+  room.onMessage(SERVER_LINE, (line: string) => lines.push(line));
+  room.onMessage(PRIVATE_LINE, (line: string) => lines.push(line));
+  return lines;
+}
+
+test("a private message reaches the named player alone as a server line, past their ignore list, and is logged", async () => {
+  const token = await adminToken("Whisperer");
+  const target = await joinAs("Listener");
+  const bystander = await joinAs("Overhearer");
+  const targetLines = heardBy(target);
+  const bystanderLines = heardBy(bystander);
+  target.send(CHAT, "/ignore Whisperer");
+  await vi.waitFor(() => expect(targetLines).toHaveLength(1));
+
+  const lines = await logLinesOf(async () =>
+    expect(
+      (
+        await command(token, "message", {
+          username: "listener",
+          message: "  hello  ",
+        })
+      ).status,
+    ).toBe(200),
+  );
+  await vi.waitFor(() =>
+    expect(targetLines.at(-1)).toBe("Admin Whisperer: hello"),
+  );
+  // The bystander's own marker arriving shows nothing else reached them first.
+  bystander.send(CHAT, "/r anything");
+  await vi.waitFor(() => expect(bystanderLines).toHaveLength(1));
+  expect(bystanderLines).toEqual(["You have nobody to reply to."]);
+  expect(lines).toEqual([
+    expect.stringMatching(/ Whisperer message Listener$/),
+  ]);
+  for (const room of [target, bystander]) await room.leave();
+});
+
+test("a private message leaves nobody to reply to", async () => {
+  const token = await adminToken("Whisperer2");
+  const target = await joinAs("Replier");
+  const lines = heardBy(target);
+  await command(token, "message", { username: "Replier", message: "hi" });
+  await vi.waitFor(() => expect(lines).toHaveLength(1));
+  target.send(CHAT, "/r thanks");
+  await vi.waitFor(() =>
+    expect(lines.at(-1)).toBe("You have nobody to reply to."),
+  );
+  await target.leave();
+});
+
+test("a private message to an offline or unknown player, or empty or too long, is refused", async () => {
+  const token = await adminToken("Whisperer3");
+  await testToken(PORT, "Absent");
+  const send = (username: string, message: string) =>
+    command(token, "message", { username, message }).then((res) => res.status);
+  expect(await send("Absent", "hi")).toBe(404);
+  expect(await send("Nobody", "hi")).toBe(404);
+  const room = await joinAs("Present");
+  expect(await send("Present", "   ")).toBe(400);
+  expect(await send("Present", "x".repeat(MAX_CHAT_LENGTH + 1))).toBe(400);
+  await room.leave();
+});
+
+test("sending a private message needs an admin", async () => {
+  const token = await testToken(PORT, "Messenger");
+  expect(
+    (await command(token, "message", { username: "Messenger", message: "hi" }))
+      .status,
+  ).toBe(403);
 });
 
 // Last, since it leaves a countdown running; the server's own shutdown in afterAll cancels it.
