@@ -4,6 +4,7 @@ import {
   openDrawer,
   openName,
   showDrawer,
+  showInspection,
 } from "./adminDrawer.ts";
 import { MAX_CHAT_LENGTH } from "@runic/shared";
 import {
@@ -231,13 +232,18 @@ async function refresh() {
     showRefusal("This account is not an admin.");
     return false;
   }
-  const [players, accounts, opened, status] = await Promise.all([
+  const [players, accounts, opened, status, inspection] = await Promise.all([
     listFrom(res),
     tab === "accounts" ? accountsMatching(search.value) : null,
     openName ? accountsMatching(openName) : null,
     tab === "server"
       ? adminGet("status").then((reply) => (reply?.ok ? reply.json() : null))
       : null,
+    openName
+      ? adminGet(`inspect?username=${encodeURIComponent(openName)}`).then(
+          (reply) => (reply?.ok ? reply.json() : undefined),
+        )
+      : undefined,
   ]);
   if (!players) {
     refreshed.textContent = "Can't reach the server; retrying";
@@ -257,6 +263,7 @@ async function refresh() {
         player.username === row?.username && player.dropped,
     );
     showDrawer(opened ? (row ? { ...row, dropped } : null) : undefined);
+    showInspection(inspection);
   } else showDrawer(undefined);
   refreshed.textContent = `Refreshed ${new Date().toLocaleTimeString()}`;
   return true;

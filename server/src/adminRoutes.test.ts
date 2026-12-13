@@ -5,6 +5,7 @@ import { CloseCode, matchMaker } from "@colyseus/core";
 import { Client, type Room } from "@colyseus/sdk";
 import {
   CHAT,
+  INVENTORY_SLOTS,
   MAX_CHAT_LENGTH,
   PRIVATE_LINE,
   SERVER_LINE,
@@ -477,6 +478,54 @@ test("sending a private message needs an admin", async () => {
     (await command(token, "message", { username: "Messenger", message: "hi" }))
       .status,
   ).toBe(403);
+});
+
+const inspect = async (token: string, username: string) => {
+  const res = await fetch(
+    `http://localhost:${PORT}/api/admin/inspect?username=${encodeURIComponent(username)}`,
+    { headers: { authorization: `Bearer ${token}` } },
+  );
+  return { status: res.status, body: await res.json() };
+};
+
+test("inspecting an online player reads their live state", async () => {
+  const token = await adminToken("Inspector");
+  const room = await joinAs("Inspected");
+  const synced = (room.state as any).players.get(room.sessionId);
+  const { status, body } = await inspect(token, "inspected");
+  expect(status).toBe(200);
+  expect(body.live).toBe(true);
+  expect(body.player).toMatchObject({ x: synced.x, y: synced.y });
+  expect(body.player.skills).toHaveProperty("Attack");
+  expect(body.player.gear).toHaveProperty("weapon");
+  expect(body.player.inventory).toHaveLength(INVENTORY_SLOTS);
+  await room.leave();
+});
+
+test("inspecting an offline player reads their last save, in the same shape", async () => {
+  const token = await adminToken("Inspector2");
+  const room = await joinAs("Sleeper2");
+  const live = (await inspect(token, "Sleeper2")).body.player;
+  await room.leave();
+  await vi.waitFor(async () =>
+    expect((await inspect(token, "Sleeper2")).body.live).toBe(false),
+  );
+  expect((await inspect(token, "Sleeper2")).body.player).toEqual(live);
+});
+
+test("an account that never played has no player to inspect, and an unknown one is refused", async () => {
+  const token = await adminToken("Inspector3");
+  await testToken(PORT, "Newcomer");
+  expect(await inspect(token, "Newcomer")).toEqual({
+    status: 200,
+    body: { live: false, player: null },
+  });
+  expect((await inspect(token, "Nobody")).status).toBe(404);
+});
+
+test("inspecting needs an admin", async () => {
+  const token = await testToken(PORT, "Peeker");
+  expect((await inspect(token, "Peeker")).status).toBe(403);
 });
 
 // Last, since it leaves a countdown running; the server's own shutdown in afterAll cancels it.
