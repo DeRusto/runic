@@ -393,3 +393,26 @@ test("the status and save now need an admin", async () => {
   expect(status.status).toBe(403);
   expect((await command(token, "save", {})).status).toBe(403);
 });
+
+test("restarting needs an admin", async () => {
+  const token = await testToken(PORT, "Restarter0");
+  expect((await command(token, "restart", {})).status).toBe(403);
+});
+
+// Last, since it leaves a countdown running; the server's own shutdown in afterAll cancels it.
+test("a restart starts the countdown in every player's chat, refuses a second, and is logged", async () => {
+  const token = await adminToken("Restarter");
+  const room = await joinAs("Bystander");
+  const heard = new Promise<string>((resolve) =>
+    room.onMessage(SERVER_LINE, resolve),
+  );
+  const lines = await logLinesOf(async () =>
+    expect((await command(token, "restart", {})).status).toBe(200),
+  );
+  expect(await heard).toBe("Server: Server restarting in 30 seconds");
+  expect(lines).toEqual([
+    expect.stringMatching(/ Restarter restart same build$/),
+  ]);
+  expect((await command(token, "restart", {})).status).toBe(409);
+  await room.leave();
+});

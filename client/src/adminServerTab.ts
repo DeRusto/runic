@@ -83,6 +83,20 @@ export function createServerTab() {
       ? `Saved ${reply.saved} player${reply.saved === 1 ? "" : "s"} at ${new Date().toLocaleTimeString()}`
       : refusal;
   };
+  const restartButton = el("button", {
+    className: "danger",
+    textContent: "Restart (same build)",
+  });
+  restartButton.onclick = async () => {
+    const sure = confirm(
+      "Restart the server on the same build? Players get a 30-second warning in chat, then everyone is saved and drops for a moment.",
+    );
+    if (!sure) return;
+    const { ok, refusal, reply } = await runCommand("restart", {});
+    note.textContent = ok
+      ? `Restarting in ${reply.restartingInSeconds} seconds. The page reconnects when the server is back.`
+      : refusal;
+  };
   const panel = el(
     "div",
     { className: "panel", role: "tabpanel" },
@@ -94,7 +108,7 @@ export function createServerTab() {
       lastSaveBox,
       versionBox,
     ),
-    el("div", { className: "row" }, saveButton),
+    el("div", { className: "row" }, saveButton, restartButton),
     note,
   );
 

@@ -28,7 +28,7 @@ export function logAdminCommand(
  * The admin behind a Bearer token. Not a cookie: Colyseus's CORS echoes any origin with
  * credentials. The flag is read on every request, so a revoke applies at once.
  */
-const requireAdmin = createMiddleware(async (ctx) => {
+export const requireAdmin = createMiddleware(async (ctx) => {
   const token = ctx
     .getHeader("authorization")
     ?.replace(/^Bearer\s+/i, "")
@@ -45,7 +45,7 @@ const requireAdmin = createMiddleware(async (ctx) => {
 });
 
 /** The live world room, or undefined between listen() and createRoom. */
-async function worldRoom() {
+export async function worldRoom() {
   const [cached] = await matchMaker.query({ name: WORLD_ROOM });
   return cached
     ? (matchMaker.getLocalRoomById(cached.roomId) as WorldRoom | undefined)
@@ -221,38 +221,7 @@ const broadcast = createEndpoint(
   },
 );
 
-const status = createEndpoint(
-  "/api/admin/status",
-  { method: "GET", use: [requireAdmin] },
-  async (ctx) => {
-    const room = await worldRoom();
-    if (!room) throw ctx.error(503, { message: "The world is not running" });
-    return {
-      uptimeSeconds: process.uptime(),
-      tick: room.sim.state.tick,
-      /** Milliseconds since the epoch, or null before the first save. */
-      lastSaveAt: room.lastSaveAt?.getTime() ?? null,
-    };
-  },
-);
-
-const saveNow = createEndpoint(
-  "/api/admin/save",
-  { method: "POST", use: [requireAdmin] },
-  async (ctx) => {
-    const room = await worldRoom();
-    if (!room) throw ctx.error(503, { message: "The world is not running" });
-    const saved = room.saveEveryone();
-    logAdminCommand(
-      ctx.context.admin.username,
-      "save",
-      `everyone (${saved} saved)`,
-    );
-    return { saved };
-  },
-);
-
-/** Every `/api/admin/*` endpoint; each one lists `requireAdmin` in `use`. */
+/** The `/api/admin/*` endpoints for players and accounts; each one lists `requireAdmin` in `use`. */
 export const adminEndpoints = {
   online,
   kick,
@@ -261,6 +230,4 @@ export const adminEndpoints = {
   restoreAccount,
   resetAccountPassword,
   broadcast,
-  status,
-  saveNow,
 };
