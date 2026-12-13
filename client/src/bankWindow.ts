@@ -9,7 +9,7 @@ import {
   WITHDRAW_INTENT,
   itemName,
 } from "@runic/shared";
-import { shortCount } from "./inventorySlots.ts";
+import { shortCount } from "./numberText.ts";
 import type { InventoryClicks, SlotTakeover } from "./slotTakeover.ts";
 import type { OpenMenu, SyncedPlayer } from "./characterSheet.ts";
 import { iconUrl } from "./itemIcons.ts";

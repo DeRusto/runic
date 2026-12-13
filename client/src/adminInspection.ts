@@ -8,9 +8,8 @@ import {
   type PlayerInspection,
 } from "@runic/shared";
 import { el } from "./adminPage.ts";
-import { xpTip } from "./characterSheet.ts";
 import { iconUrl } from "./itemIcons.ts";
-import { shortCount } from "./inventorySlots.ts";
+import { shortCount, xpTip } from "./numberText.ts";
 
 /** What `/api/admin/inspect` returns: `player` is null for an account that never played. */
 export type Inspection = { live: boolean; player: PlayerInspection | null };
