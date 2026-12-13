@@ -29,17 +29,10 @@ import type { SyncedPlayer } from "./characterSheet.ts";
 import { iconUrl } from "./itemIcons.ts";
 import { itemTip, itemTipParts } from "./itemTip.ts";
 import { amountChoices, dragToReorder } from "./movingItems.ts";
+import { shortCount } from "./numberText.ts";
 import type { WorldConnection } from "./players.ts";
 import type { InventoryClicks } from "./slotTakeover.ts";
 import { addTip } from "./tooltip.ts";
-
-/** A slot's count of coins in short form: `999`, `12K`, `3.4M` (village spec §3). */
-export const shortCount = (count: number) =>
-  count < 1e3
-    ? String(count)
-    : count < 1e6
-      ? `${Math.floor(count / 1e3)}K`
-      : `${Math.floor(count / 1e5) / 10}M`;
 
 /** Sets up the inventory's controls and returns what draws the current bag. */
 export function showInventory(

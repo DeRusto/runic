@@ -15,7 +15,8 @@ import {
   type TileKind,
   type WorldEvent,
 } from "@runic/shared";
-import { showCharacterSheet, type OpenMenu, xpTip } from "./characterSheet.ts";
+import { showCharacterSheet, type OpenMenu } from "./characterSheet.ts";
+import { xpTip } from "./numberText.ts";
 import { showAbilityBar } from "./abilityBar.ts";
 import { showBankWindow } from "./bankWindow.ts";
 import { showBarterWindow } from "./barterWindow.ts";

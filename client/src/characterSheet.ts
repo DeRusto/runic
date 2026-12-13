@@ -36,6 +36,7 @@ import { iconUrl } from "./itemIcons.ts";
 import { addButtonPanel, panelKey } from "./panels.ts";
 import type { WorldConnection } from "./players.ts";
 import { itemTip, itemTipParts } from "./itemTip.ts";
+import { xpTip } from "./numberText.ts";
 import { showAppearance } from "./appearance.ts";
 import { showPrayerTab } from "./prayerTab.ts";
 import type { SpellPrayerControls } from "./spellPrayerControls.ts";
@@ -52,9 +53,6 @@ export type OpenMenu = (
   event: MouseEvent,
   choices: (readonly [label: string, choose: () => void])[],
 ) => void | (() => void);
-
-/** A skill bar's tooltip, with thousands separated by commas, as in "12,345 XP" (spec §5). */
-export const xpTip = (xp: number) => `${xp.toLocaleString("en")} XP`;
 
 /** A chance (0..1) as a percentage, to one decimal only where it has one: 0.405 is "40.5%". */
 const percent = (chance: number) => `${+(chance * 100).toFixed(1)}%`;
