@@ -1,5 +1,4 @@
 import { createEndpoint } from "@colyseus/core";
-import { SERVER_LINE } from "@runic/shared";
 import { logAdminCommand, requireAdmin, worldRoom } from "./adminRoutes.ts";
 import { RESTART_WARNING_SECONDS, type Restart } from "./restart.ts";
 
@@ -44,7 +43,7 @@ export function adminServerEndpoints(restart: Restart) {
       if (!room) throw ctx.error(503, { message: "The world is not running" });
       // The combat lock doesn't hold a restart: the shutdown saves everyone and drops them.
       const started = restart.start((line) =>
-        room.broadcast(SERVER_LINE, `Server: ${line}`),
+        room.sendServerLine(`Server: ${line}`),
       );
       if (!started)
         throw ctx.error(409, { message: "A restart is already counting down" });

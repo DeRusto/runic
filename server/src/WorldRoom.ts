@@ -47,6 +47,7 @@ import {
   APPEARANCE_INTENT,
   TARGET_INTENT,
   SAVE_INTERVAL_TICKS,
+  SERVER_LINE,
   TAKE_INTENT,
   TAKE_OFF_INTENT,
   TAKEN_OVER_CLOSE_CODE,
@@ -349,16 +350,35 @@ export class WorldRoom extends Room {
    * username, or undefined if they aren't online.
    */
   kick(username: string) {
-    const lower = username.toLowerCase();
-    const client = this.onlinePlayers().find(
-      (other) => other.auth.username.toLowerCase() === lower,
-    );
+    const client = this.onlineNamed(username);
     if (!client) return undefined;
     const held = this.dropped.get(client.sessionId);
     // CONSENTED, so the client treats it as a logout and doesn't rejoin.
     if (held) held.seat.reject();
     else client.leave(CloseCode.CONSENTED);
     return client.auth.username as string;
+  }
+
+  /**
+   * One line in the server's own style, for the named online player alone or, with no name,
+   * for everyone. Ignore lists and `/r` don't apply. False if the named player isn't online.
+   */
+  sendServerLine(line: string, toUsername?: string) {
+    if (toUsername === undefined) {
+      this.broadcast(SERVER_LINE, line);
+      return true;
+    }
+    const client = this.onlineNamed(toUsername);
+    client?.send(SERVER_LINE, line);
+    return client !== undefined;
+  }
+
+  /** The online player with this username in any case, a dropped one included. */
+  private onlineNamed(username: string) {
+    const lower = username.toLowerCase();
+    return this.onlinePlayers().find(
+      (client) => client.auth.username.toLowerCase() === lower,
+    );
   }
 
   private online() {

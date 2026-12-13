@@ -1,5 +1,6 @@
 import {
   isValidPassword,
+  MAX_CHAT_LENGTH,
   MAX_PASSWORD_LENGTH,
   PASSWORD_RULE,
 } from "@runic/shared";
@@ -42,6 +43,31 @@ async function command(
   const { ok, refusal } = await runCommand(name, { username, ...extra });
   noteLine.textContent = ok ? done : refusal;
   await afterCommand();
+  return ok;
+}
+
+/** A one-way line to an online player's chat box, which they can't reply to. */
+function messageForm(username: string) {
+  const input = el("input", {
+    autocomplete: "off",
+    ariaLabel: "Private message",
+    placeholder: `Message ${username}`,
+    maxLength: MAX_CHAT_LENGTH,
+  });
+  const form = el(
+    "form",
+    { className: "row" },
+    input,
+    el("button", { textContent: "Send" }),
+  );
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const message = input.value;
+    const ok = await command("message", username, "Sent.", { message });
+    // Typing while it sent starts the next message, so that stays.
+    if (ok && input.value === message) input.value = "";
+  };
+  return form;
 }
 
 function passwordForm(username: string) {
@@ -111,6 +137,7 @@ function actionsFor(account: DrawerAccount) {
               ),
           }),
     ),
+    account.online ? messageForm(username) : "",
     passwordForm(username),
   ];
 }

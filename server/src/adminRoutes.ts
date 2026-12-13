@@ -3,7 +3,6 @@ import {
   isValidPassword,
   MAX_CHAT_LENGTH,
   PASSWORD_RULE,
-  SERVER_LINE,
   WORLD_ROOM,
 } from "@runic/shared";
 import { eq } from "drizzle-orm";
@@ -199,6 +198,20 @@ const resetAccountPassword = createEndpoint(
   },
 );
 
+/** `message` trimmed, refusing one that is empty or longer than player chat allows. */
+function chatMessage(
+  message: string,
+  refuse: (status: 400, body: { message: string }) => Error,
+) {
+  const text = message.trim();
+  // Player chat's limit, so an admin's line fits the chat box like any other.
+  if (!text || text.length > MAX_CHAT_LENGTH)
+    throw refuse(400, {
+      message: `A message is 1 to ${MAX_CHAT_LENGTH} characters`,
+    });
+  return text;
+}
+
 const broadcast = createEndpoint(
   "/api/admin/broadcast",
   {
@@ -207,17 +220,37 @@ const broadcast = createEndpoint(
     body: z.object({ message: z.string() }),
   },
   async (ctx) => {
-    const message = ctx.body.message.trim();
-    // Player chat's limit, so a broadcast fits the chat box like any line.
-    if (!message || message.length > MAX_CHAT_LENGTH)
-      throw ctx.error(400, {
-        message: `A broadcast is 1 to ${MAX_CHAT_LENGTH} characters`,
+    const message = chatMessage(ctx.body.message, ctx.error);
+    const room = await worldRoom();
+    if (!room) throw ctx.error(503, { message: "The world is not running" });
+    room.sendServerLine(`Server: ${message}`);
+    logAdminCommand(ctx.context.admin.username, "broadcast", message);
+    return { sent: message };
+  },
+);
+
+const privateMessage = createEndpoint(
+  "/api/admin/message",
+  {
+    method: "POST",
+    use: [requireAdmin],
+    body: z.object({ username: z.string(), message: z.string() }),
+  },
+  async (ctx) => {
+    const message = chatMessage(ctx.body.message, ctx.error);
+    const account = accountRowNamed(ctx.body.username);
+    if (!account)
+      throw ctx.error(404, {
+        message: `No account named ${ctx.body.username}`,
       });
     const room = await worldRoom();
     if (!room) throw ctx.error(503, { message: "The world is not running" });
-    room.broadcast(SERVER_LINE, `Server: ${message}`);
-    logAdminCommand(ctx.context.admin.username, "broadcast", message);
-    return { sent: message };
+    const admin = ctx.context.admin.username;
+    if (!room.sendServerLine(`Admin ${admin}: ${message}`, account.username))
+      throw ctx.error(404, { message: `${account.username} isn't online` });
+    // The target only: what an admin says in private stays out of the log.
+    logAdminCommand(admin, "message", account.username);
+    return { sent: account.username };
   },
 );
 
@@ -230,4 +263,5 @@ export const adminEndpoints = {
   restoreAccount,
   resetAccountPassword,
   broadcast,
+  privateMessage,
 };
