@@ -6,6 +6,7 @@ import express from "express";
 import { accountEndpoints } from "./accounts.ts";
 import { adminEndpoints } from "./adminRoutes.ts";
 import { adminServerEndpoints } from "./adminServerRoutes.ts";
+import { inspectionEndpoints } from "./inspection.ts";
 import { openDatabase } from "./db.ts";
 import { createRestart } from "./restart.ts";
 import { WorldRoom } from "./WorldRoom.ts";
@@ -31,6 +32,7 @@ export async function startServer(port: number, builtClient = BUILT_CLIENT) {
     ...accountEndpoints,
     ...adminEndpoints,
     ...adminServerEndpoints(restart),
+    ...inspectionEndpoints,
   });
   server.onShutdown(() => {
     // A shutdown that comes another way first must not leave a countdown that exits later.

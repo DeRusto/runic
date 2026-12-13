@@ -317,6 +317,7 @@ export * from "./weapons.ts";
 export * from "./virtues.ts";
 export * from "./generalStore.ts";
 export * from "./items.ts";
+export * from "./inspection.ts";
 export * from "./tools.ts";
 export * from "./making.ts";
 export * from "./potions.ts";

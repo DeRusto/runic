@@ -4,6 +4,7 @@ import {
   MAX_PASSWORD_LENGTH,
   PASSWORD_RULE,
 } from "@runic/shared";
+import { inspectionBlock, type Inspection } from "./adminInspection.ts";
 import { el, runCommand, type AccountRow } from "./adminPage.ts";
 
 /** The account the drawer shows, with whether its connection has dropped. */
@@ -19,6 +20,9 @@ export const drawer = el("aside", {
 export let openName: string | null = null;
 /** The outcome of the last command run from the drawer. Set in place, so it never wipes a typed password. */
 const noteLine = el("p", { className: "dim", role: "status" });
+/** The read-only block under the actions. Drawn apart from them, so a live player's state changing every poll never wipes a typed message or password. */
+const inspectionHolder = el("div");
+let inspectionDrawn = "";
 /** What the drawer last drew, so a poll with no change leaves keyboard focus alone. */
 let drawn: string | undefined;
 /** Reloads the page's data after a command, set by the page. */
@@ -31,6 +35,7 @@ export const onCommandRun = (reload: () => Promise<unknown>) => {
 export function openDrawer(username: string | null) {
   openName = username;
   noteLine.textContent = "";
+  showInspection(undefined);
   void afterCommand();
 }
 
@@ -185,5 +190,16 @@ export function showDrawer(account: DrawerAccount | null | undefined) {
     ),
     ...(account ? actionsFor(account) : []),
     noteLine,
+    inspectionHolder,
+  );
+}
+
+/** Draws the open account's skills, gear, inventory and bank; undefined while they load. */
+export function showInspection(inspection: Inspection | undefined) {
+  const key = JSON.stringify(inspection ?? null);
+  if (key === inspectionDrawn) return;
+  inspectionDrawn = key;
+  inspectionHolder.replaceChildren(
+    inspection ? inspectionBlock(inspection) : "",
   );
 }

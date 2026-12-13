@@ -373,6 +373,12 @@ export class WorldRoom extends Room {
     return client !== undefined;
   }
 
+  /** The named online player's save as it stands now, built without writing; undefined if they aren't online. */
+  liveSaveOf(username: string) {
+    const client = this.onlineNamed(username);
+    return client && this.sim.saveOf(client.sessionId);
+  }
+
   /** The online player with this username in any case, a dropped one included. */
   private onlineNamed(username: string) {
     const lower = username.toLowerCase();
