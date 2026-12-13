@@ -5,7 +5,9 @@ import { WORLD_ROOM } from "@runic/shared";
 import express from "express";
 import { accountEndpoints } from "./accounts.ts";
 import { adminEndpoints } from "./adminRoutes.ts";
+import { adminServerEndpoints } from "./adminServerRoutes.ts";
 import { openDatabase } from "./db.ts";
+import { createRestart } from "./restart.ts";
 import { WorldRoom } from "./WorldRoom.ts";
 
 const BUILT_CLIENT = fileURLToPath(
@@ -23,8 +25,18 @@ export async function startServer(port: number, builtClient = BUILT_CLIENT) {
     // Router endpoints are tried first, so this only sees what /api and /matchmake don't take.
     express: (app) => void app.use(express.static(builtClient)),
   });
-  server.router = createRouter({ ...accountEndpoints, ...adminEndpoints });
-  server.onShutdown(() => database.shutdown());
+  // Exits once saved, for the host to start the same build again.
+  const restart = createRestart(() => server.gracefullyShutdown(true));
+  server.router = createRouter({
+    ...accountEndpoints,
+    ...adminEndpoints,
+    ...adminServerEndpoints(restart),
+  });
+  server.onShutdown(() => {
+    // A shutdown that comes another way first must not leave a countdown that exits later.
+    restart.cancel();
+    return database.shutdown();
+  });
   server.define(WORLD_ROOM, WorldRoom);
   // A failed start closes whatever it opened, so a caller can retry cleanly.
   try {
