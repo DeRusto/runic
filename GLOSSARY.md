@@ -55,6 +55,10 @@ _Avoid_: Wild, PvP zone, field
 **Wilderness border**:
 The closed line of standing stones around the Wilderness. Players walk between the stones and see a chat line each time they enter or leave (#392).
 
+**Wilderness level gap**:
+The most two players' combat levels may differ for them to fight in the Wilderness: 8, or 15 when both stand in the deep band. It is checked on every hit, so a player who steps out of range ends the fight (#451).
+_Avoid_: Level range, PvP range
+
 **Pickstead**:
 The small mining town in the Grimfells, with a furnace and an anvil but no bank. Brannoc and Wenna live there, and Jory visits on his rounds (#379).
 _Avoid_: Village (that is where players spawn), camp
