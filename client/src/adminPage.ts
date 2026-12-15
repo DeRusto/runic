@@ -12,6 +12,8 @@ export type AccountRow = {
   online: boolean;
   cutOff: boolean;
   admin: boolean;
+  /** ISO time the account last joined or left the world; null before this was recorded. */
+  lastOnlineAt: string | null;
 };
 
 export function el<K extends keyof HTMLElementTagNameMap>(

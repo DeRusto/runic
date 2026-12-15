@@ -61,7 +61,7 @@ const LATEST_COLUMNS = [
   "combat_spell",
   "ability_slots",
 ];
-const LATEST_MIGRATIONS = 28;
+const LATEST_MIGRATIONS = 29;
 
 /** Forgets the newest migration's journal row after its schema changes are undone. */
 function forgetNewestMigration(sqlite: DatabaseSync) {
@@ -70,8 +70,15 @@ function forgetNewestMigration(sqlite: DatabaseSync) {
   );
 }
 
-/** Makes the admin flag's migration pending again. */
+/** Makes the last-online column's migration pending again. */
+function unapplyLastOnline(sqlite: DatabaseSync) {
+  sqlite.exec("ALTER TABLE accounts DROP COLUMN last_online_at");
+  forgetNewestMigration(sqlite);
+}
+
+/** Makes the admin flag's migration pending again, and the last-online column's after it. */
 function unapplyAdminFlag(sqlite: DatabaseSync) {
+  unapplyLastOnline(sqlite);
   sqlite.exec("ALTER TABLE accounts DROP COLUMN is_admin");
   forgetNewestMigration(sqlite);
 }
@@ -138,6 +145,7 @@ function unapplySplit(sqlite: DatabaseSync) {
 /** Makes the newest migrations pending again, as if this build had just added them. */
 function unapplyLatest() {
   const sqlite = new DatabaseSync(path);
+  sqlite.exec("ALTER TABLE accounts DROP COLUMN last_online_at");
   sqlite.exec("ALTER TABLE accounts DROP COLUMN is_admin");
   unapplySplit(sqlite);
   sqlite.exec("DROP TABLE IF EXISTS friends");
@@ -734,6 +742,34 @@ test("an existing player's progress survives the ability bar migration and their
       ...baseline,
       abilitySlots: Array(10).fill(""),
     });
+  } finally {
+    await upgraded.shutdown();
+  }
+});
+
+test("an account from before last-online tracking loads with no last-online time", async () => {
+  const database = await openDatabase();
+  db.insert(accounts)
+    .values({
+      username: "Veteran",
+      usernameLower: "veteran",
+      passwordHash: "x",
+    })
+    .run();
+  await database.shutdown();
+
+  const sqlite = new DatabaseSync(path);
+  unapplyLastOnline(sqlite);
+  sqlite.close();
+
+  const upgraded = await openDatabase();
+  try {
+    expect(
+      db
+        .select({ name: accounts.username, at: accounts.lastOnlineAt })
+        .from(accounts)
+        .all(),
+    ).toEqual([{ name: "Veteran", at: null }]);
   } finally {
     await upgraded.shutdown();
   }

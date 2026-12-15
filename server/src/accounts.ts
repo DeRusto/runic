@@ -52,6 +52,14 @@ function findAccount(username: string) {
     .get();
 }
 
+/** Stamps the account as last online now: on joining the world and on leaving it. */
+export function recordLastOnline(accountId: number) {
+  db.update(accounts)
+    .set({ lastOnlineAt: new Date() })
+    .where(eq(accounts.id, accountId))
+    .run();
+}
+
 /** The account with this username in any case, without its password, or undefined. */
 export function accountNamed(username: string) {
   const account = findAccount(username);

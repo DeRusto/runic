@@ -16,6 +16,7 @@ import {
   type AccountRow,
 } from "./adminPage.ts";
 import { createServerTab } from "./adminServerTab.ts";
+import { lastOnlineText } from "./lastOnline.ts";
 
 type OnlinePlayer = { username: string; dropped: boolean; admin: boolean };
 type Tab = "online" | "accounts" | "server";
@@ -183,8 +184,11 @@ function showOnline(players: OnlinePlayer[]) {
 }
 
 function showAccounts(accounts: AccountRow[]) {
-  const rows = accounts.map(({ username, online, cutOff, admin }) =>
-    el(
+  const now = Date.now();
+  const rows = accounts.map((account) => {
+    const { username, online, cutOff, admin } = account;
+    const { text, title } = lastOnlineText(account, now);
+    return el(
       "tr",
       {},
       el(
@@ -201,12 +205,14 @@ function showAccounts(accounts: AccountRow[]) {
         cutOff ? " " : "",
         cutOff ? tag("cut off") : "",
       ),
-    ),
-  );
+      el("td", { title: title ?? "" }, text),
+    );
+  });
   showTable(
     accountsTable,
-    accounts,
-    ["Account", "Status"],
+    // The relative time moves on its own, so the key holds the text it drew.
+    accounts.map((account) => [account, lastOnlineText(account, now).text]),
+    ["Account", "Status", "Last online"],
     rows,
     "No accounts match.",
   );

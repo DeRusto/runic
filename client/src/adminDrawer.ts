@@ -6,6 +6,7 @@ import {
 } from "@runic/shared";
 import { inspectionBlock, type Inspection } from "./adminInspection.ts";
 import { el, runCommand, type AccountRow } from "./adminPage.ts";
+import { lastOnlineText } from "./lastOnline.ts";
 
 /** The account the drawer shows, with whether its connection has dropped. */
 export type DrawerAccount = AccountRow & { dropped: boolean };
@@ -149,7 +150,9 @@ function actionsFor(account: DrawerAccount) {
 
 /** Draws the open account, or "Pick a player"; null for no such account, undefined while it loads. */
 export function showDrawer(account: DrawerAccount | null | undefined) {
-  const key = JSON.stringify([openName, account]);
+  const lastOnline = account && lastOnlineText(account, Date.now());
+  // The relative time moves on its own, so the key holds the text it drew.
+  const key = JSON.stringify([openName, account, lastOnline?.text]);
   if (key === drawn) return;
   drawn = key;
   if (!openName) {
@@ -188,6 +191,13 @@ export function showDrawer(account: DrawerAccount | null | undefined) {
         ? el("span", { className: "tag", textContent: "cut off" })
         : "",
     ),
+    lastOnline
+      ? el(
+          "p",
+          { className: "dim", title: lastOnline.title ?? "" },
+          `Last online: ${lastOnline.text}`,
+        )
+      : "",
     ...(account ? actionsFor(account) : []),
     noteLine,
     inspectionHolder,

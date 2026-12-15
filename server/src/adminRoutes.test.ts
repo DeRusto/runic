@@ -216,11 +216,29 @@ test("all accounts lists every account matching the search, ignoring case, with 
   await testToken(PORT, "List_Off");
   const room = await joinAs("List_On");
   expect(await accountsMatching(token, "LIST_")).toEqual([
-    { username: "List_Off", online: false, cutOff: false, admin: false },
-    { username: "List_On", online: true, cutOff: false, admin: false },
+    {
+      username: "List_Off",
+      online: false,
+      cutOff: false,
+      admin: false,
+      lastOnlineAt: null,
+    },
+    {
+      username: "List_On",
+      online: true,
+      cutOff: false,
+      admin: false,
+      lastOnlineAt: expect.any(String),
+    },
   ]);
   expect(await accountsMatching(token, "listboss")).toEqual([
-    { username: "ListBoss", online: false, cutOff: false, admin: true },
+    {
+      username: "ListBoss",
+      online: false,
+      cutOff: false,
+      admin: true,
+      lastOnlineAt: null,
+    },
   ]);
   await room.leave();
 });
@@ -242,7 +260,13 @@ test("cutting off an offline account bars its login, and restoring lets it back,
     ).toBe(200);
     expect((await login("Sleeper")).status).toBe(403);
     expect(await accountsMatching(token, "sleeper")).toEqual([
-      { username: "Sleeper", online: false, cutOff: true, admin: false },
+      {
+        username: "Sleeper",
+        online: false,
+        cutOff: true,
+        admin: false,
+        lastOnlineAt: null,
+      },
     ]);
     expect(
       (await command(token, "restore", { username: "Sleeper" })).status,
