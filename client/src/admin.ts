@@ -16,6 +16,7 @@ import {
   type AccountRow,
 } from "./adminPage.ts";
 import { createServerTab } from "./adminServerTab.ts";
+import { lastOnlineText } from "./lastOnline.ts";
 
 type OnlinePlayer = { username: string; dropped: boolean; admin: boolean };
 type Tab = "online" | "accounts" | "server";
@@ -183,8 +184,11 @@ function showOnline(players: OnlinePlayer[]) {
 }
 
 function showAccounts(accounts: AccountRow[]) {
-  const rows = accounts.map(({ username, online, cutOff, admin }) =>
-    el(
+  const now = Date.now();
+  const rows = accounts.map((account) => {
+    const { username, online, cutOff, admin } = account;
+    const { text, title } = lastOnlineText(account, now);
+    return el(
       "tr",
       {},
       el(
@@ -201,15 +205,25 @@ function showAccounts(accounts: AccountRow[]) {
         cutOff ? " " : "",
         cutOff ? tag("cut off") : "",
       ),
-    ),
-  );
+      el("td", { className: "last-online", title: title ?? "" }, text),
+    );
+  });
   showTable(
     accountsTable,
     accounts,
-    ["Account", "Status"],
+    ["Account", "Status", "Last online"],
     rows,
     "No accounts match.",
   );
+  // In place, so a relative time moving on never rebuilds the table under keyboard focus.
+  const cells = accountsTable.querySelectorAll<HTMLElement>("td.last-online");
+  accounts.forEach((account, index) => {
+    const { text, title } = lastOnlineText(account, now);
+    const cell = cells[index];
+    if (!cell) return;
+    cell.textContent = text;
+    cell.title = title ?? "";
+  });
 }
 
 /** The body of a GET, or null if it failed or isn't a list (a proxy's error page can arrive with a 200). */

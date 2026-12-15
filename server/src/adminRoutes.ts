@@ -134,16 +134,18 @@ const allAccounts = createEndpoint(
         usernameLower: accounts.usernameLower,
         cutOff: accounts.cutOff,
         admin: accounts.isAdmin,
+        lastOnlineAt: accounts.lastOnlineAt,
       })
       .from(accounts)
       .orderBy(accounts.usernameLower)
       .all()
       .filter(({ usernameLower }) => usernameLower.includes(search))
-      .map(({ username, cutOff, admin }) => ({
+      .map(({ username, cutOff, admin, lastOnlineAt }) => ({
         username,
         online: online.has(username),
         cutOff,
         admin,
+        lastOnlineAt: lastOnlineAt?.toISOString() ?? null,
       }));
   },
 );

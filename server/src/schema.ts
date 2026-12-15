@@ -34,6 +34,8 @@ export const accounts = sqliteTable("accounts", {
   createdAt: integer("created_at", { mode: "timestamp" })
     .notNull()
     .$defaultFn(() => new Date()),
+  /** When the account last joined or left the world; null for one from before this was recorded. */
+  lastOnlineAt: integer("last_online_at", { mode: "timestamp_ms" }),
 });
 
 type XpField = (typeof SKILLS)[number][1];

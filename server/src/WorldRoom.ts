@@ -66,7 +66,7 @@ import {
   type GearSlot,
   type Tile,
 } from "@runic/shared";
-import { accountForToken } from "./accounts.ts";
+import { accountForToken, recordLastOnline } from "./accounts.ts";
 import { readSave, writeSave } from "./saves.ts";
 import { runCommand } from "./chatCommands.ts";
 import type { BarterIntent } from "./jory.ts";
@@ -274,6 +274,7 @@ export class WorldRoom extends Room {
       readSave(client.auth.id),
       client.auth.username,
     );
+    recordLastOnline(client.auth.id);
     const emptied = this.sim.emptiedFor(client.sessionId);
     // Colyseus queues sends during onJoin until the client acknowledges the join.
     if (emptied.length) client.send(EVENTS, emptied);
@@ -305,7 +306,10 @@ export class WorldRoom extends Room {
     // No player means a take-over already removed it, or the login never finished.
     const loggedIn = this.sim.state.players.has(client.sessionId);
     this.saveAndRemove(client);
-    if (loggedIn) tellFriendedBy(this, client, "logged out");
+    if (loggedIn) {
+      recordLastOnline(client.auth.id);
+      tellFriendedBy(this, client, "logged out");
+    }
   }
 
   /**
