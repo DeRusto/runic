@@ -148,11 +148,18 @@ function actionsFor(account: DrawerAccount) {
   ];
 }
 
+const lastOnlineLine = el("p", { className: "dim" });
+
 /** Draws the open account, or "Pick a player"; null for no such account, undefined while it loads. */
 export function showDrawer(account: DrawerAccount | null | undefined) {
+  // Updated in place, so its relative time moving on never rebuilds the drawer under a typed password.
   const lastOnline = account && lastOnlineText(account, Date.now());
-  // The relative time moves on its own, so the key holds the text it drew.
-  const key = JSON.stringify([openName, account, lastOnline?.text]);
+  lastOnlineLine.hidden = !lastOnline;
+  lastOnlineLine.textContent = lastOnline
+    ? `Last online: ${lastOnline.text}`
+    : "";
+  lastOnlineLine.title = lastOnline?.title ?? "";
+  const key = JSON.stringify([openName, account]);
   if (key === drawn) return;
   drawn = key;
   if (!openName) {
@@ -191,13 +198,7 @@ export function showDrawer(account: DrawerAccount | null | undefined) {
         ? el("span", { className: "tag", textContent: "cut off" })
         : "",
     ),
-    lastOnline
-      ? el(
-          "p",
-          { className: "dim", title: lastOnline.title ?? "" },
-          `Last online: ${lastOnline.text}`,
-        )
-      : "",
+    lastOnlineLine,
     ...(account ? actionsFor(account) : []),
     noteLine,
     inspectionHolder,
