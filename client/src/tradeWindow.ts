@@ -57,12 +57,13 @@ export function showTradeWindow(
     accepted: boolean,
     theyAccepted: boolean,
   ) {
+    if (!confirming && screen === "confirm") inventoryClicks.invalidateMenu();
     confirming = screen === "confirm";
     panel.classList.toggle("confirm", confirming);
     title.textContent = confirming
       ? `Confirm trade with ${name}`
       : `Trading with ${name}`;
-    status.innerText = `You ${accepted ? "accepted" : "haven't accepted"}\n${name} ${theyAccepted ? "accepted" : "hasn't accepted"}`;
+    status.textContent = `You ${accepted ? "accepted" : "haven't accepted"}\n${name} ${theyAccepted ? "accepted" : "hasn't accepted"}`;
     accept.disabled = accepted;
   }
   const describe = (entries: TradeOfferEntry[]) =>

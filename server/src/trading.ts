@@ -150,6 +150,8 @@ export class Trading {
           [side.other, theirs],
         ] as const) {
           const target = this.world.player(player);
+          this.world.queuedEats.delete(player);
+          this.world.queuedDrops.delete(player);
           result.items.forEach((item, i) => {
             target.inventory[i] = item;
             target.inventoryCounts[i] = result.counts[i]!;

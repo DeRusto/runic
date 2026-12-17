@@ -597,3 +597,27 @@ test("players can complete the same swap in the Wilderness", () => {
   ticks(1);
   expect(told("b")).toContain("Trade complete.");
 });
+
+test("queued drops and eats cannot act on the items received in a trade", () => {
+  const ann = sim.state.players.get("a")!;
+  const bob = sim.state.players.get("b")!;
+  ann.inventory[0] = "berry";
+  ann.inventoryCounts[0] = 1;
+  bob.inventory[0] = "herb";
+  bob.inventoryCounts[0] = 1;
+  sim.trade("a", "b");
+  sim.trade("b", "a");
+  sim.offerTradeItem("a", 0, "berry", 1);
+  sim.offerTradeItem("b", 0, "herb", 1);
+  sim.acceptTrade("a", 2);
+  sim.acceptTrade("b", 2);
+  sim.acceptTrade("b", 3);
+  sim.queueEat("b", 0);
+  sim.queueDrop("a", 0, 1);
+  sim.acceptTrade("a", 3);
+
+  ticks(1);
+
+  expect(ann.inventory[0]).toBe("herb");
+  expect(bob.inventory[0]).toBe("berry");
+});
