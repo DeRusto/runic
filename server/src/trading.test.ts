@@ -27,9 +27,13 @@ const ticks = (n: number) => {
     sim.tick();
     for (const event of sim.events.splice(0))
       if (
-        ["told", "tradeOpened", "tradeClosed", "tradeOffers"].includes(
-          event.type,
-        )
+        [
+          "told",
+          "tradeOpened",
+          "tradeClosed",
+          "tradeCompleted",
+          "tradeOffers",
+        ].includes(event.type)
       )
         events.push(event);
   }
@@ -296,6 +300,10 @@ test("offering part of a stack updates both windows without moving the items", (
   expect(offers("a")).toEqual([
     {
       type: "tradeOffers",
+      screen: "offer",
+      accepted: false,
+      theyAccepted: false,
+      revision: expect.any(Number),
       player: "a",
       yours: [{ item: "berry", count: 5 }],
       theirs: [],
@@ -304,6 +312,10 @@ test("offering part of a stack updates both windows without moving the items", (
   expect(offers("b")).toEqual([
     {
       type: "tradeOffers",
+      screen: "offer",
+      accepted: false,
+      theyAccepted: false,
+      revision: expect.any(Number),
       player: "b",
       yours: [],
       theirs: [{ item: "berry", count: 5 }],
@@ -358,6 +370,10 @@ test("a withdrawal updates both offers and marks the withdrawn item for the othe
   ]);
   expect(offers("a").at(-1)).toEqual({
     type: "tradeOffers",
+    screen: "offer",
+    accepted: false,
+    theyAccepted: false,
+    revision: expect.any(Number),
     player: "a",
     yours: [],
     theirs: [{ item: "herb", count: 1 }],
@@ -419,6 +435,10 @@ test("an offer change trims entries against the current inventory on both sides"
 
   expect(offers("b").at(-1)).toEqual({
     type: "tradeOffers",
+    screen: "offer",
+    accepted: false,
+    theyAccepted: false,
+    revision: expect.any(Number),
     player: "b",
     yours: [{ item: "herb", count: 1 }],
     theirs: [{ item: "berry", count: 3 }],
@@ -426,6 +446,10 @@ test("an offer change trims entries against the current inventory on both sides"
   });
   expect(offers("a").at(-1)).toEqual({
     type: "tradeOffers",
+    screen: "offer",
+    accepted: false,
+    theyAccepted: false,
+    revision: expect.any(Number),
     player: "a",
     yours: [{ item: "berry", count: 3 }],
     theirs: [{ item: "herb", count: 1 }],
@@ -450,4 +474,150 @@ test("a player who becomes Busy cannot change an open offer", () => {
 
   expect(offers("a")).toEqual([]);
   expect(offers("b")).toEqual([]);
+});
+
+test("changing an offer clears acceptance and both players must accept the new offer before confirming", () => {
+  sim.trade("a", "b");
+  sim.trade("b", "a");
+  sim.acceptTrade("a", 0);
+  const ann = sim.state.players.get("a")!;
+  ann.inventory[0] = "berry";
+  ann.inventoryCounts[0] = 2;
+  sim.offerTradeItem("a", 0, "berry", 1);
+  sim.acceptTrade("b", 0);
+  ticks(1);
+  expect(offers("b")[0]).toMatchObject({ theyAccepted: true });
+  expect(offers("b").at(-1)).toMatchObject({
+    accepted: false,
+    theyAccepted: false,
+    revision: 1,
+  });
+  sim.acceptTrade("b", 1);
+  sim.acceptTrade("a", 1);
+  sim.acceptTrade("a", 1);
+  sim.withdrawTradeItem("a", 0, "berry", 1);
+  ticks(1);
+  for (const id of ["a", "b"])
+    expect(offers(id).at(-1)).toMatchObject({
+      screen: "confirm",
+      accepted: false,
+      theyAccepted: false,
+      revision: 2,
+    });
+  expect(offers("a").at(-1)?.yours).toEqual([{ item: "berry", count: 1 }]);
+});
+
+/** Fills Ann’s inventory so only giving away a berry can make room for Bob’s herbs. */
+function confirmSwap(give = true) {
+  const a = sim.state.players.get("a")!,
+    b = sim.state.players.get("b")!;
+  for (let i = 0; i < INVENTORY_SLOTS; i++) {
+    a.inventory[i] = "berry";
+    a.inventoryCounts[i] = 1;
+  }
+  b.inventory[0] = "herb";
+  b.inventoryCounts[0] = 3;
+  sim.trade("a", "b");
+  sim.trade("b", "a");
+  if (give) sim.offerTradeItem("a", 0, "berry", 1);
+  sim.offerTradeItem("b", 0, "herb", 2);
+  const revision = give ? 2 : 1;
+  sim.acceptTrade("a", revision);
+  sim.acceptTrade("b", revision);
+  ticks(1);
+  return { a, b };
+}
+
+test("a full inventory refuses a gift on confirm", () => {
+  confirmSwap(false);
+  sim.acceptTrade("a", 2);
+  sim.acceptTrade("b", 2);
+  ticks(1);
+  expect(told("a")).toContain("You don't have room for that trade");
+  expect(offers("a").at(-1)?.accepted).toBe(false);
+});
+
+test("both confirmations swap exact counts into the freed slot in one tick", () => {
+  const { a, b } = confirmSwap();
+  sim.acceptTrade("b", 3);
+  ticks(1);
+  expect(b.inventoryCounts[0]).toBe(3);
+  expect(offers("a").at(-1)?.theyAccepted).toBe(true);
+  sim.acceptTrade("a", 3);
+  ticks(1);
+  expect(a.inventory[INVENTORY_SLOTS - 1]).toBe("herb");
+  expect(a.inventoryCounts[INVENTORY_SLOTS - 1]).toBe(2);
+  expect(b.inventoryCounts[0]).toBe(1);
+  expect(b.inventory[1]).toBe("berry");
+  expect(events).toContainEqual({
+    type: "tradeCompleted",
+    player: "a",
+    other: "b",
+    yours: [{ item: "berry", count: 1 }],
+    theirs: [{ item: "herb", count: 2 }],
+  });
+  for (const id of ["a", "b"]) {
+    expect(told(id)).toContain("Trade complete.");
+    expect(closed(id)).toHaveLength(1);
+  }
+});
+
+test("losing an offered item after accepting cancels both sides without moving anything", () => {
+  const { a, b } = confirmSwap();
+  sim.acceptTrade("b", 3);
+  ticks(1);
+  b.inventoryCounts[0] = 1;
+  sim.acceptTrade("a", 3);
+  ticks(1);
+  expect(closed("a")).toHaveLength(1);
+  expect(closed("b")).toHaveLength(1);
+  expect(a.inventory[INVENTORY_SLOTS - 1]).toBe("berry");
+  expect(b.inventoryCounts[0]).toBe(1);
+  expect(events.some((e) => e.type === "tradeCompleted")).toBe(false);
+});
+
+test("a missing gift cancels even when the recipient has no room", () => {
+  const { b } = confirmSwap(false);
+  b.inventoryCounts[0] = 1;
+  sim.acceptTrade("a", 2);
+  ticks(1);
+  expect(closed("a")).toHaveLength(1);
+});
+
+test("players can complete the same swap in the Wilderness", () => {
+  const wild = TILES.map((row) =>
+    row.map((tile) => ({ ...tile, wilderness: "deep" as const })),
+  );
+  sim = new Simulation(wild, () => 0);
+  sim.addPlayer("a", undefined, "Ann");
+  sim.addPlayer("b", undefined, "Bob");
+  confirmSwap();
+  sim.acceptTrade("a", 3);
+  sim.acceptTrade("b", 3);
+  ticks(1);
+  expect(told("b")).toContain("Trade complete.");
+});
+
+test("queued drops and eats cannot act on the items received in a trade", () => {
+  const ann = sim.state.players.get("a")!;
+  const bob = sim.state.players.get("b")!;
+  ann.inventory[0] = "berry";
+  ann.inventoryCounts[0] = 1;
+  bob.inventory[0] = "herb";
+  bob.inventoryCounts[0] = 1;
+  sim.trade("a", "b");
+  sim.trade("b", "a");
+  sim.offerTradeItem("a", 0, "berry", 1);
+  sim.offerTradeItem("b", 0, "herb", 1);
+  sim.acceptTrade("a", 2);
+  sim.acceptTrade("b", 2);
+  sim.acceptTrade("b", 3);
+  sim.queueEat("b", 0);
+  sim.queueDrop("a", 0, 1);
+  sim.acceptTrade("a", 3);
+
+  ticks(1);
+
+  expect(ann.inventory[0]).toBe("herb");
+  expect(bob.inventory[0]).toBe("berry");
 });

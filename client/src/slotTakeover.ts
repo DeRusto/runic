@@ -36,6 +36,7 @@ export function createInventoryClicks(openMenu: OpenMenu) {
   };
 
   return {
+    invalidateMenu,
     openWindow(owner: SlotTakeover, kind: "trade" | "villager" = "villager") {
       windows.set(kind, owner);
       setCoinTurn(undefined);

@@ -661,7 +661,7 @@ What right-clicking another player opens at the cursor: Trade, Follow, Attack, E
 _Avoid_: Context menu, player options
 
 **Trade window**:
-The two-screen offer and confirm window two players use to swap items and coins. It opens for both at once when a trade request is answered while the two are within 4 tiles of each other, and closing it, from either side, cancels the trade for both with a chat line each. The offer screen shows both offers and lets each player change their own. Confirmation and exchange come in later tickets.
+The two-screen offer and confirm window two players use to swap items and coins. It opens for both at once when a trade request is answered while the two are within 4 tiles of each other, and closing it, from either side, cancels the trade for both with a chat line each. The offer screen shows both offers and lets each player change their own. Changing either offer clears both acceptances. Once both players accept, they check both offers in plain text and accept again to swap.
 _Avoid_: Trade screen, exchange, Counter (that is the general store's)
 
 **Trade offer**:

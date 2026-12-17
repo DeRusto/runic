@@ -272,6 +272,9 @@ export class Simulation {
     this.trading.withdraw(id, index, item, amount);
   }
 
+  acceptTrade(id: string, revision: number) {
+    this.trading.accept(id, revision);
+  }
   closeTrade(id: string) {
     this.trading.close(id);
   }

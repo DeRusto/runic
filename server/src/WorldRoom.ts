@@ -11,6 +11,7 @@ import {
   CHAT,
   CLOSE_BANK_INTENT,
   CLOSE_TRADE_INTENT,
+  ACCEPT_TRADE_INTENT,
   OFFER_TRADE_ITEM_INTENT,
   WITHDRAW_TRADE_ITEM_INTENT,
   DEPOSIT_INTENT,
@@ -191,6 +192,8 @@ export class WorldRoom extends Room {
         withdraw?.item,
         withdraw?.amount,
       ),
+    [ACCEPT_TRADE_INTENT]: (client: Client, revision: number) =>
+      this.sim.acceptTrade(client.sessionId, revision),
     [CLOSE_TRADE_INTENT]: (client: Client) =>
       this.sim.closeTrade(client.sessionId),
     [TAKE_INTENT]: (client: Client, groundItem: string) =>
@@ -263,7 +266,9 @@ export class WorldRoom extends Room {
           this.saveEveryone();
         this.updateViews();
         this.broadcastPatch();
-        const events = this.sim.events.splice(0);
+        const events = this.sim.events
+          .splice(0)
+          .filter((event) => event.type !== "tradeCompleted");
         if (events.some((event) => event.type === "tradeOffers")) {
           for (const client of this.clients) {
             const visible = events.filter(
