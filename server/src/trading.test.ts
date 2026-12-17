@@ -1,0 +1,272 @@
+import {
+  parseRegion,
+  TRADE_REQUEST_TICKS,
+  type WorldEvent,
+} from "@runic/shared";
+import { beforeEach, expect, test } from "vitest";
+import { Simulation } from "./simulation.ts";
+
+// The respawn tile is (1,1), so new players start together; the east end is far from it.
+const TILES = parseRegion(
+  [
+    "TTTTTTTTTTTTTTTTTTTTTTTT",
+    "TR.....................T",
+    "T......................T",
+    "TTTTTTTTTTTTTTTTTTTTTTTT",
+  ].join("\n"),
+);
+
+let sim: Simulation;
+let events: WorldEvent[];
+
+/** Ticks `n` times, keeping the trade's events and every told line. */
+const ticks = (n: number) => {
+  for (let i = 0; i < n; i++) {
+    sim.tick();
+    for (const event of sim.events.splice(0))
+      if (["told", "tradeOpened", "tradeClosed"].includes(event.type))
+        events.push(event);
+  }
+};
+const told = (player: string) =>
+  events.flatMap((e) =>
+    e.type === "told" && e.player === player ? [e.line] : [],
+  );
+const opened = (player: string) =>
+  events.filter((e) => e.type === "tradeOpened" && e.player === player);
+const closed = (player: string) =>
+  events.filter((e) => e.type === "tradeClosed" && e.player === player);
+
+/** Walks `id` to the far end and waits for the walk. */
+const walkAway = (id: string) => {
+  sim.queueWalk(id, { x: 22, y: 1 });
+  ticks(60);
+  events = [];
+};
+
+beforeEach(() => {
+  events = [];
+  sim = new Simulation(TILES, () => 0);
+  sim.addPlayer("a", undefined, "Ann");
+  sim.addPlayer("b", undefined, "Bob");
+});
+
+test("a request tells the asked player who wishes to trade, and opens nothing yet", () => {
+  sim.trade("a", "b");
+  ticks(1);
+  expect(told("b")).toEqual(["Ann wishes to trade with you."]);
+  expect(opened("a")).toEqual([]);
+  expect(opened("b")).toEqual([]);
+});
+
+test("answering opens one window for both at once, naming the other player", () => {
+  sim.trade("a", "b");
+  ticks(1);
+  sim.trade("b", "a");
+  ticks(1);
+  expect(opened("a")).toEqual([
+    { type: "tradeOpened", player: "a", with: "Bob" },
+  ]);
+  expect(opened("b")).toEqual([
+    { type: "tradeOpened", player: "b", with: "Ann" },
+  ]);
+});
+
+test("an answer from exactly 4 tiles away opens the window without walking anyone", () => {
+  sim.queueWalk("b", { x: 5, y: 1 });
+  ticks(30);
+  events = [];
+  sim.trade("a", "b");
+  sim.trade("b", "a");
+  ticks(1);
+  expect(opened("a")).toHaveLength(1);
+  expect(opened("b")).toHaveLength(1);
+  expect(sim.state.players.get("b")!.x).toBe(5);
+});
+
+test("an answer after the asker moved more than 4 tiles away is refused, keeping the request", () => {
+  sim.queueWalk("b", { x: 5, y: 1 });
+  ticks(30);
+  sim.trade("a", "b");
+  sim.queueWalk("a", { x: 1, y: 2 });
+  sim.queueWalk("b", { x: 10, y: 1 });
+  ticks(30);
+  events = [];
+  sim.trade("b", "a");
+  ticks(1);
+  expect(told("b")).toEqual(["You need to be closer to trade."]);
+  expect(opened("b")).toEqual([]);
+});
+
+test("a request lapses after 100 ticks, so an answer then is a new request", () => {
+  sim.trade("a", "b");
+  ticks(TRADE_REQUEST_TICKS);
+  events = [];
+  sim.trade("b", "a");
+  ticks(1);
+  expect(opened("a")).toEqual([]);
+  expect(told("a")).toEqual(["Bob wishes to trade with you."]);
+});
+
+test("a request still stands a tick before it lapses", () => {
+  sim.trade("a", "b");
+  ticks(TRADE_REQUEST_TICKS - 1);
+  sim.trade("b", "a");
+  ticks(1);
+  expect(opened("a")).toHaveLength(1);
+});
+
+test("a player more than 4 tiles away is refused, with a line to the asker", () => {
+  walkAway("b");
+  sim.trade("a", "b");
+  ticks(1);
+  expect(told("a")).toEqual(["Bob is too far away to trade with."]);
+  expect(told("b")).toEqual([]);
+});
+
+test("exactly 4 tiles away counts as near, a diagonal counting one", () => {
+  sim.queueWalk("b", { x: 5, y: 1 });
+  ticks(30);
+  events = [];
+  sim.trade("a", "b");
+  ticks(1);
+  expect(told("a")).toEqual([]);
+  expect(told("b")).toEqual(["Ann wishes to trade with you."]);
+});
+
+test("a player who isn't in the world is refused as not online", () => {
+  sim.trade("a", "nobody");
+  ticks(1);
+  expect(told("a")).toEqual(["That player is not online."]);
+});
+
+test("trading with yourself is refused", () => {
+  sim.trade("a", "a");
+  ticks(1);
+  expect(told("a")).toEqual(["You can't trade with yourself."]);
+});
+
+test("a combat lock on either side refuses the request, naming whose it is", () => {
+  sim.lock("a");
+  sim.trade("a", "b");
+  ticks(1);
+  expect(told("a")).toEqual(["You can't trade while in combat."]);
+  events = [];
+  sim.trade("b", "a");
+  ticks(1);
+  expect(told("b")).toEqual(["Ann is in combat."]);
+});
+
+test("a busy player on either side refuses the request", () => {
+  sim.makeBusy("b", 20, { hittable: true });
+  sim.trade("a", "b");
+  ticks(1);
+  expect(told("a")).toEqual(["Bob is busy."]);
+  events = [];
+  sim.trade("b", "a");
+  ticks(1);
+  expect(told("b")).toEqual(["You can't trade right now."]);
+});
+
+test("a player already trading is refused, and so is asking while trading", () => {
+  sim.addPlayer("c", undefined, "Cy");
+  sim.trade("a", "b");
+  sim.trade("b", "a");
+  ticks(1);
+  events = [];
+  sim.trade("c", "a");
+  ticks(1);
+  expect(told("c")).toEqual(["Ann is already trading."]);
+  events = [];
+  sim.trade("a", "c");
+  ticks(1);
+  expect(told("a")).toEqual(["You are already trading."]);
+});
+
+test("a combat lock taken after the request refuses the answer", () => {
+  sim.trade("a", "b");
+  sim.lock("b");
+  ticks(1);
+  events = [];
+  sim.trade("b", "a");
+  ticks(1);
+  expect(told("b")).toEqual(["You can't trade while in combat."]);
+  expect(opened("a")).toEqual([]);
+});
+
+test("closing shuts the window for both, with a line each saying why", () => {
+  sim.trade("a", "b");
+  sim.trade("b", "a");
+  ticks(1);
+  events = [];
+  sim.closeTrade("a");
+  ticks(1);
+  expect(closed("a")).toHaveLength(1);
+  expect(closed("b")).toHaveLength(1);
+  expect(told("a")).toEqual(["You cancel the trade."]);
+  expect(told("b")).toEqual(["Ann cancels the trade."]);
+});
+
+test("closing with no trade open does nothing", () => {
+  sim.closeTrade("a");
+  ticks(1);
+  expect(events).toEqual([]);
+});
+
+test("once closed, both can trade again", () => {
+  sim.trade("a", "b");
+  sim.trade("b", "a");
+  ticks(1);
+  sim.closeTrade("b");
+  ticks(1);
+  events = [];
+  sim.trade("a", "b");
+  ticks(1);
+  expect(told("b")).toEqual(["Ann wishes to trade with you."]);
+});
+
+test("a disconnect closes the other player's window with a line", () => {
+  sim.trade("a", "b");
+  sim.trade("b", "a");
+  ticks(1);
+  events = [];
+  sim.removePlayer("a");
+  ticks(1);
+  expect(closed("b")).toHaveLength(1);
+  expect(told("b")).toEqual(["Ann left, so the trade is cancelled."]);
+});
+
+test("a dropped connection closes the other player's window too", () => {
+  sim.trade("a", "b");
+  sim.trade("b", "a");
+  ticks(1);
+  events = [];
+  sim.dropPlayer("a");
+  ticks(1);
+  expect(closed("b")).toHaveLength(1);
+});
+
+test("an asker who left before the answer leaves nothing to answer", () => {
+  sim.trade("a", "b");
+  sim.removePlayer("a");
+  ticks(1);
+  events = [];
+  sim.trade("b", "a");
+  ticks(1);
+  expect(opened("b")).toEqual([]);
+  expect(told("b")).toEqual(["That player is not online."]);
+});
+
+test("requests left over from before a window opened don't reopen it after it closes", () => {
+  sim.trade("a", "b");
+  sim.trade("b", "a");
+  sim.trade("b", "a");
+  ticks(1);
+  sim.closeTrade("a");
+  ticks(1);
+  events = [];
+  sim.trade("a", "b");
+  ticks(1);
+  expect(opened("a")).toEqual([]);
+  expect(told("b")).toEqual(["Ann wishes to trade with you."]);
+});

@@ -10,6 +10,7 @@ import {
   BANK_MOVE_INTENT,
   CHAT,
   CLOSE_BANK_INTENT,
+  CLOSE_TRADE_INTENT,
   DEPOSIT_INTENT,
   DEPOSIT_INVENTORY_INTENT,
   WITHDRAW_INTENT,
@@ -168,6 +169,8 @@ export class WorldRoom extends Room {
       this.sim.moveBankItem(client.sessionId, move?.from, move?.to),
     [CLOSE_BANK_INTENT]: (client: Client) =>
       this.sim.closeBank(client.sessionId),
+    [CLOSE_TRADE_INTENT]: (client: Client) =>
+      this.sim.closeTrade(client.sessionId),
     [TAKE_INTENT]: (client: Client, groundItem: string) =>
       this.sim.queueTake(client.sessionId, groundItem),
     [EQUIP_INTENT]: (client: Client, slot: number) =>

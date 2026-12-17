@@ -508,6 +508,7 @@
       #store,
       #bank,
       #barter,
+      #trade,
       #logout-confirm {
         box-sizing: border-box;
         padding: 3px;
@@ -521,7 +522,17 @@
         font: 12px system-ui;
       }
       /* Every panel stays within the screen above the bottom bar, and its rows scroll (panels.ts keeps it there). */
-      :is(#sheet, #social, #smithing, #pile, #journal, #store, #bank, #barter) {
+      :is(
+        #sheet,
+        #social,
+        #smithing,
+        #pile,
+        #journal,
+        #store,
+        #bank,
+        #barter,
+        #trade
+      ) {
         max-height: calc(100vh - var(--bottom-bar-height) - 16px);
       }
       /* Its own stacking context, so a panel's z-index orders the panels and nothing else. */
@@ -601,7 +612,17 @@
         opacity: 0.6;
       }
       /* The title bar: a dark band with a grip mark, the title in small caps and a square X (spec §6). */
-      :is(#sheet, #social, #smithing, #pile, #journal, #store, #bank, #barter)
+      :is(
+          #sheet,
+          #social,
+          #smithing,
+          #pile,
+          #journal,
+          #store,
+          #bank,
+          #barter,
+          #trade
+        )
         > h2 {
         display: flex;
         align-items: center;
@@ -621,7 +642,17 @@
         user-select: none;
         touch-action: none;
       }
-      :is(#sheet, #social, #smithing, #pile, #journal, #store, #bank, #barter)
+      :is(
+          #sheet,
+          #social,
+          #smithing,
+          #pile,
+          #journal,
+          #store,
+          #bank,
+          #barter,
+          #trade
+        )
         > h2::before {
         content: "⠿" / "";
         color: #8a6a44;
@@ -634,7 +665,8 @@
       #journal-close,
       #store-close,
       #bank-close,
-      #barter-close {
+      #barter-close,
+      #trade-close {
         width: 20px;
         height: 20px;
         margin-left: auto;
@@ -653,7 +685,8 @@
         #journal-close,
         #store-close,
         #bank-close,
-        #barter-close
+        #barter-close,
+        #trade-close
       )::before {
         content: "✕" / "";
       }
@@ -665,7 +698,8 @@
         #journal-close,
         #store-close,
         #bank-close,
-        #barter-close
+        #barter-close,
+        #trade-close
       ):hover {
         border-color: #e06a50;
         background: #5a1d12;
@@ -1163,6 +1197,32 @@
       }
       #bank-deposit-all:hover {
         border-color: #d2a86a;
+      }
+      #trade {
+        position: fixed;
+        display: flex;
+        flex-direction: column;
+      }
+      #trade[hidden] {
+        display: none;
+      }
+      #trade-offers {
+        display: flex;
+        gap: 8px;
+        padding: 8px;
+      }
+      #trade-offers > section {
+        box-sizing: border-box;
+        width: 150px;
+        min-height: 120px;
+        padding: 4px 6px;
+        border: 1px solid #8a6a44;
+        border-radius: 3px;
+      }
+      #trade-offers h3 {
+        margin: 0 0 4px;
+        font: 11px system-ui;
+        color: #c9a77c;
       }
       #pile-rows {
         display: flex;
@@ -1751,6 +1811,18 @@
           <button id="pile-close" type="button" aria-label="Close"></button>
         </h2>
         <div id="pile-rows"></div>
+      </section>
+      <section id="trade" role="dialog" aria-labelledby="trade-title" hidden>
+        <h2>
+          <span id="trade-title">Trade</span>
+          <button id="trade-close" type="button" aria-label="Close"></button>
+        </h2>
+        <div id="trade-offers">
+          <section aria-label="Your offer"><h3>Your offer</h3></section>
+          <section aria-label="Their offer">
+            <h3 id="trade-their-offer">Their offer</h3>
+          </section>
+        </div>
       </section>
       <section id="barter" role="dialog" aria-labelledby="barter-title" hidden>
         <h2>
