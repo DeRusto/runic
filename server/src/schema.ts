@@ -181,6 +181,7 @@ export const friends = socialList("friends", "friend_id");
 /** Ignoring is silent too: the ignored player is never told. */
 export const ignores = socialList("ignores", "ignored_id");
 
+/** One record per completed trade. The final confirmer goes in accountId. */
 export const trades = sqliteTable("trades", {
   id: integer().primaryKey({ autoIncrement: true }),
   tradedAt: integer("traded_at", { mode: "timestamp_ms" })

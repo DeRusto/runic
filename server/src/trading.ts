@@ -14,11 +14,12 @@ import {
 import { isInventorySlot, type World } from "./worldContext.ts";
 
 type Inventory = { items: string[]; counts: number[] };
+/** The room commits both proposed inventories before the swap. False cancels the trade. */
 export type CompleteTrade = (
   event: Extract<WorldEvent, { type: "tradeCompleted" }>,
   mine: Inventory,
   theirs: Inventory,
-) => void;
+) => boolean;
 
 /**
  * Trading between two players: the request, the answer that opens the window, and the window.
@@ -164,8 +165,11 @@ export class Trading {
           theirs: this.entries(side.other),
         } as const;
         // Commit the proposed inventories before either can reach a logout or periodic save.
-        if (complete) complete(event, mine, theirs);
-        else this.world.events.push(event);
+        if (complete && !complete(event, mine, theirs)) {
+          const line = "The trade could not be saved. No items changed hands.";
+          return this.finish(id, line, line);
+        }
+        if (!complete) this.world.events.push(event);
         for (const [player, result] of [
           [id, mine],
           [side.other, theirs],

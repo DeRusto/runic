@@ -25,6 +25,7 @@ export function writeSave(
     .run();
 }
 
+/** Commits both player saves and their trade log entry together. */
 export function writeTrade(
   trade: typeof trades.$inferInsert,
   mine: PlayerSave,
