@@ -259,10 +259,9 @@ export class Simulation {
     this.world.clearAction(id);
   }
 
-  /** `target` is a player's session id, found by the room's /trade command. Asks them to trade, or answers their request; see `Trading.trade`. */
+  /** `target` is a player's session id, found by the room's /trade command. Asks them to trade, or answers their request and opens the window; see `Trading.trade`. */
   trade(id: string, target: string) {
-    const walk = this.trading.trade(id, target);
-    if (walk) this.queuedActions.set(id, walk);
+    this.trading.trade(id, target);
   }
 
   closeTrade(id: string) {
@@ -491,7 +490,6 @@ export class Simulation {
     this.state.tick++;
     this.jory.advance();
     this.applyIntents();
-    this.trading.endStaleApproaches((id) => this.loggedOut.includes(id));
     this.walking.advance();
     this.agility.advance();
     for (const skill of GATHERING_SKILLS) this.gathering.advance(skill);
@@ -516,12 +514,6 @@ export class Simulation {
 
   private applyIntents() {
     for (const [id, intent] of this.queuedActions) {
-      // An answer the asker's leaving has since voided never starts.
-      if (
-        intent.kind === "approachingTrade" &&
-        !this.trading.isApproaching(id, intent.player)
-      )
-        continue;
       this.attacks.clearLastKnifeRetry(id);
       if (intent.kind === "fighting") this.attacks.start(id, intent.enemy);
       else this.walking.start(id, intent);

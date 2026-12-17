@@ -661,11 +661,11 @@ What right-clicking another player opens at the cursor: Trade, Follow, Attack, E
 _Avoid_: Context menu, player options
 
 **Trade window**:
-The two-screen offer and confirm window two players use to swap items and coins. It opens for both at once when a trade request is answered and the answerer has walked next to the asker, and closing it, from either side, cancels the trade for both with a chat line each. Only the opening and closing are built so far; the offers come next.
+The two-screen offer and confirm window two players use to swap items and coins. It opens for both at once when a trade request is answered while the two are within 4 tiles of each other, and closing it, from either side, cancels the trade for both with a chat line each. Only the opening and closing are built so far; the offers come next.
 _Avoid_: Trade screen, exchange, Counter (that is the general store's)
 
 **Trade request**:
-An ask to trade, made from Trade on the player menu or with `/trade <name>`, and answered the same way by the asked player within 100 ticks (30 seconds). The asker and the asked must be within 4 tiles of each other, a diagonal step counting one, and neither may be in a combat lock, Busy or already trading. Answering walks the answerer next to the asker, and the trade window opens on arrival.
+An ask to trade, made from Trade on the player menu or with `/trade <name>`, and answered the same way by the asked player within 100 ticks (30 seconds). The asker and the asked must be within 4 tiles of each other, a diagonal step counting one, and neither may be in a combat lock, Busy or already trading. Answering opens the trade window at once when the two are still within 4 tiles, and nobody is walked anywhere; from farther away the answer is refused with "You need to be closer to trade."
 _Avoid_: Trade invite, trade offer (an offer is what a player puts in the window)
 
 **Drop**:

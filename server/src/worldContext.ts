@@ -129,7 +129,7 @@ export class World {
     return true;
   }
 
-  /** Death or logout on the target's side ends following. */
+  /** Death or logout on the target's side ends following too. */
   stopFollowersOf(target: string) {
     for (const [id, { action }] of this.unsyncedPlayers) {
       if (action?.kind === "following" && action.player === target)

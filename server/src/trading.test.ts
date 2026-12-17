@@ -59,32 +59,43 @@ test("a request tells the asked player who wishes to trade, and opens nothing ye
   expect(opened("b")).toEqual([]);
 });
 
-test("answering opens one window for both once the answerer is next to the asker", () => {
+test("answering opens one window for both at once, naming the other player", () => {
   sim.trade("a", "b");
   ticks(1);
   sim.trade("b", "a");
-  ticks(5);
+  ticks(1);
   expect(opened("a")).toEqual([
     { type: "tradeOpened", player: "a", with: "Bob" },
   ]);
   expect(opened("b")).toEqual([
     { type: "tradeOpened", player: "b", with: "Ann" },
   ]);
-  const [p, q] = ["a", "b"].map((id) => sim.state.players.get(id)!);
-  expect(Math.max(Math.abs(p!.x - q!.x), Math.abs(p!.y - q!.y))).toBe(1);
 });
 
-test("the answerer walks to the asker from up to 4 tiles away, and the window opens on arrival", () => {
+test("an answer from exactly 4 tiles away opens the window without walking anyone", () => {
   sim.queueWalk("b", { x: 5, y: 1 });
   ticks(30);
   events = [];
   sim.trade("a", "b");
   sim.trade("b", "a");
   ticks(1);
-  expect(opened("b")).toEqual([]);
-  ticks(15);
   expect(opened("a")).toHaveLength(1);
   expect(opened("b")).toHaveLength(1);
+  expect(sim.state.players.get("b")!.x).toBe(5);
+});
+
+test("an answer after the asker moved more than 4 tiles away is refused, keeping the request", () => {
+  sim.queueWalk("b", { x: 5, y: 1 });
+  ticks(30);
+  sim.trade("a", "b");
+  sim.queueWalk("a", { x: 1, y: 2 });
+  sim.queueWalk("b", { x: 10, y: 1 });
+  ticks(30);
+  events = [];
+  sim.trade("b", "a");
+  ticks(1);
+  expect(told("b")).toEqual(["You need to be closer to trade."]);
+  expect(opened("b")).toEqual([]);
 });
 
 test("a request lapses after 100 ticks, so an answer then is a new request", () => {
@@ -92,7 +103,7 @@ test("a request lapses after 100 ticks, so an answer then is a new request", () 
   ticks(TRADE_REQUEST_TICKS);
   events = [];
   sim.trade("b", "a");
-  ticks(5);
+  ticks(1);
   expect(opened("a")).toEqual([]);
   expect(told("a")).toEqual(["Bob wishes to trade with you."]);
 });
@@ -101,7 +112,7 @@ test("a request still stands a tick before it lapses", () => {
   sim.trade("a", "b");
   ticks(TRADE_REQUEST_TICKS - 1);
   sim.trade("b", "a");
-  ticks(5);
+  ticks(1);
   expect(opened("a")).toHaveLength(1);
 });
 
@@ -161,7 +172,7 @@ test("a player already trading is refused, and so is asking while trading", () =
   sim.addPlayer("c", undefined, "Cy");
   sim.trade("a", "b");
   sim.trade("b", "a");
-  ticks(5);
+  ticks(1);
   events = [];
   sim.trade("c", "a");
   ticks(1);
@@ -172,10 +183,21 @@ test("a player already trading is refused, and so is asking while trading", () =
   expect(told("a")).toEqual(["You are already trading."]);
 });
 
+test("a combat lock taken after the request refuses the answer", () => {
+  sim.trade("a", "b");
+  sim.lock("b");
+  ticks(1);
+  events = [];
+  sim.trade("b", "a");
+  ticks(1);
+  expect(told("b")).toEqual(["You can't trade while in combat."]);
+  expect(opened("a")).toEqual([]);
+});
+
 test("closing shuts the window for both, with a line each saying why", () => {
   sim.trade("a", "b");
   sim.trade("b", "a");
-  ticks(5);
+  ticks(1);
   events = [];
   sim.closeTrade("a");
   ticks(1);
@@ -194,7 +216,7 @@ test("closing with no trade open does nothing", () => {
 test("once closed, both can trade again", () => {
   sim.trade("a", "b");
   sim.trade("b", "a");
-  ticks(5);
+  ticks(1);
   sim.closeTrade("b");
   ticks(1);
   events = [];
@@ -206,7 +228,7 @@ test("once closed, both can trade again", () => {
 test("a disconnect closes the other player's window with a line", () => {
   sim.trade("a", "b");
   sim.trade("b", "a");
-  ticks(5);
+  ticks(1);
   events = [];
   sim.removePlayer("a");
   ticks(1);
@@ -214,190 +236,37 @@ test("a disconnect closes the other player's window with a line", () => {
   expect(told("b")).toEqual(["Ann left, so the trade is cancelled."]);
 });
 
-test("the asker walking off before the answer leaves nothing open", () => {
+test("a dropped connection closes the other player's window too", () => {
   sim.trade("a", "b");
-  sim.removePlayer("a");
+  sim.trade("b", "a");
+  ticks(1);
   events = [];
-  sim.trade("b", "a");
-  ticks(5);
-  expect(opened("b")).toEqual([]);
-});
-
-test("an answerer who walks elsewhere before arriving opens no window", () => {
-  sim.queueWalk("b", { x: 5, y: 1 });
-  ticks(30);
-  sim.trade("a", "b");
-  sim.trade("b", "a");
-  ticks(1);
-  sim.queueWalk("b", { x: 5, y: 2 });
-  ticks(20);
-  expect(opened("a")).toEqual([]);
-});
-
-test("the asker logging out while the answerer walks over ends the walk without a crash", () => {
-  sim.queueWalk("b", { x: 5, y: 1 });
-  ticks(30);
-  sim.trade("a", "b");
-  sim.trade("b", "a");
-  ticks(1);
-  sim.removePlayer("a");
-  expect(() => ticks(20)).not.toThrow();
-  expect(opened("b")).toEqual([]);
-});
-
-test("the asker dropping while the answerer walks over opens no window", () => {
-  sim.queueWalk("b", { x: 5, y: 1 });
-  ticks(30);
-  sim.trade("a", "b");
-  sim.trade("b", "a");
-  ticks(1);
-  sim.dropPlayer("a");
-  ticks(20);
-  expect(opened("b")).toEqual([]);
-  expect(opened("a")).toEqual([]);
-});
-
-test("an answerer whose walk survived a second answer still stops when its asker logs out", () => {
-  sim.addPlayer("c", undefined, "Cy");
-  sim.queueWalk("b", { x: 5, y: 1 });
-  ticks(30);
-  sim.trade("a", "b");
-  sim.trade("b", "a");
-  ticks(1);
-  sim.trade("c", "b");
-  sim.trade("b", "c");
-  // A refused cast replaces the queued answer and keeps the walk toward Ann.
-  sim.queueCast("b", { spell: "coinTurn", slot: 0 });
-  ticks(1);
-  sim.removePlayer("a");
-  expect(() => ticks(20)).not.toThrow();
-});
-
-test("a stale walk toward an asker that a second answer replaced stops instead of following on", () => {
-  sim.addPlayer("c", undefined, "Cy");
-  sim.queueWalk("b", { x: 5, y: 1 });
-  ticks(30);
-  sim.trade("a", "b");
-  sim.trade("b", "a");
-  ticks(1);
-  sim.trade("c", "b");
-  sim.trade("b", "c");
-  sim.queueCast("b", { spell: "coinTurn", slot: 0 });
-  ticks(1);
-  sim.queueWalk("a", { x: 20, y: 1 });
-  ticks(40);
-  const [x, y] = [sim.state.players.get("b")!.x, sim.state.players.get("a")!.x];
-  expect(Math.abs(x - y)).toBeGreaterThan(1);
-});
-
-test("a stale walk toward a replaced asker takes no further step", () => {
-  sim.addPlayer("c", undefined, "Cy");
-  sim.queueWalk("b", { x: 5, y: 1 });
-  ticks(30);
-  sim.trade("a", "b");
-  sim.trade("b", "a");
-  ticks(1);
-  sim.trade("c", "b");
-  sim.trade("b", "c");
-  sim.queueCast("b", { spell: "coinTurn", slot: 0 });
-  const before = sim.state.players.get("b")!.x;
-  ticks(6);
-  expect(sim.state.players.get("b")!.x).toBe(before);
-});
-
-test("opening one window ends the opener's other walks, so closing it opens nothing else", () => {
-  sim.addPlayer("c", undefined, "Cy");
-  sim.queueWalk("b", { x: 5, y: 1 });
-  ticks(30);
-  sim.trade("a", "b");
-  sim.trade("b", "a");
-  ticks(1);
-  sim.trade("b", "c");
-  sim.trade("c", "b");
-  ticks(20);
-  events = [];
-  sim.closeTrade("c");
-  ticks(30);
-  expect(opened("a")).toEqual([]);
-});
-
-test("an answerer who is hit on the way, taking a combat lock, stops walking and opens no window", () => {
-  sim.queueWalk("b", { x: 5, y: 1 });
-  ticks(30);
-  sim.trade("a", "b");
-  sim.trade("b", "a");
-  ticks(1);
-  sim.lock("b");
-  const before = sim.state.players.get("b")!.x;
-  ticks(20);
-  expect(opened("a")).toEqual([]);
-  expect(sim.state.players.get("b")!.x).toBe(before);
-});
-
-test("an asker dropped and then removed before the queued answer applies leaves the answerer still", () => {
-  sim.queueWalk("b", { x: 5, y: 1 });
-  ticks(30);
-  sim.trade("a", "b");
-  sim.trade("b", "a");
   sim.dropPlayer("a");
   ticks(1);
+  expect(closed("b")).toHaveLength(1);
+});
+
+test("an asker who left before the answer leaves nothing to answer", () => {
+  sim.trade("a", "b");
   sim.removePlayer("a");
-  const before = sim.state.players.get("b")!.x;
-  expect(() => ticks(10)).not.toThrow();
-  expect(sim.state.players.get("b")!.x).toBe(before);
-});
-
-test("opening a window ends the walks of others toward either player, so closing it opens nothing else", () => {
-  sim.addPlayer("c", undefined, "Cy");
-  sim.queueWalk("b", { x: 5, y: 1 });
-  ticks(30);
-  sim.trade("a", "b");
-  sim.trade("b", "a");
   ticks(1);
-  sim.trade("a", "c");
-  sim.trade("c", "a");
-  ticks(20);
   events = [];
-  sim.closeTrade("c");
-  ticks(30);
-  expect(opened("b")).toEqual([]);
-});
-
-test("a logout accepted this tick lets nobody step toward the leaver or open a window with them", () => {
-  sim.queueWalk("b", { x: 3, y: 1 });
-  ticks(30);
-  sim.trade("a", "b");
-  sim.trade("b", "a");
-  sim.queueLogout("a");
-  const before = sim.state.players.get("b")!.x;
-  ticks(1);
-  expect(sim.state.players.get("b")!.x).toBe(before);
-  expect(opened("b")).toEqual([]);
-});
-
-test("an asker who dies while the answerer walks over ends the walk without a window", () => {
-  sim.queueWalk("b", { x: 5, y: 1 });
-  ticks(30);
-  sim.trade("a", "b");
   sim.trade("b", "a");
   ticks(1);
-  sim.state.players.get("a")!.dead = true;
-  const before = sim.state.players.get("b")!.x;
-  ticks(1);
-  expect(sim.state.players.get("b")!.x).toBe(before);
   expect(opened("b")).toEqual([]);
+  expect(told("b")).toEqual(["That player is not online."]);
 });
 
 test("requests left over from before a window opened don't reopen it after it closes", () => {
   sim.trade("a", "b");
   sim.trade("b", "a");
   sim.trade("b", "a");
-  ticks(5);
+  ticks(1);
   sim.closeTrade("a");
   ticks(1);
   events = [];
   sim.trade("a", "b");
-  ticks(5);
+  ticks(1);
   expect(opened("a")).toEqual([]);
   expect(told("b")).toEqual(["Ann wishes to trade with you."]);
 });
