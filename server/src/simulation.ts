@@ -264,6 +264,14 @@ export class Simulation {
     this.trading.trade(id, target);
   }
 
+  offerTradeItem(id: string, slot: number, item: string, amount: number) {
+    this.trading.offer(id, slot, item, amount);
+  }
+
+  withdrawTradeItem(id: string, index: number, item: string, amount: number) {
+    this.trading.withdraw(id, index, item, amount);
+  }
+
   closeTrade(id: string) {
     this.trading.close(id);
   }

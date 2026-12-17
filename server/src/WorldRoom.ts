@@ -11,6 +11,8 @@ import {
   CHAT,
   CLOSE_BANK_INTENT,
   CLOSE_TRADE_INTENT,
+  OFFER_TRADE_ITEM_INTENT,
+  WITHDRAW_TRADE_ITEM_INTENT,
   DEPOSIT_INTENT,
   DEPOSIT_INVENTORY_INTENT,
   WITHDRAW_INTENT,
@@ -169,6 +171,26 @@ export class WorldRoom extends Room {
       this.sim.moveBankItem(client.sessionId, move?.from, move?.to),
     [CLOSE_BANK_INTENT]: (client: Client) =>
       this.sim.closeBank(client.sessionId),
+    [OFFER_TRADE_ITEM_INTENT]: (
+      client: Client,
+      offer: { slot: number; item: string; amount: number },
+    ) =>
+      this.sim.offerTradeItem(
+        client.sessionId,
+        offer?.slot,
+        offer?.item,
+        offer?.amount,
+      ),
+    [WITHDRAW_TRADE_ITEM_INTENT]: (
+      client: Client,
+      withdraw: { index: number; item: string; amount: number },
+    ) =>
+      this.sim.withdrawTradeItem(
+        client.sessionId,
+        withdraw?.index,
+        withdraw?.item,
+        withdraw?.amount,
+      ),
     [CLOSE_TRADE_INTENT]: (client: Client) =>
       this.sim.closeTrade(client.sessionId),
     [TAKE_INTENT]: (client: Client, groundItem: string) =>
@@ -242,7 +264,16 @@ export class WorldRoom extends Room {
         this.updateViews();
         this.broadcastPatch();
         const events = this.sim.events.splice(0);
-        if (events.length) this.broadcast(EVENTS, events);
+        if (events.some((event) => event.type === "tradeOffers")) {
+          for (const client of this.clients) {
+            const visible = events.filter(
+              (event) =>
+                event.type !== "tradeOffers" ||
+                event.player === client.sessionId,
+            );
+            if (visible.length) client.send(EVENTS, visible);
+          }
+        } else if (events.length) this.broadcast(EVENTS, events);
       }),
       TICK_DRIVER_MS,
     );

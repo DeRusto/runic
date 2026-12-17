@@ -1,4 +1,6 @@
 import {
+  COINS,
+  INVENTORY_SLOTS,
   parseRegion,
   TRADE_REQUEST_TICKS,
   type WorldEvent,
@@ -24,7 +26,11 @@ const ticks = (n: number) => {
   for (let i = 0; i < n; i++) {
     sim.tick();
     for (const event of sim.events.splice(0))
-      if (["told", "tradeOpened", "tradeClosed"].includes(event.type))
+      if (
+        ["told", "tradeOpened", "tradeClosed", "tradeOffers"].includes(
+          event.type,
+        )
+      )
         events.push(event);
   }
 };
@@ -269,4 +275,153 @@ test("requests left over from before a window opened don't reopen it after it cl
   ticks(1);
   expect(opened("a")).toEqual([]);
   expect(told("b")).toEqual(["Ann wishes to trade with you."]);
+});
+
+const offers = (player: string) =>
+  events.filter(
+    (e): e is Extract<WorldEvent, { type: "tradeOffers" }> =>
+      e.type === "tradeOffers" && e.player === player,
+  );
+
+test("offering part of a stack updates both windows without moving the items", () => {
+  const ann = sim.state.players.get("a")!;
+  ann.inventory[0] = "berry";
+  ann.inventoryCounts[0] = 14;
+  sim.trade("a", "b");
+  sim.trade("b", "a");
+
+  sim.offerTradeItem("a", 0, "berry", 5);
+  ticks(1);
+
+  expect(offers("a")).toEqual([
+    {
+      type: "tradeOffers",
+      player: "a",
+      yours: [{ item: "berry", count: 5 }],
+      theirs: [],
+    },
+  ]);
+  expect(offers("b")).toEqual([
+    {
+      type: "tradeOffers",
+      player: "b",
+      yours: [],
+      theirs: [{ item: "berry", count: 5 }],
+      changed: { item: "berry", count: 5 },
+    },
+  ]);
+  expect(ann.inventory[0]).toBe("berry");
+  expect(ann.inventoryCounts[0]).toBe(14);
+});
+
+test("coins can be offered in any amount and repeated offers trim to what is held", () => {
+  const ann = sim.state.players.get("a")!;
+  ann.inventory[0] = COINS;
+  ann.inventoryCounts[0] = 18_345;
+  sim.trade("a", "b");
+  sim.trade("b", "a");
+
+  sim.offerTradeItem("a", 0, COINS, 1_213);
+  sim.offerTradeItem("a", 0, COINS, 20_000);
+  sim.offerTradeItem("a", 0, COINS, 1);
+  ticks(1);
+
+  expect(offers("b").map((e) => e.theirs)).toEqual([
+    [{ item: COINS, count: 1_213 }],
+    [{ item: COINS, count: 18_345 }],
+  ]);
+  expect(ann.inventoryCounts[0]).toBe(18_345);
+});
+
+test("a withdrawal updates both offers and marks the withdrawn item for the other player", () => {
+  const ann = sim.state.players.get("a")!;
+  const bob = sim.state.players.get("b")!;
+  ann.inventory[0] = "berry";
+  ann.inventoryCounts[0] = 12;
+  bob.inventory[0] = "herb";
+  bob.inventoryCounts[0] = 1;
+  sim.trade("a", "b");
+  sim.trade("b", "a");
+  sim.offerTradeItem("a", 0, "berry", 12);
+  sim.offerTradeItem("b", 0, "herb", 1);
+  sim.withdrawTradeItem("a", 0, "berry", 5);
+  sim.withdrawTradeItem("a", 0, "berry", 7);
+  ticks(1);
+
+  expect(
+    offers("b")
+      .slice(-2)
+      .map((e) => e.changed),
+  ).toEqual([
+    { item: "berry", count: 7 },
+    { item: "berry", count: 0 },
+  ]);
+  expect(offers("a").at(-1)).toEqual({
+    type: "tradeOffers",
+    player: "a",
+    yours: [],
+    theirs: [{ item: "herb", count: 1 }],
+  });
+  expect(ann.inventoryCounts[0]).toBe(12);
+});
+
+test("offering a quest item gives a refusal and leaves both offers alone", () => {
+  const ann = sim.state.players.get("a")!;
+  ann.inventory[0] = "parcel";
+  ann.inventoryCounts[0] = 1;
+  sim.trade("a", "b");
+  sim.trade("b", "a");
+
+  sim.offerTradeItem("a", 0, "parcel", 1);
+  ticks(1);
+
+  expect(told("a")).toEqual(["You can't trade a quest item."]);
+  expect(offers("a")).toEqual([]);
+  expect(offers("b")).toEqual([]);
+  expect(ann.inventory[0]).toBe("parcel");
+});
+
+test("only the named item in an occupied inventory slot can be offered", () => {
+  const ann = sim.state.players.get("a")!;
+  ann.bank[0] = "herb";
+  ann.bankCounts[0] = 10;
+  ann.equipment.weapon = "copperSword";
+  ann.inventory[1] = "berry";
+  ann.inventoryCounts[1] = 2;
+  sim.offerTradeItem("a", 1, "berry", 1);
+  sim.trade("a", "b");
+  sim.trade("b", "a");
+
+  sim.offerTradeItem("a", 0, "herb", 10);
+  sim.offerTradeItem("a", 1, "copperSword", 1);
+  sim.offerTradeItem("a", INVENTORY_SLOTS, "berry", 1);
+  sim.offerTradeItem("a", 1, "berry", 1.5);
+  ticks(1);
+
+  expect(offers("a")).toEqual([]);
+  expect(offers("b")).toEqual([]);
+});
+
+test("an offer change trims entries against the current inventory on both sides", () => {
+  const ann = sim.state.players.get("a")!;
+  const bob = sim.state.players.get("b")!;
+  ann.inventory[0] = "berry";
+  ann.inventoryCounts[0] = 12;
+  bob.inventory[0] = "herb";
+  bob.inventoryCounts[0] = 5;
+  sim.trade("a", "b");
+  sim.trade("b", "a");
+  sim.offerTradeItem("a", 0, "berry", 12);
+  ann.inventoryCounts[0] = 3;
+
+  sim.offerTradeItem("b", 0, "herb", 1);
+  ticks(1);
+
+  expect(offers("b").at(-1)).toEqual({
+    type: "tradeOffers",
+    player: "b",
+    yours: [{ item: "herb", count: 1 }],
+    theirs: [{ item: "berry", count: 3 }],
+    changed: { item: "berry", count: 3 },
+  });
 });
