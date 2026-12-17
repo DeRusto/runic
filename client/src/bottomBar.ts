@@ -113,16 +113,26 @@ export function showBottomBar(
       return button;
     });
     menu.replaceChildren(...buttons);
-    menu.style.left = `${event.clientX}px`;
+    const anchor =
+      event.detail === 0 &&
+      event.clientX === 0 &&
+      event.clientY === 0 &&
+      source instanceof HTMLElement
+        ? source.getBoundingClientRect()
+        : undefined;
+    const x = anchor?.left ?? event.clientX;
+    const y = anchor?.top ?? event.clientY;
     // The bar is at the bottom of the window, so the menu opens upwards.
     menu.style.top = "";
-    menu.style.bottom = `${innerHeight - event.clientY}px`;
+    menu.style.left = "0px";
+    menu.style.bottom = `${innerHeight - y}px`;
     menu.hidden = false;
     // A click near the top of the world has no room above, so that menu opens downwards.
-    if (menu.offsetHeight > event.clientY) {
-      menu.style.top = `${event.clientY}px`;
+    if (menu.offsetHeight > y) {
+      menu.style.top = `${y}px`;
       menu.style.bottom = "";
     }
+    menu.style.left = `${Math.max(0, Math.min(x, innerWidth - menu.offsetWidth))}px`;
     buttons[0]?.focus();
     return dismiss;
   };
@@ -130,7 +140,7 @@ export function showBottomBar(
   const store = showStoreWindow(room, openMenu, inventoryClicks);
   const bank = showBankWindow(room, openMenu, inventoryClicks);
   const barter = showBarterWindow(room);
-  const trade = showTradeWindow(room);
+  const trade = showTradeWindow(room, inventoryClicks);
   const resetInventoryWindows = () => {
     inventoryClicks.reset();
     store.shut();
@@ -151,6 +161,7 @@ export function showBottomBar(
       if (event.type === "barterOpened") barter.open();
       if (event.type === "barterClosed") barter.shut();
       if (event.type === "tradeOpened") trade.open(event.with);
+      if (event.type === "tradeOffers") trade.draw(event);
       if (event.type === "tradeClosed") trade.shut();
       if (event.type === "dealAnswered") store.answer(event.done);
     }

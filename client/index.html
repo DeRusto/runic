@@ -321,6 +321,9 @@
       #slot-menu[hidden] {
         display: none;
       }
+      body:has(#slot-menu:not([hidden])) #tooltip {
+        visibility: hidden;
+      }
       #slot-menu button {
         padding: 4px 12px;
         border: 0;
@@ -1208,6 +1211,7 @@
       }
       #trade-offers {
         display: flex;
+        overflow: auto;
         gap: 8px;
         padding: 8px;
       }
@@ -1223,6 +1227,53 @@
         margin: 0 0 4px;
         font: 11px system-ui;
         color: #c9a77c;
+      }
+      .trade-entries {
+        display: grid;
+        grid-template-columns: repeat(4, 32px);
+        gap: 2px;
+      }
+      .trade-entries > button {
+        padding: 0;
+        border: 0;
+        border-radius: 3px;
+        background: none;
+        cursor: pointer;
+      }
+      .trade-entry {
+        position: relative;
+        width: 32px;
+        height: 32px;
+        border-radius: 3px;
+        background:
+          var(--icon) center / 28px no-repeat,
+          #16100c;
+        box-shadow: inset 0 0 0 1px #8a6a44;
+      }
+      .trade-entry::after {
+        content: attr(data-count);
+        position: absolute;
+        right: 2px;
+        bottom: 1px;
+        color: #fff;
+        font-size: 10px;
+        font-weight: 700;
+        text-shadow:
+          0 1px 2px #000,
+          0 0 2px #000;
+      }
+      .trade-entries > button:hover .trade-entry,
+      .trade-entry.changed {
+        box-shadow: inset 0 0 0 2px #f0c776;
+        background-color: #463017;
+      }
+      .trade-entry.withdrawn {
+        opacity: 0.75;
+      }
+      #trade-change {
+        margin: 4px 0 0;
+        color: #f0c776;
+        min-height: 1em;
       }
       #pile-rows {
         display: flex;
@@ -1818,9 +1869,14 @@
           <button id="trade-close" type="button" aria-label="Close"></button>
         </h2>
         <div id="trade-offers">
-          <section aria-label="Your offer"><h3>Your offer</h3></section>
+          <section aria-label="Your offer">
+            <h3>Your offer</h3>
+            <div id="trade-yours" class="trade-entries"></div>
+          </section>
           <section aria-label="Their offer">
             <h3 id="trade-their-offer">Their offer</h3>
+            <div id="trade-theirs" class="trade-entries"></div>
+            <p id="trade-change" role="status"></p>
           </section>
         </div>
       </section>
