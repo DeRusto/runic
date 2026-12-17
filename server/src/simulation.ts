@@ -1,6 +1,11 @@
 import {
   flatPlayerOf,
   GATHERING_SKILLS,
+  GEAR_SLOTS,
+  isCombatSpell,
+  isPrayer,
+  isRangedStance,
+  isStance,
   type Deal,
   type GatheringSkill,
   type GearSlot,
@@ -38,14 +43,19 @@ import { buryIntent, shrineIntent } from "./prayer.ts";
 import { togglePrayer } from "./prayers.ts";
 import { Quests } from "./quests.ts";
 import type { PlayerSave } from "./saves.ts";
-import { applySlotIntents, queueDrop, queueEat } from "./slotIntents.ts";
+import { applySlotIntents } from "./slotIntents.ts";
 import { Taking } from "./taking.ts";
 import { Trading } from "./trading.ts";
 import { castIntent } from "./utilitySpells.ts";
 import { ThievingTargets } from "./thievingTargets.ts";
 import { VillagerWindows } from "./villagerWindows.ts";
 import { Walking } from "./walking.ts";
-import { isInventorySlot, World } from "./worldContext.ts";
+import {
+  isAmount,
+  isBankSlot,
+  isInventorySlot,
+  World,
+} from "./worldContext.ts";
 
 /** The whole game: rules and state, with no network. Tests and the room both drive it through tick(). */
 export class Simulation {
@@ -126,6 +136,7 @@ export class Simulation {
       this.world,
       this.enemies,
       this.windows,
+      this.trading,
       this.attacks,
     );
     this.thieving = new ThievingTargets(this.world, this.attacks);
@@ -174,8 +185,10 @@ export class Simulation {
     };
   }
 
+  /** Ends the trade before taking the player's final save and removing them. */
   removePlayer(id: string) {
-    if (this.state.players.has(id)) this.trading.forget(id);
+    this.trading.forget(id);
+    const save = this.saveOf(id);
     const username = this.state.players.get(id)?.username;
     const unsynced = this.world.unsyncedPlayers.get(id);
     if (username && unsynced) {
@@ -192,6 +205,7 @@ export class Simulation {
     this.world.stopFollowersOf(id);
     // A leaver has no inventory to fill (spec D8).
     this.enemies.forget(id);
+    return save;
   }
 
   /** Lost connection but stays in the world: idle (D9), and still there to be hit. */
@@ -220,6 +234,8 @@ export class Simulation {
   }
 
   queueLogout(id: string) {
+    if (!this.world.lockRunning(id) && !this.world.isCrossing(id))
+      this.trading.cancel(id, "chose to log out");
     this.logouts.queue(id);
   }
 
@@ -228,6 +244,7 @@ export class Simulation {
     if (!this.world.canAct(id)) return;
     if (!Number.isInteger(to?.x) || !Number.isInteger(to?.y)) return;
     if (!this.world.tiles[to.y]?.[to.x]) return;
+    this.trading.cancel(id, "tried to walk");
     this.queuedActions.set(id, { kind: "walking", to: { x: to.x, y: to.y } });
   }
 
@@ -236,12 +253,14 @@ export class Simulation {
     if (!this.world.canAct(id)) return;
     const target = this.state.enemies.get(enemy);
     if (!target || target.state === "dead") return;
+    this.trading.cancel(id);
     this.queuedActions.set(id, { kind: "fighting", enemy });
   }
 
   /** `target` is a player's session id, checked by the room's /follow command. */
   follow(id: string, target: string) {
     if (!this.world.canAct(id)) return;
+    this.trading.cancel(id);
     this.queuedActions.set(id, { kind: "following", player: target });
   }
 
@@ -255,6 +274,7 @@ export class Simulation {
 
   unfollow(id: string) {
     if (!this.following(id)) return;
+    this.trading.cancel(id);
     this.queuedActions.delete(id);
     this.world.clearAction(id);
   }
@@ -302,6 +322,7 @@ export class Simulation {
   queueLight(id: string, slot: number) {
     if (!this.world.canAct(id)) return;
     if (!isInventorySlot(slot)) return;
+    this.trading.cancel(id);
     this.queuedActions.set(id, { kind: "lighting", slot });
   }
 
@@ -332,7 +353,9 @@ export class Simulation {
   private queue(id: string, intentOf: () => QueuedAction | undefined) {
     if (!this.world.canAct(id)) return;
     const action = intentOf();
-    if (action) this.queuedActions.set(id, action);
+    if (!action) return;
+    this.trading.cancel(id);
+    this.queuedActions.set(id, action);
   }
 
   /** `target` comes straight off the network; see `ThievingTargets.pickpocketIntent`. */
@@ -367,6 +390,8 @@ export class Simulation {
 
   /** `choice` comes straight off the network; see `VillagerWindows.choose`. */
   choose(id: string, choice: number) {
+    if (Number.isInteger(choice) && this.windows.windowOf(id, "talk"))
+      this.trading.cancel(id);
     this.windows.choose(id, choice);
   }
 
@@ -381,20 +406,35 @@ export class Simulation {
 
   /** Both come straight off the network; see `Bank.deposit`. */
   deposit(id: string, slot: number, amount: number) {
+    if (
+      isInventorySlot(slot) &&
+      isAmount(amount) &&
+      this.windows.windowOf(id, "bank")
+    )
+      this.trading.cancel(id);
     this.bank.deposit(id, slot, amount);
   }
 
   depositInventory(id: string) {
+    if (this.windows.windowOf(id, "bank")) this.trading.cancel(id);
     this.bank.depositInventory(id);
   }
 
   /** Both come straight off the network; see `Bank.withdraw`. */
   withdraw(id: string, slot: number, amount: number) {
+    if (
+      isBankSlot(slot) &&
+      isAmount(amount) &&
+      this.windows.windowOf(id, "bank")
+    )
+      this.trading.cancel(id);
     this.bank.withdraw(id, slot, amount);
   }
 
   /** Both come straight off the network; see `Bank.moveBankItem`. */
   moveBankItem(id: string, from: number, to: number) {
+    if (isBankSlot(from) && isBankSlot(to) && this.windows.windowOf(id, "bank"))
+      this.trading.cancel(id);
     this.bank.moveBankItem(id, from, to);
   }
 
@@ -404,6 +444,12 @@ export class Simulation {
 
   /** Comes straight off the network; see `GeneralStore.deal`. */
   deal(id: string, intent: Deal) {
+    if (
+      Array.isArray(intent?.buy) &&
+      Array.isArray(intent?.sell) &&
+      this.windows.windowOf(id, "store")
+    )
+      this.trading.cancel(id);
     this.store.deal(id, intent);
   }
 
@@ -413,6 +459,12 @@ export class Simulation {
 
   /** Comes straight off the network; see `JoryRound.barter`. */
   barter(id: string, intent: BarterIntent) {
+    if (
+      Number.isInteger(intent?.swap) &&
+      Number.isInteger(intent?.arrival) &&
+      this.windows.windowOf(id, "barter")
+    )
+      this.trading.cancel(id);
     this.jory.barter(id, intent);
   }
 
@@ -423,21 +475,28 @@ export class Simulation {
 
   /** `slot` comes straight off the network; see `queueEat`. */
   queueEat(id: string, slot: number) {
-    queueEat(this.world, id, slot);
+    if (!this.world.canAct(id) || !isInventorySlot(slot)) return;
+    this.trading.cancel(id);
+    this.world.queuedEats.set(id, slot);
   }
 
   /** Both come straight off the network; see `queueDrop`. */
   queueDrop(id: string, slot: number, amount: number) {
-    queueDrop(this.world, id, slot, amount);
+    if (!this.world.canAct(id) || !isInventorySlot(slot) || !isAmount(amount))
+      return;
+    this.trading.cancel(id);
+    this.world.queuedDrops.set(id, { slot, amount });
   }
 
   /** A drag; both come straight off the network. See `Inventory.moveItem`. */
   moveItem(id: string, from: number, to: number) {
+    if (isInventorySlot(from) && isInventorySlot(to)) this.trading.cancel(id);
     this.inventory.moveItem(id, from, to);
   }
 
   /** `slot` and `base` come straight off the network; see `mixPotion`. */
   mix(id: string, slot: number, base?: unknown) {
+    if (isInventorySlot(slot)) this.trading.cancel(id);
     mixPotion(this.world, id, slot, base);
   }
 
@@ -453,6 +512,7 @@ export class Simulation {
 
   /** `spell` comes straight off the network; see `pickSpell`. */
   pickSpell(id: string, spell: unknown) {
+    if (isCombatSpell(spell)) this.trading.cancel(id);
     pickSpell(this.world, id, spell);
   }
 
@@ -463,11 +523,13 @@ export class Simulation {
 
   /** `prayer` comes straight off the network; see `togglePrayer`. */
   togglePrayer(id: string, prayer: unknown) {
+    if (isPrayer(prayer)) this.trading.cancel(id);
     togglePrayer(this.world, id, prayer);
   }
 
   /** `stance` comes straight off the network; see `PlayerAttackAction.setStance`. */
   setStance(id: string, stance: string) {
+    if (isStance(stance) || isRangedStance(stance)) this.trading.cancel(id);
     this.attacks.setStance(id, stance);
   }
 
@@ -478,11 +540,13 @@ export class Simulation {
 
   /** `slot` comes straight off the network; see `Gear.equip`. */
   equip(id: string, slot: number) {
+    if (isInventorySlot(slot)) this.trading.cancel(id);
     this.gear.equip(id, slot);
   }
 
   /** `gearSlot` comes straight off the network; see `Gear.takeOff`. */
   takeOff(id: string, gearSlot: GearSlot) {
+    if (GEAR_SLOTS.includes(gearSlot)) this.trading.cancel(id);
     this.gear.takeOff(id, gearSlot);
   }
 
@@ -532,5 +596,7 @@ export class Simulation {
     this.queuedActions.clear();
     applySlotIntents(this.world, this.eating);
     this.logouts.apply();
+    for (const id of this.loggedOut)
+      this.trading.cancel(id, "chose to log out");
   }
 }

@@ -248,16 +248,21 @@ export class Trading {
     this.finish(id, "You cancel the trade.", `${name} cancels the trade.`);
   }
 
-  /** The player left or dropped: whoever traded with them is told, and their own requests go. */
+  /** Ends both sides of the trade when something interrupts the trade window. */
+  cancel(id: string, reason = "took another action") {
+    if (!this.open.has(id)) return;
+    const name = this.world.player(id).username;
+    this.finish(
+      id,
+      `You ${reason}, so the trade is cancelled.`,
+      `${name} ${reason}, so the trade is cancelled.`,
+    );
+  }
+
+  /** The player left or dropped, so their request and trade end. */
   forget(id: string) {
     this.requests.delete(id);
-    const other = this.open.get(id)?.other;
-    if (!other) return;
-    const name = this.world.player(id).username;
-    this.open.delete(id);
-    this.open.delete(other);
-    this.world.tell(other, `${name} left, so the trade is cancelled.`);
-    this.world.events.push({ type: "tradeClosed", player: other });
+    this.cancel(id, "lost connection");
   }
 
   /** Lets requests that nobody answered in time lapse. */

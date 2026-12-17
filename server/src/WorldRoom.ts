@@ -256,9 +256,6 @@ export class WorldRoom extends Room {
     this.setTimestep(
       tickStepper(() => {
         this.sim.tick();
-        for (const id of this.sim.loggedOut.splice(0)) {
-          this.clients.getById(id)?.leave(CloseCode.CONSENTED);
-        }
         for (const [id, { seat }] of this.dropped) {
           if (!this.sim.lockRunning(id)) seat.reject();
         }
@@ -279,6 +276,10 @@ export class WorldRoom extends Room {
             if (visible.length) client.send(EVENTS, visible);
           }
         } else if (events.length) this.broadcast(EVENTS, events);
+        // Flush trade cancellation to both players before closing the connection.
+        for (const id of this.sim.loggedOut.splice(0)) {
+          this.clients.getById(id)?.leave(CloseCode.CONSENTED);
+        }
       }),
       TICK_DRIVER_MS,
     );
@@ -453,8 +454,8 @@ export class WorldRoom extends Room {
 
   /** Does nothing for a client who was already taken over. */
   private saveAndRemove(client: Client) {
-    this.save(client);
-    this.sim.removePlayer(client.sessionId);
+    const save = this.sim.removePlayer(client.sessionId);
+    if (save) writeSave(client.auth.id, save);
   }
 
   /** Saves every online player now; returns how many had a character to save. */

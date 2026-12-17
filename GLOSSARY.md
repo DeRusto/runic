@@ -667,6 +667,9 @@ _Avoid_: Trade screen, exchange, Counter (that is the general store's)
 **Trade offer**:
 The non-quest items and coins a player puts forward in the trade window. Counts come from the player's inventory, where the items stay while offered. Each player can withdraw from their own offer. The other player sees the most recent change highlighted until the next change.
 
+**Trade cancellation**:
+Ending a trade without exchanging items. Closing the trade window, asking to walk or take another action, taking a hit, losing connection or logging out cancels the trade for both players. Both windows close and the server sends each player a chat line with the reason. Chat leaves the trade open.
+
 **Trade request**:
 An ask to trade, made from Trade on the player menu or with `/trade <name>`, and answered the same way by the asked player within 100 ticks (30 seconds). The asker and the asked must be within 4 tiles of each other, a diagonal step counting one, and neither may be in a combat lock, Busy or already trading. Answering opens the trade window at once when the two are still within 4 tiles, and nobody is walked anywhere; from farther away the answer is refused with "You need to be closer to trade."
 _Avoid_: Trade invite, trade offer (an offer is what a player puts in the window)
