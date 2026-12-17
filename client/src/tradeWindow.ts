@@ -1,4 +1,5 @@
 import {
+  ACCEPT_TRADE_INTENT,
   CLOSE_TRADE_INTENT,
   heldCount,
   itemName,
@@ -45,9 +46,37 @@ export function showTradeWindow(
   const closeButton = document.getElementById("trade-close")!;
   let displayed: TradeOfferEntry[] = [];
 
+  const accept = document.getElementById("trade-accept") as HTMLButtonElement;
+  const status = document.getElementById("trade-status")!;
+  let name = "";
+  let revision = 0;
+  let confirming = false;
+  accept.onclick = () => room.send(ACCEPT_TRADE_INTENT, revision);
+  function update(
+    screen: "offer" | "confirm",
+    accepted: boolean,
+    theyAccepted: boolean,
+  ) {
+    confirming = screen === "confirm";
+    panel.classList.toggle("confirm", confirming);
+    title.textContent = confirming
+      ? `Confirm trade with ${name}`
+      : `Trading with ${name}`;
+    status.innerText = `You ${accepted ? "accepted" : "haven't accepted"}\n${name} ${theyAccepted ? "accepted" : "hasn't accepted"}`;
+    accept.disabled = accepted;
+  }
+  const describe = (entries: TradeOfferEntry[]) =>
+    entries
+      .map(
+        ({ item, count }) =>
+          `${count.toLocaleString("en")} × ${itemName(item)}`,
+      )
+      .join("\n") || "Nothing";
+
   const trade: SlotTakeover = {
     click: "menu",
     menu(slot, item) {
+      if (confirming) return [];
       const me = room.state.players.get(room.sessionId);
       if (!me || me.inventory[slot] !== item) return [];
       const held = heldCount(me.inventory, me.inventoryCounts, item);
@@ -77,7 +106,9 @@ export function showTradeWindow(
   return {
     open(withName: string) {
       if (!panel.hidden) return;
-      title.textContent = `Trading with ${withName}`;
+      name = withName;
+      revision = 0;
+      update("offer", false, false);
       theirTitle.textContent = `${withName}'s offer`;
       displayed = [];
       yours.replaceChildren();
@@ -89,6 +120,14 @@ export function showTradeWindow(
     },
     draw(event: Extract<WorldEvent, { type: "tradeOffers" }>) {
       if (panel.hidden) return;
+      revision = event.revision;
+      update(event.screen, event.accepted, event.theyAccepted);
+      if (confirming) {
+        yours.textContent = describe(event.yours);
+        theirs.textContent = describe(event.theirs);
+        changedLine.textContent = "";
+        return;
+      }
       const focused = yours.contains(document.activeElement)
         ? (document.activeElement as HTMLElement).dataset.item
         : undefined;

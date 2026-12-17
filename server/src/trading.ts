@@ -1,5 +1,7 @@
 import {
   heldCount,
+  addItems,
+  removeItems,
   TRADE_RANGE_TILES,
   TRADE_REQUEST_TICKS,
   tilesApart,
@@ -21,7 +23,12 @@ export class Trading {
   /** Each player in an open window, and who they trade with: both directions of every pair. */
   private open = new Map<
     string,
-    { other: string; offer: Map<string, number> }
+    {
+      other: string;
+      accepted: boolean;
+      deal: { screen: "offer" | "confirm"; revision: number };
+      offer: Map<string, number>;
+    }
   >();
 
   constructor(private readonly world: World) {}
@@ -60,7 +67,13 @@ export class Trading {
   /** Adds to the offer from the live inventory, leaving the items in place. */
   offer(id: string, slot: number, item: string, amount: number) {
     const side = this.open.get(id);
-    if (!side || !isInventorySlot(slot) || typeof item !== "string" || !item)
+    if (
+      !side ||
+      side.deal.screen !== "offer" ||
+      !isInventorySlot(slot) ||
+      typeof item !== "string" ||
+      !item
+    )
       return;
     if (!Number.isSafeInteger(amount) || amount <= 0 || !this.world.canAct(id))
       return;
@@ -76,7 +89,13 @@ export class Trading {
   /** Withdraws from the player's offer. The item guards against indexes that have shifted. */
   withdraw(id: string, index: number, item: string, amount: number) {
     const side = this.open.get(id);
-    if (!side || !isInventorySlot(index) || typeof item !== "string") return;
+    if (
+      !side ||
+      side.deal.screen !== "offer" ||
+      !isInventorySlot(index) ||
+      typeof item !== "string"
+    )
+      return;
     if (!Number.isSafeInteger(amount) || amount <= 0 || !this.world.canAct(id))
       return;
     if ([...side.offer.keys()][index] !== item) return;
@@ -98,23 +117,111 @@ export class Trading {
     const ownChange = current === previous ? ownTrim : { item, count: current };
     if (!ownChange && !otherTrim) return;
 
-    const entriesOf = (player: string) =>
-      Array.from(this.open.get(player)!.offer, ([item, count]) => ({
-        item,
-        count,
-      }));
-    const yours = entriesOf(id);
-    const theirs = entriesOf(other);
-    this.world.events.push(
-      { type: "tradeOffers", player: id, yours, theirs, changed: otherTrim },
-      {
+    side.accepted = this.open.get(other)!.accepted = false;
+    side.deal.revision++;
+    this.show(id, otherTrim, ownChange);
+  }
+
+  accept(id: string, revision: number) {
+    const side = this.open.get(id);
+    if (
+      !side ||
+      side.accepted ||
+      side.deal.revision !== revision ||
+      !this.world.canAct(id)
+    )
+      return;
+    const partner = this.open.get(side.other)!;
+    const { deal } = side;
+    if (deal.screen === "confirm") {
+      const mine = this.preview(id);
+      const theirs = this.preview(side.other);
+      if (mine === "missing" || theirs === "missing") return this.missing(id);
+      if (mine === "full")
+        return this.world.tell(id, "You don't have room for that trade");
+      if (partner.accepted) {
+        if (theirs === "full") {
+          partner.accepted = false;
+          this.world.tell(side.other, "You don't have room for that trade");
+          return this.show(id);
+        }
+        for (const [player, result] of [
+          [id, mine],
+          [side.other, theirs],
+        ] as const) {
+          const target = this.world.player(player);
+          result.items.forEach((item, i) => {
+            target.inventory[i] = item;
+            target.inventoryCounts[i] = result.counts[i]!;
+          });
+        }
+        this.world.events.push({
+          type: "tradeCompleted",
+          player: id,
+          other: side.other,
+          yours: this.entries(id),
+          theirs: this.entries(side.other),
+        });
+        return this.finish(id, "Trade complete.", "Trade complete.");
+      }
+      side.accepted = true;
+      return this.show(id);
+    }
+    side.accepted = true;
+    if (partner.accepted) {
+      deal.screen = "confirm";
+      deal.revision++;
+      side.accepted = partner.accepted = false;
+    }
+    this.show(id);
+  }
+
+  private missing(id: string) {
+    const line = "An offered item is missing, so the trade is cancelled.";
+    this.finish(id, line, line);
+  }
+
+  private preview(id: string) {
+    const player = this.world.player(id);
+    const items = [...player.inventory],
+      counts = [...player.inventoryCounts];
+    const side = this.open.get(id)!;
+    for (const [item, count] of side.offer) {
+      if (heldCount(items, counts, item) < count) return "missing";
+      removeItems(items, counts, item, count);
+    }
+    for (const [item, count] of this.open.get(side.other)!.offer)
+      if (addItems(items, counts, item, count)) return "full";
+    return { items, counts };
+  }
+
+  private show(
+    id: string,
+    otherTrim?: TradeOfferEntry,
+    ownChange?: TradeOfferEntry,
+  ) {
+    const { other } = this.open.get(id)!;
+    for (const player of [id, other]) {
+      const side = this.open.get(player)!;
+      const partner = this.open.get(side.other)!;
+      this.world.events.push({
         type: "tradeOffers",
-        player: other,
-        yours: theirs,
-        theirs: yours,
-        changed: ownChange,
-      },
-    );
+        player,
+        ...side.deal,
+        accepted: side.accepted,
+        theyAccepted: partner.accepted,
+        yours: this.entries(player),
+        theirs: this.entries(side.other),
+        changed: player === id ? otherTrim : ownChange,
+      });
+    }
+  }
+
+  private entries(id: string) {
+    return Array.from(this.open.get(id)!.offer, ([item, count]) => ({
+      item,
+      count,
+    }));
   }
 
   private trimOffer(id: string): TradeOfferEntry | undefined {
@@ -136,7 +243,7 @@ export class Trading {
     const other = this.open.get(id)?.other;
     if (!other) return;
     const name = this.world.player(id).username;
-    this.cancel(id, "You cancel the trade.", `${name} cancels the trade.`);
+    this.finish(id, "You cancel the trade.", `${name} cancels the trade.`);
   }
 
   /** The player left or dropped: whoever traded with them is told, and their own requests go. */
@@ -160,8 +267,22 @@ export class Trading {
   /** Opens one window for the pair, and drops every request that involved either, so none reopens it later. */
   private openWindow(answererId: string, askerId: string) {
     const { world } = this;
-    this.open.set(answererId, { other: askerId, offer: new Map() });
-    this.open.set(askerId, { other: answererId, offer: new Map() });
+    const deal: { screen: "offer" | "confirm"; revision: number } = {
+      screen: "offer",
+      revision: 0,
+    };
+    this.open.set(answererId, {
+      other: askerId,
+      accepted: false,
+      deal,
+      offer: new Map(),
+    });
+    this.open.set(askerId, {
+      other: answererId,
+      accepted: false,
+      deal,
+      offer: new Map(),
+    });
     for (const [asker, { to }] of this.requests)
       if ([asker, to].some((p) => p === answererId || p === askerId))
         this.requests.delete(asker);
@@ -188,7 +309,7 @@ export class Trading {
   }
 
   /** Ends the open trade of `id` and the player they trade with, each told why. */
-  private cancel(id: string, selfLine: string, otherLine: string) {
+  private finish(id: string, selfLine: string, otherLine: string) {
     const { other } = this.open.get(id)!;
     this.open.delete(id);
     this.open.delete(other);

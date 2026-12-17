@@ -1270,6 +1270,32 @@
       .trade-entry.withdrawn {
         opacity: 0.75;
       }
+      #trade.confirm .trade-entries {
+        display: block;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+        line-height: 1.5;
+      }
+      #trade footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 10px 10px;
+        font: 13px system-ui;
+        color: #f6dfbc;
+      }
+      #trade-accept {
+        background: #34573b;
+        border: 1px solid #85af76;
+        border-radius: 4px;
+        padding: 6px 16px;
+        color: white;
+        cursor: pointer;
+      }
+      #trade-accept:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
       #trade-change {
         margin: 4px 0 0;
         color: #f0c776;
@@ -1879,6 +1905,10 @@
             <p id="trade-change" role="status"></p>
           </section>
         </div>
+        <footer>
+          <span id="trade-status" role="status"></span
+          ><button type="button" id="trade-accept">Accept</button>
+        </footer>
       </section>
       <section id="barter" role="dialog" aria-labelledby="barter-title" hidden>
         <h2>

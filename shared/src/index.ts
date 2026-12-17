@@ -76,6 +76,8 @@ export const OFFER_TRADE_ITEM_INTENT = "offerTradeItem";
 export const WITHDRAW_TRADE_ITEM_INTENT = "withdrawTradeItem";
 /** The close trade intent's message type; it has no payload. */
 export const CLOSE_TRADE_INTENT = "closeTrade";
+/** Payload is the revision of the offers and screen the player saw. */
+export const ACCEPT_TRADE_INTENT = "acceptTrade";
 /** The take intent's message type; its payload is the ground item's id. */
 export const TAKE_INTENT = "take";
 /** The equip intent's message type; its payload is the inventory slot's index. */
@@ -297,10 +299,21 @@ export type WorldEvent =
   /** Both offers from the recipient's side, with the latest change to the other offer, if any. */
   | {
       type: "tradeOffers";
+      screen: "offer" | "confirm";
+      revision: number;
+      accepted: boolean;
+      theyAccepted: boolean;
       player: string;
       yours: TradeOfferEntry[];
       theirs: TradeOfferEntry[];
       changed?: TradeOfferEntry;
+    }
+  | {
+      type: "tradeCompleted";
+      player: string;
+      other: string;
+      yours: TradeOfferEntry[];
+      theirs: TradeOfferEntry[];
     }
   /** The trade ended, so `player`'s window shuts; the reason comes as a told line. */
   | { type: "tradeClosed"; player: string }
