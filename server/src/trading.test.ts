@@ -374,3 +374,30 @@ test("a logout accepted this tick lets nobody step toward the leaver or open a w
   expect(sim.state.players.get("b")!.x).toBe(before);
   expect(opened("b")).toEqual([]);
 });
+
+test("an asker who dies while the answerer walks over ends the walk without a window", () => {
+  sim.queueWalk("b", { x: 5, y: 1 });
+  ticks(30);
+  sim.trade("a", "b");
+  sim.trade("b", "a");
+  ticks(1);
+  sim.state.players.get("a")!.dead = true;
+  const before = sim.state.players.get("b")!.x;
+  ticks(1);
+  expect(sim.state.players.get("b")!.x).toBe(before);
+  expect(opened("b")).toEqual([]);
+});
+
+test("requests left over from before a window opened don't reopen it after it closes", () => {
+  sim.trade("a", "b");
+  sim.trade("b", "a");
+  sim.trade("b", "a");
+  ticks(5);
+  sim.closeTrade("a");
+  ticks(1);
+  events = [];
+  sim.trade("a", "b");
+  ticks(5);
+  expect(opened("a")).toEqual([]);
+  expect(told("b")).toEqual(["Ann wishes to trade with you."]);
+});

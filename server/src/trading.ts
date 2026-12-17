@@ -102,7 +102,7 @@ export class Trading {
       // A hit puts the answerer in a combat lock, so it ends a walk to trade too.
       if (
         !walking ||
-        !world.state.players.has(askerId) ||
+        !world.alive(askerId) ||
         isLeaving(askerId) ||
         isLeaving(answerer) ||
         world.lockRunning(answerer)
@@ -137,6 +137,9 @@ export class Trading {
       this.open.set(askerId, id);
       // Neither is free to walk over to anyone else now, and nobody else may walk over to them.
       this.endApproach(askerId);
+      for (const [asker, { to }] of this.requests)
+        if ([asker, to].some((p) => p === id || p === askerId))
+          this.requests.delete(asker);
       for (const [answerer, target] of this.approaches)
         if (target === id || target === askerId) this.endApproach(answerer);
       world.events.push(
