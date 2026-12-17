@@ -318,7 +318,8 @@
         background: linear-gradient(#1d1610, #120d09);
         box-shadow: 0 2px 8px #000a;
       }
-      #slot-menu[hidden] {
+      #slot-menu[hidden],
+      body:has(#slot-menu:not([hidden])) #tooltip {
         display: none;
       }
       #slot-menu button {

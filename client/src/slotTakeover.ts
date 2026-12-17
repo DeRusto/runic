@@ -32,7 +32,7 @@ export function createInventoryClicks(openMenu: OpenMenu) {
     coinTurn ?? windows.get("trade") ?? windows.get("villager");
   const showMenu = (event: MouseEvent, choices: SlotMenu) => {
     invalidateMenu();
-    dismissMenu = openMenu(event, choices);
+    if (choices.length) dismissMenu = openMenu(event, choices);
   };
 
   return {
@@ -62,7 +62,7 @@ export function createInventoryClicks(openMenu: OpenMenu) {
       if (owner.click !== "menu") return owner.click(slot, item);
       const choices = owner.menu(slot, item);
       if (choices.length === 1) choices[0]![1]();
-      else if (choices.length) showMenu(event, choices);
+      else showMenu(event, choices);
     },
     menu(
       event: MouseEvent,
