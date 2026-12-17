@@ -186,9 +186,12 @@ export class Simulation {
   }
 
   /** Ends the trade before taking the player's final save and removing them. */
-  removePlayer(id: string) {
+  removePlayer(id: string, saveBeforeRemoval?: (save: PlayerSave) => void) {
     this.trading.forget(id);
-    const save = this.saveOf(id);
+    if (saveBeforeRemoval) {
+      const save = this.saveOf(id);
+      if (save) saveBeforeRemoval(save);
+    }
     const username = this.state.players.get(id)?.username;
     const unsynced = this.world.unsyncedPlayers.get(id);
     if (username && unsynced) {
@@ -205,7 +208,6 @@ export class Simulation {
     this.world.stopFollowersOf(id);
     // A leaver has no inventory to fill (spec D8).
     this.enemies.forget(id);
-    return save;
   }
 
   /** Lost connection but stays in the world: idle (D9), and still there to be hit. */
@@ -473,14 +475,14 @@ export class Simulation {
     this.queue(id, () => this.taking.takeIntent(id, groundItem));
   }
 
-  /** `slot` comes straight off the network; see `queueEat`. */
+  /** Queues an eat for a valid inventory slot. */
   queueEat(id: string, slot: number) {
     if (!this.world.canAct(id) || !isInventorySlot(slot)) return;
     this.trading.cancel(id);
     this.world.queuedEats.set(id, slot);
   }
 
-  /** Both come straight off the network; see `queueDrop`. */
+  /** Queues a drop for a valid inventory slot and a positive whole amount. */
   queueDrop(id: string, slot: number, amount: number) {
     if (!this.world.canAct(id) || !isInventorySlot(slot) || !isAmount(amount))
       return;

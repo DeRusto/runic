@@ -265,6 +265,7 @@ export class WorldRoom extends Room {
         this.broadcastPatch();
         const events = this.sim.events
           .splice(0)
+          // Trade completion carries both offers for the room's save and log in #454.
           .filter((event) => event.type !== "tradeCompleted");
         if (events.some((event) => event.type === "tradeOffers")) {
           for (const client of this.clients) {
@@ -454,8 +455,9 @@ export class WorldRoom extends Room {
 
   /** Does nothing for a client who was already taken over. */
   private saveAndRemove(client: Client) {
-    const save = this.sim.removePlayer(client.sessionId);
-    if (save) writeSave(client.auth.id, save);
+    this.sim.removePlayer(client.sessionId, (save) =>
+      writeSave(client.auth.id, save),
+    );
   }
 
   /** Saves every online player now; returns how many had a character to save. */

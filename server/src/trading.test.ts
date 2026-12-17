@@ -248,17 +248,20 @@ test("once closed, both can trade again", () => {
   expect(told("b")).toEqual(["Ann wishes to trade with you."]);
 });
 
-test("a disconnect closes the other player's window with a line", () => {
-  sim.trade("a", "b");
-  sim.trade("b", "a");
-  ticks(1);
+test("a disconnect closes both windows before the final save", () => {
+  confirmSwap();
+  const before = inventories();
   events = [];
-  sim.removePlayer("a");
+  let saved = false;
+  sim.removePlayer("a", (save) => {
+    expect(sim.events).toContainEqual({ type: "tradeClosed", player: "a" });
+    expect(inventories()).toEqual(before);
+    expect(save).toMatchObject(before[0]!);
+    saved = true;
+  });
   ticks(1);
-  expect(closed("b")).toHaveLength(1);
-  expect(told("b")).toEqual([
-    "Ann lost connection, so the trade is cancelled.",
-  ]);
+  expect(saved).toBe(true);
+  expectCancellation("You lost connection", "Ann lost connection", "a");
 });
 
 test("a dropped connection closes the other player's window too", () => {

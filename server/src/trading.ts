@@ -248,7 +248,7 @@ export class Trading {
     this.finish(id, "You cancel the trade.", `${name} cancels the trade.`);
   }
 
-  /** Ends both sides of the trade when something interrupts the trade window. */
+  /** Cancels both sides of the trade. Call when accepting a non-trade gameplay intent, before it can change the inventory. */
   cancel(id: string, reason = "took another action") {
     if (!this.open.has(id)) return;
     const name = this.world.player(id).username;
