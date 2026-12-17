@@ -289,3 +289,34 @@ test("a stale walk toward an asker that a second answer replaced stops instead o
   const [x, y] = [sim.state.players.get("b")!.x, sim.state.players.get("a")!.x];
   expect(Math.abs(x - y)).toBeGreaterThan(1);
 });
+
+test("a stale walk toward a replaced asker takes no further step", () => {
+  sim.addPlayer("c", undefined, "Cy");
+  sim.queueWalk("b", { x: 5, y: 1 });
+  ticks(30);
+  sim.trade("a", "b");
+  sim.trade("b", "a");
+  ticks(1);
+  sim.trade("c", "b");
+  sim.trade("b", "c");
+  sim.queueCast("b", { spell: "coinTurn", slot: 0 });
+  const before = sim.state.players.get("b")!.x;
+  ticks(6);
+  expect(sim.state.players.get("b")!.x).toBe(before);
+});
+
+test("opening one window ends the opener's other walks, so closing it opens nothing else", () => {
+  sim.addPlayer("c", undefined, "Cy");
+  sim.queueWalk("b", { x: 5, y: 1 });
+  ticks(30);
+  sim.trade("a", "b");
+  sim.trade("b", "a");
+  ticks(1);
+  sim.trade("b", "c");
+  sim.trade("c", "b");
+  ticks(20);
+  events = [];
+  sim.closeTrade("c");
+  ticks(30);
+  expect(opened("a")).toEqual([]);
+});

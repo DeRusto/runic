@@ -1,5 +1,6 @@
 import {
   TRADE_REQUEST_TICKS,
+  tilesApart,
   tradeRefusal,
   type TradeSide,
 } from "@runic/shared";
@@ -37,7 +38,7 @@ export class Trading {
     const refusal = tradeRefusal(
       this.sideOf(id),
       { ...this.sideOf(targetId), username: them.username },
-      Math.max(Math.abs(me.x - them.x), Math.abs(me.y - them.y)),
+      tilesApart(me, them),
     );
     if (refusal) return this.refuse(id, refusal);
     const asked = this.requests.get(targetId);
@@ -81,12 +82,9 @@ export class Trading {
     this.world.events.push({ type: "tradeClosed", player: other });
   }
 
-  /** After the steps, so a window opens on the tick the answerer arrives. */
-  advance() {
+  /** Before the steps, so a walk that no answer stands behind, as when a second answer replaced it, takes none. */
+  endStaleWalks() {
     const { world } = this;
-    for (const [id, request] of this.requests)
-      if (world.state.tick >= request.expireTick) this.requests.delete(id);
-    // A walk over to trade that no answer stands behind, as when a second answer replaced it, ends.
     for (const [id, { action }] of world.unsyncedPlayers) {
       if (
         action?.kind === "approachingTrade" &&
@@ -94,6 +92,13 @@ export class Trading {
       )
         world.clearAction(id);
     }
+  }
+
+  /** After the steps, so a window opens on the tick the answerer arrives. */
+  advance() {
+    const { world } = this;
+    for (const [id, request] of this.requests)
+      if (world.state.tick >= request.expireTick) this.requests.delete(id);
     for (const [id, askerId] of this.answering) {
       const action = world.unsyncedPlayers.get(id)?.action;
       const asker = world.state.players.get(askerId);
@@ -123,6 +128,11 @@ export class Trading {
       }
       this.open.set(id, askerId);
       this.open.set(askerId, id);
+      // Neither is free to walk over to anyone else now.
+      for (const player of [id, askerId]) {
+        this.answering.delete(player);
+        world.clearAction(player);
+      }
       world.events.push(
         { type: "tradeOpened", player: id, with: asker.username },
         { type: "tradeOpened", player: askerId, with: me.username },
