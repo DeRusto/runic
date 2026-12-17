@@ -35,7 +35,7 @@ export class Trading {
 
   /**
    * `id` asks `targetId` to trade, or answers their request, which opens the window at once
-   * when the two are still within range. A refusal is told to `id`.
+   * when the two are still within range. Returns true when the window opens.
    */
   trade(id: string, targetId: string) {
     const { world } = this;
@@ -56,7 +56,10 @@ export class Trading {
       distance,
     );
     if (refusal) return world.tell(id, refusal);
-    if (answering) return this.openWindow(id, targetId);
+    if (answering) {
+      this.openWindow(id, targetId);
+      return true;
+    }
     this.requests.set(id, {
       to: targetId,
       expireTick: world.state.tick + TRADE_REQUEST_TICKS,

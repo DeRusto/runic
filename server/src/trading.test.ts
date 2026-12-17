@@ -236,6 +236,38 @@ test("a walk intent closes both trade windows before the next tick", () => {
   expect(["a", "b"].map((id) => sim.saveOf(id)!.inventory)).toEqual(before);
 });
 
+test.each([
+  ["walk", () => sim.queueWalk("b", { x: 9, y: 1 }), "tried to walk"],
+  ["eat", () => sim.queueEat("b", 1), "took another action"],
+  ["drop", () => sim.queueDrop("b", 1, 1), "took another action"],
+] as const)(
+  "a %s queued before the answer still cancels the trade",
+  (_, act, reason) => {
+    sim.trade("a", "b");
+    act();
+    confirmSwap();
+    const before = inventories();
+    sim.acceptTrade("a", 3);
+    sim.acceptTrade("b", 3);
+    ticks(1);
+    expect(opened("b")).toHaveLength(1);
+    expectCancellation(`You ${reason}`, `Bob ${reason}`, "b");
+    expect(inventories()).toEqual(before);
+  },
+);
+
+test("an already running walk cancels the trade on the next step", () => {
+  sim.queueWalk("b", { x: 9, y: 1 });
+  ticks(1);
+  expect(sim.state.players.get("b")!.x).toBe(2);
+  confirmSwap();
+  const before = inventories();
+  ticks(2);
+  expect(opened("b")).toHaveLength(1);
+  expectCancellation("You continued walking", "Bob continued walking", "b");
+  expect(inventories()).toEqual(before);
+});
+
 test("once closed, both can trade again", () => {
   sim.trade("a", "b");
   sim.trade("b", "a");

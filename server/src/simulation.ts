@@ -148,6 +148,7 @@ export class Simulation {
       this.firemaking,
       this.agility,
       this.attacks,
+      this.trading,
     );
     this.sites.placePools(pools);
   }
@@ -283,7 +284,19 @@ export class Simulation {
 
   /** `target` is a player's session id, found by the room's /trade command. Asks them to trade, or answers their request and opens the window; see `Trading.trade`. */
   trade(id: string, target: string) {
-    this.trading.trade(id, target);
+    if (!this.trading.trade(id, target)) return;
+    // An intent may have arrived before the answer and still be waiting for the tick.
+    for (const player of [id, target]) {
+      const action = this.queuedActions.get(player);
+      if (action?.kind === "walking")
+        this.trading.cancel(player, "tried to walk");
+      else if (
+        action ||
+        this.world.queuedEats.has(player) ||
+        this.world.queuedDrops.has(player)
+      )
+        this.trading.cancel(player);
+    }
   }
 
   offerTradeItem(id: string, slot: number, item: string, amount: number) {
