@@ -71,7 +71,7 @@ import {
   type Tile,
 } from "@runic/shared";
 import { accountForToken, recordLastOnline } from "./accounts.ts";
-import { readSave, writeSave } from "./saves.ts";
+import { readSave, writeSave, writeTrade } from "./saves.ts";
 import { runCommand } from "./chatCommands.ts";
 import type { BarterIntent } from "./jory.ts";
 import { Simulation } from "./simulation.ts";
@@ -193,7 +193,31 @@ export class WorldRoom extends Room {
         withdraw?.amount,
       ),
     [ACCEPT_TRADE_INTENT]: (client: Client, revision: number) =>
-      this.sim.acceptTrade(client.sessionId, revision),
+      this.sim.acceptTrade(
+        client.sessionId,
+        revision,
+        (event, mine, theirs) => {
+          const other = this.clients.getById(event.other)!;
+          writeTrade(
+            {
+              accountId: client.auth.id,
+              otherAccountId: other.auth.id,
+              offer: event.yours,
+              otherOffer: event.theirs,
+            },
+            {
+              ...this.sim.saveOf(event.player)!,
+              inventory: mine.items,
+              inventoryCounts: mine.counts,
+            },
+            {
+              ...this.sim.saveOf(event.other)!,
+              inventory: theirs.items,
+              inventoryCounts: theirs.counts,
+            },
+          );
+        },
+      ),
     [CLOSE_TRADE_INTENT]: (client: Client) =>
       this.sim.closeTrade(client.sessionId),
     [TAKE_INTENT]: (client: Client, groundItem: string) =>
@@ -263,10 +287,7 @@ export class WorldRoom extends Room {
           this.saveEveryone();
         this.updateViews();
         this.broadcastPatch();
-        const events = this.sim.events
-          .splice(0)
-          // Trade completion carries both offers for the room's save and log in #454.
-          .filter((event) => event.type !== "tradeCompleted");
+        const events = this.sim.events.splice(0);
         if (events.some((event) => event.type === "tradeOffers")) {
           for (const client of this.clients) {
             const visible = events.filter(

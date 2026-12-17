@@ -1,6 +1,15 @@
+import { matchMaker } from "@colyseus/core";
+import { accountNamed } from "./accounts.ts";
+import { sql } from "drizzle-orm";
+import { readSave, writeTrade } from "./saves.ts";
+import { db } from "./db.ts";
+import { trades } from "./schema.ts";
+import type { WorldRoom } from "./WorldRoom.ts";
 import { Client, type Room } from "@colyseus/sdk";
 import {
   CHAT,
+  ACCEPT_TRADE_INTENT,
+  OFFER_TRADE_ITEM_INTENT,
   CLOSE_TRADE_INTENT,
   EVENTS,
   LOGOUT_INTENT,
@@ -127,4 +136,88 @@ test("logging out sends both players the cancellation before closing the connect
   expect(me.lines).toContain(
     "TrLeaving chose to log out, so the trade is cancelled.",
   );
+});
+
+test("a completed trade saves both inventories and logs both offers before logout", async () => {
+  const world = matchMaker.getLocalRoomById(me.room.roomId) as WorldRoom;
+  for (const [client, item] of [
+    [me, "berry"],
+    [them, "herb"],
+  ] as const) {
+    const player = world.sim.state.players.get(client.room.sessionId)!;
+    player.inventory[0] = item;
+    player.inventoryCounts[0] = 1;
+  }
+  me.room.send(CHAT, "/trade TrThem");
+  await vi.waitFor(() =>
+    expect(them.lines).toContain("TrMe wishes to trade with you."),
+  );
+  them.room.send(CHAT, "/trade TrMe");
+  await vi.waitFor(() => expect(windowOpenFor(me)).toBe(true));
+  me.room.send(OFFER_TRADE_ITEM_INTENT, { slot: 0, item: "berry", amount: 1 });
+  them.room.send(OFFER_TRADE_ITEM_INTENT, { slot: 0, item: "herb", amount: 1 });
+  for (const screen of ["offer", "confirm"]) {
+    await vi.waitFor(() =>
+      expect(me.events).toContainEqual(
+        expect.objectContaining({
+          type: "tradeOffers",
+          screen,
+          yours: [{ item: "berry", count: 1 }],
+          theirs: [{ item: "herb", count: 1 }],
+        }),
+      ),
+    );
+    const offer = [...me.events]
+      .reverse()
+      .find((e) => e.type === "tradeOffers");
+    if (offer?.type !== "tradeOffers") throw new Error("Missing offers");
+    me.room.send(ACCEPT_TRADE_INTENT, offer.revision);
+    await vi.waitFor(() =>
+      expect(me.events).toContainEqual(
+        expect.objectContaining({
+          type: "tradeOffers",
+          screen,
+          accepted: true,
+        }),
+      ),
+    );
+    them.room.send(ACCEPT_TRADE_INTENT, offer.revision);
+  }
+  await vi.waitFor(() => expect(windowClosedFor(me)).toBe(true));
+  const mine = accountNamed("TrMe")!.id;
+  const other = accountNamed("TrThem")!.id;
+  expect(readSave(mine)?.inventory[0]).toBe("herb");
+  expect(readSave(other)?.inventory[0]).toBe("berry");
+  expect(db.select().from(trades).all()).toEqual([
+    expect.objectContaining({
+      tradedAt: expect.any(Date),
+      accountId: other,
+      otherAccountId: mine,
+      offer: [{ item: "herb", count: 1 }],
+      otherOffer: [{ item: "berry", count: 1 }],
+    }),
+  ]);
+});
+
+test("a rejected trade log rolls back both player saves", () => {
+  const world = matchMaker.getLocalRoomById(me.room.roomId) as WorldRoom;
+  const accountId = accountNamed("TrMe")!.id;
+  const otherAccountId = accountNamed("TrThem")!.id;
+  const before = [readSave(accountId), readSave(otherAccountId)];
+  const logs = db.select().from(trades).all();
+  db.run(sql`CREATE TEMP TRIGGER reject_trade BEFORE INSERT ON trades
+    BEGIN SELECT RAISE(ABORT, 'trade rejected'); END`);
+  try {
+    expect(() =>
+      writeTrade(
+        { accountId, otherAccountId, offer: [], otherOffer: [] },
+        { ...world.sim.saveOf(me.room.sessionId)!, x: 123 },
+        { ...world.sim.saveOf(them.room.sessionId)!, x: 456 },
+      ),
+    ).toThrow();
+    expect([readSave(accountId), readSave(otherAccountId)]).toEqual(before);
+    expect(db.select().from(trades).all()).toEqual(logs);
+  } finally {
+    db.run(sql`DROP TRIGGER reject_trade`);
+  }
 });

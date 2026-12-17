@@ -8,9 +8,17 @@ import {
   tradeRefusal,
   tradeItemRefusal,
   type TradeOfferEntry,
+  type WorldEvent,
   type TradeSide,
 } from "@runic/shared";
 import { isInventorySlot, type World } from "./worldContext.ts";
+
+type Inventory = { items: string[]; counts: number[] };
+export type CompleteTrade = (
+  event: Extract<WorldEvent, { type: "tradeCompleted" }>,
+  mine: Inventory,
+  theirs: Inventory,
+) => void;
 
 /**
  * Trading between two players: the request, the answer that opens the window, and the window.
@@ -125,7 +133,7 @@ export class Trading {
     this.show(id, otherTrim, ownChange);
   }
 
-  accept(id: string, revision: number) {
+  accept(id: string, revision: number, complete?: CompleteTrade) {
     const side = this.open.get(id);
     if (
       !side ||
@@ -148,6 +156,16 @@ export class Trading {
           this.world.tell(side.other, "You don't have room for that trade");
           return this.show(id);
         }
+        const event = {
+          type: "tradeCompleted",
+          player: id,
+          other: side.other,
+          yours: this.entries(id),
+          theirs: this.entries(side.other),
+        } as const;
+        // Commit the proposed inventories before either can reach a logout or periodic save.
+        if (complete) complete(event, mine, theirs);
+        else this.world.events.push(event);
         for (const [player, result] of [
           [id, mine],
           [side.other, theirs],
@@ -160,13 +178,6 @@ export class Trading {
             target.inventoryCounts[i] = result.counts[i]!;
           });
         }
-        this.world.events.push({
-          type: "tradeCompleted",
-          player: id,
-          other: side.other,
-          yours: this.entries(id),
-          theirs: this.entries(side.other),
-        });
         return this.finish(id, "Trade complete.", "Trade complete.");
       }
       side.accepted = true;

@@ -61,7 +61,7 @@ const LATEST_COLUMNS = [
   "combat_spell",
   "ability_slots",
 ];
-const LATEST_MIGRATIONS = 29;
+const LATEST_MIGRATIONS = 30;
 
 /** Forgets the newest migration's journal row after its schema changes are undone. */
 function forgetNewestMigration(sqlite: DatabaseSync) {
@@ -70,8 +70,10 @@ function forgetNewestMigration(sqlite: DatabaseSync) {
   );
 }
 
-/** Makes the last-online column's migration pending again. */
+/** Makes the last-online and trade log migrations pending again. */
 function unapplyLastOnline(sqlite: DatabaseSync) {
+  sqlite.exec("DROP TABLE trades");
+  forgetNewestMigration(sqlite);
   sqlite.exec("ALTER TABLE accounts DROP COLUMN last_online_at");
   forgetNewestMigration(sqlite);
 }
@@ -148,6 +150,7 @@ function unapplyLatest() {
   sqlite.exec("ALTER TABLE accounts DROP COLUMN last_online_at");
   sqlite.exec("ALTER TABLE accounts DROP COLUMN is_admin");
   unapplySplit(sqlite);
+  sqlite.exec("DROP TABLE trades");
   sqlite.exec("DROP TABLE IF EXISTS friends");
   sqlite.exec("DROP TABLE IF EXISTS ignores");
   sqlite.exec("ALTER TABLE players RENAME COLUMN herblaw_xp TO foraging_xp");
