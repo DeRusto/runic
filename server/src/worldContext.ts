@@ -129,10 +129,13 @@ export class World {
     return true;
   }
 
-  /** Death or logout on the target's side ends following too. */
+  /** Death or logout on the target's side ends following, and a walk over to trade, too. */
   stopFollowersOf(target: string) {
     for (const [id, { action }] of this.unsyncedPlayers) {
-      if (action?.kind === "following" && action.player === target)
+      if (
+        (action?.kind === "following" || action?.kind === "approachingTrade") &&
+        action.player === target
+      )
         this.clearAction(id);
     }
   }

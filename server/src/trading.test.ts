@@ -256,3 +256,19 @@ test("the asker dropping while the answerer walks over opens no window", () => {
   expect(opened("b")).toEqual([]);
   expect(opened("a")).toEqual([]);
 });
+
+test("an answerer whose walk survived a second answer still stops when its asker logs out", () => {
+  sim.addPlayer("c", undefined, "Cy");
+  sim.queueWalk("b", { x: 5, y: 1 });
+  ticks(30);
+  sim.trade("a", "b");
+  sim.trade("b", "a");
+  ticks(1);
+  sim.trade("c", "b");
+  sim.trade("b", "c");
+  // A refused cast replaces the queued answer and keeps the walk toward Ann.
+  sim.queueCast("b", { spell: "coinTurn", slot: 0 });
+  ticks(1);
+  sim.removePlayer("a");
+  expect(() => ticks(20)).not.toThrow();
+});
