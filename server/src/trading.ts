@@ -86,6 +86,14 @@ export class Trading {
     const { world } = this;
     for (const [id, request] of this.requests)
       if (world.state.tick >= request.expireTick) this.requests.delete(id);
+    // A walk over to trade that no answer stands behind, as when a second answer replaced it, ends.
+    for (const [id, { action }] of world.unsyncedPlayers) {
+      if (
+        action?.kind === "approachingTrade" &&
+        this.answering.get(id) !== action.player
+      )
+        world.clearAction(id);
+    }
     for (const [id, askerId] of this.answering) {
       const action = world.unsyncedPlayers.get(id)?.action;
       const asker = world.state.players.get(askerId);

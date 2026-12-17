@@ -272,3 +272,20 @@ test("an answerer whose walk survived a second answer still stops when its asker
   sim.removePlayer("a");
   expect(() => ticks(20)).not.toThrow();
 });
+
+test("a stale walk toward an asker that a second answer replaced stops instead of following on", () => {
+  sim.addPlayer("c", undefined, "Cy");
+  sim.queueWalk("b", { x: 5, y: 1 });
+  ticks(30);
+  sim.trade("a", "b");
+  sim.trade("b", "a");
+  ticks(1);
+  sim.trade("c", "b");
+  sim.trade("b", "c");
+  sim.queueCast("b", { spell: "coinTurn", slot: 0 });
+  ticks(1);
+  sim.queueWalk("a", { x: 20, y: 1 });
+  ticks(40);
+  const [x, y] = [sim.state.players.get("b")!.x, sim.state.players.get("a")!.x];
+  expect(Math.abs(x - y)).toBeGreaterThan(1);
+});
