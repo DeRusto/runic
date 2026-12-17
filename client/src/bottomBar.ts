@@ -114,10 +114,10 @@ export function showBottomBar(
     });
     menu.replaceChildren(...buttons);
     const anchor =
-      source instanceof HTMLElement &&
       event.detail === 0 &&
       event.clientX === 0 &&
-      event.clientY === 0
+      event.clientY === 0 &&
+      source instanceof HTMLElement
         ? source.getBoundingClientRect()
         : undefined;
     const x = anchor?.left ?? event.clientX;
