@@ -333,3 +333,44 @@ test("an answerer who is hit on the way, taking a combat lock, stops walking and
   expect(opened("a")).toEqual([]);
   expect(sim.state.players.get("b")!.x).toBe(before);
 });
+
+test("an asker dropped and then removed before the queued answer applies leaves the answerer still", () => {
+  sim.queueWalk("b", { x: 5, y: 1 });
+  ticks(30);
+  sim.trade("a", "b");
+  sim.trade("b", "a");
+  sim.dropPlayer("a");
+  ticks(1);
+  sim.removePlayer("a");
+  const before = sim.state.players.get("b")!.x;
+  expect(() => ticks(10)).not.toThrow();
+  expect(sim.state.players.get("b")!.x).toBe(before);
+});
+
+test("opening a window ends the walks of others toward either player, so closing it opens nothing else", () => {
+  sim.addPlayer("c", undefined, "Cy");
+  sim.queueWalk("b", { x: 5, y: 1 });
+  ticks(30);
+  sim.trade("a", "b");
+  sim.trade("b", "a");
+  ticks(1);
+  sim.trade("a", "c");
+  sim.trade("c", "a");
+  ticks(20);
+  events = [];
+  sim.closeTrade("c");
+  ticks(30);
+  expect(opened("b")).toEqual([]);
+});
+
+test("a logout accepted this tick lets nobody step toward the leaver or open a window with them", () => {
+  sim.queueWalk("b", { x: 3, y: 1 });
+  ticks(30);
+  sim.trade("a", "b");
+  sim.trade("b", "a");
+  sim.queueLogout("a");
+  const before = sim.state.players.get("b")!.x;
+  ticks(1);
+  expect(sim.state.players.get("b")!.x).toBe(before);
+  expect(opened("b")).toEqual([]);
+});

@@ -59,6 +59,11 @@ export class Trading {
     return undefined;
   }
 
+  /** Whether `id` is on the way to `askerId`, which a walk about to start must still be. */
+  isApproaching(id: string, askerId: string) {
+    return this.approaches.get(id) === askerId;
+  }
+
   /** Closes the player's window for both of them. */
   close(id: string) {
     const other = this.open.get(id);
@@ -88,7 +93,7 @@ export class Trading {
    * clicked elsewhere, a refused cast replaced the answer, or the asker is gone, so none takes
    * a step toward a player it should not.
    */
-  endStaleApproaches() {
+  endStaleApproaches(isLeaving: (id: string) => boolean) {
     const { world } = this;
     for (const [answerer, askerId] of this.approaches) {
       const action = world.unsyncedPlayers.get(answerer)?.action;
@@ -98,6 +103,8 @@ export class Trading {
       if (
         !walking ||
         !world.state.players.has(askerId) ||
+        isLeaving(askerId) ||
+        isLeaving(answerer) ||
         world.lockRunning(answerer)
       )
         this.endApproach(answerer);
@@ -128,8 +135,10 @@ export class Trading {
       }
       this.open.set(id, askerId);
       this.open.set(askerId, id);
-      // Neither is free to walk over to anyone else now.
+      // Neither is free to walk over to anyone else now, and nobody else may walk over to them.
       this.endApproach(askerId);
+      for (const [answerer, target] of this.approaches)
+        if (target === id || target === askerId) this.endApproach(answerer);
       world.events.push(
         { type: "tradeOpened", player: id, with: asker.username },
         { type: "tradeOpened", player: askerId, with: me.username },
