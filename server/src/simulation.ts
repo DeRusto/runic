@@ -40,6 +40,7 @@ import { Quests } from "./quests.ts";
 import type { PlayerSave } from "./saves.ts";
 import { applySlotIntents, queueDrop, queueEat } from "./slotIntents.ts";
 import { Taking } from "./taking.ts";
+import { Trading } from "./trading.ts";
 import { castIntent } from "./utilitySpells.ts";
 import { ThievingTargets } from "./thievingTargets.ts";
 import { VillagerWindows } from "./villagerWindows.ts";
@@ -81,6 +82,7 @@ export class Simulation {
   private readonly inventory: Inventory;
   private readonly taking: Taking;
   private readonly logouts: Logouts;
+  private readonly trading: Trading;
   /** Players whose log out intent was accepted, for the room to disconnect. */
   readonly loggedOut: string[];
 
@@ -94,6 +96,7 @@ export class Simulation {
     this.state = this.world.state;
     this.events = this.world.events;
     this.logouts = new Logouts(this.world);
+    this.trading = new Trading(this.world);
     this.loggedOut = this.logouts.loggedOut;
     this.quests = new Quests(this.world);
     this.windows = new VillagerWindows(this.world, this.quests);
@@ -172,6 +175,7 @@ export class Simulation {
   }
 
   removePlayer(id: string) {
+    if (this.state.players.has(id)) this.trading.forget(id);
     const username = this.state.players.get(id)?.username;
     const unsynced = this.world.unsyncedPlayers.get(id);
     if (username && unsynced) {
@@ -192,6 +196,7 @@ export class Simulation {
 
   /** Lost connection but stays in the world: idle (D9), and still there to be hit. */
   dropPlayer(id: string) {
+    this.trading.forget(id);
     this.world.clearAction(id);
     this.world.unsyncedPlayers.get(id)!.dropped = true;
     this.windows.forget(id);
@@ -252,6 +257,16 @@ export class Simulation {
     if (!this.following(id)) return;
     this.queuedActions.delete(id);
     this.world.clearAction(id);
+  }
+
+  /** `target` is a player's session id, found by the room's /trade command. Asks them to trade, or answers their request; see `Trading.trade`. */
+  trade(id: string, target: string) {
+    const walk = this.trading.trade(id, target);
+    if (walk) this.queuedActions.set(id, walk);
+  }
+
+  closeTrade(id: string) {
+    this.trading.close(id);
   }
 
   /** `site` comes straight off the network; see `GatheringSites.gatherIntent`. */
@@ -484,6 +499,7 @@ export class Simulation {
     this.making.advance();
     this.firemaking.advanceLighting();
     this.windows.advanceVisits();
+    this.trading.advance();
     this.thieving.advance();
     this.taking.advance();
     this.attacks.advance();

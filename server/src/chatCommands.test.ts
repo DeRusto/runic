@@ -138,6 +138,7 @@ const HELP = [
   "/ignore <name>: Add an account to your ignore list.",
   "/pm <name> <message>: Send a private message to an online player.",
   "/r <message>: Reply to the last player who sent you a private message.",
+  "/trade <name>: Ask an online player to trade, or answer their request.",
   "/unfollow: Stop following.",
   "/unfriend <name>: Take an account off your friends list.",
   "/unignore <name>: Take an account off your ignore list.",

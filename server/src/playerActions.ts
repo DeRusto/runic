@@ -51,6 +51,8 @@ export type UnsyncedAction =
     }
   | { kind: "taking"; groundItem: string }
   | { kind: "following"; player: string }
+  /** Walking next to `player`, who asked to trade, to open the window on arrival. */
+  | { kind: "approachingTrade"; player: string }
   /** One attempt on arrival, once the attempt interval allows (#250). */
   | { kind: "pickpocketing"; target: PickpocketTarget }
   /** One theft on arrival, once the attempt interval allows (#252). */
@@ -91,6 +93,7 @@ export type QueuedAction =
   | { kind: "lighting"; slot: number }
   | { kind: "taking"; groundItem: string }
   | { kind: "following"; player: string }
+  | { kind: "approachingTrade"; player: string }
   | { kind: "pickpocketing"; target: PickpocketTarget }
   | { kind: "stealing"; stall: StallKind }
   | { kind: "opening"; strongbox: StrongboxKind }

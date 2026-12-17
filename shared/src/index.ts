@@ -69,6 +69,8 @@ export const DEPOSIT_INVENTORY_INTENT = "depositInventory";
 export const BANK_MOVE_INTENT = "bankMove";
 /** The close bank intent's message type; it has no payload. */
 export const CLOSE_BANK_INTENT = "closeBank";
+/** The close trade intent's message type; it has no payload. */
+export const CLOSE_TRADE_INTENT = "closeTrade";
 /** The take intent's message type; its payload is the ground item's id. */
 export const TAKE_INTENT = "take";
 /** The equip intent's message type; its payload is the inventory slot's index. */
@@ -285,6 +287,10 @@ export type WorldEvent =
   | { type: "bankOpened"; player: string }
   /** The server shut the bank window, on a walk away or a hit. */
   | { type: "bankClosed"; player: string }
+  /** The trade window opens for `player`, with `with` the other player's name. */
+  | { type: "tradeOpened"; player: string; with: string }
+  /** The trade ended, so `player`'s window shuts; the reason comes as a told line. */
+  | { type: "tradeClosed"; player: string }
   /** A failed pickpocket's hit, in hundredths of a Hitpoints level, and the stun that follows (#250). */
   | { type: "stunned"; player: string; damage: number }
   /** A theft emptied `stall` for `player` alone, for `ticks`: only their client shows it bare (#252). */
@@ -302,6 +308,7 @@ export type WorldEvent =
   | { type: "slipped"; player: string; damage: number };
 
 export * from "./bank.ts";
+export * from "./trade.ts";
 export * from "./barter.ts";
 export * from "./combat.ts";
 export * from "./dialogue.ts";

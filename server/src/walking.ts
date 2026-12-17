@@ -85,6 +85,7 @@ export class Walking {
         break;
       }
       case "following":
+      case "approachingTrade":
         // The target may have left or died since the intent arrived.
         unsynced.action = this.world.alive(intent.player) ? intent : undefined;
         unsynced.path = [];
@@ -143,7 +144,10 @@ export class Walking {
             -1,
           );
         }
-      } else if (unsynced.action?.kind === "following") {
+      } else if (
+        unsynced.action?.kind === "following" ||
+        unsynced.action?.kind === "approachingTrade"
+      ) {
         // Next to, never on, the target's tile: so a follower on it steps off.
         const target = this.world.state.players.get(unsynced.action.player)!;
         unsynced.path = pathNextTo(this.world.tiles, player, target) ?? [];
@@ -192,6 +196,7 @@ export class Walking {
             action.kind !== "visiting" &&
             action.kind !== "taking" &&
             action.kind !== "following" &&
+            action.kind !== "approachingTrade" &&
             action.kind !== "pickpocketing" &&
             action.kind !== "stealing" &&
             action.kind !== "opening" &&
