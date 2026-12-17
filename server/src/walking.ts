@@ -149,12 +149,7 @@ export class Walking {
         unsynced.action?.kind === "approachingTrade"
       ) {
         // Next to, never on, the target's tile: so a follower on it steps off.
-        const target = this.world.state.players.get(unsynced.action.player);
-        // Gone since the action began, by a path that didn't clear it.
-        if (!target) {
-          this.world.clearAction(id);
-          continue;
-        }
+        const target = this.world.state.players.get(unsynced.action.player)!;
         unsynced.path = pathNextTo(this.world.tiles, player, target) ?? [];
       }
       const next = unsynced.path[0];

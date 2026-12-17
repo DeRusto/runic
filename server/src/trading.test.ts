@@ -320,3 +320,16 @@ test("opening one window ends the opener's other walks, so closing it opens noth
   ticks(30);
   expect(opened("a")).toEqual([]);
 });
+
+test("an answerer who is hit on the way, taking a combat lock, stops walking and opens no window", () => {
+  sim.queueWalk("b", { x: 5, y: 1 });
+  ticks(30);
+  sim.trade("a", "b");
+  sim.trade("b", "a");
+  ticks(1);
+  sim.lock("b");
+  const before = sim.state.players.get("b")!.x;
+  ticks(20);
+  expect(opened("a")).toEqual([]);
+  expect(sim.state.players.get("b")!.x).toBe(before);
+});

@@ -491,7 +491,7 @@ export class Simulation {
     this.state.tick++;
     this.jory.advance();
     this.applyIntents();
-    this.trading.endStaleWalks();
+    this.trading.endStaleApproaches();
     this.walking.advance();
     this.agility.advance();
     for (const skill of GATHERING_SKILLS) this.gathering.advance(skill);

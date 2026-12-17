@@ -16,8 +16,11 @@ import type { World } from "./worldContext.ts";
 export class Trading {
   /** Each asker's one outstanding request, until the answer or the lapse. */
   private requests = new Map<string, { to: string; expireTick: number }>();
-  /** Each answerer on the way to the player who asked. */
-  private answering = new Map<string, string>();
+  /**
+   * Each answerer on the way to the player who asked: at most one per player, and the only
+   * record of it. Every way it can end goes through `endApproach`, which also clears the walk.
+   */
+  private approaches = new Map<string, string>();
   /** Each player in an open window, and who they trade with: both directions of every pair. */
   private open = new Map<string, string>();
 
@@ -44,7 +47,8 @@ export class Trading {
     const asked = this.requests.get(targetId);
     if (asked?.to === id && world.state.tick < asked.expireTick) {
       this.requests.delete(targetId);
-      this.answering.set(id, targetId);
+      this.endApproach(id);
+      this.approaches.set(id, targetId);
       return { kind: "approachingTrade", player: targetId };
     }
     this.requests.set(id, {
@@ -66,13 +70,10 @@ export class Trading {
   /** The player left or dropped: whoever traded with them is told, and their own requests go. */
   forget(id: string) {
     this.requests.delete(id);
-    this.answering.delete(id);
+    this.endApproach(id);
     // Whoever is walking over to this player has nobody to reach.
-    for (const [answerer, askerId] of this.answering) {
-      if (askerId !== id) continue;
-      this.answering.delete(answerer);
-      this.world.clearAction(answerer);
-    }
+    for (const [answerer, askerId] of this.approaches)
+      if (askerId === id) this.endApproach(answerer);
     const other = this.open.get(id);
     if (!other) return;
     const name = this.world.player(id).username;
@@ -82,15 +83,24 @@ export class Trading {
     this.world.events.push({ type: "tradeClosed", player: other });
   }
 
-  /** Before the steps, so a walk that no answer stands behind, as when a second answer replaced it, takes none. */
-  endStaleWalks() {
+  /**
+   * Before the steps: ends every approach whose walk the player no longer has, because they
+   * clicked elsewhere, a refused cast replaced the answer, or the asker is gone, so none takes
+   * a step toward a player it should not.
+   */
+  endStaleApproaches() {
     const { world } = this;
-    for (const [id, { action }] of world.unsyncedPlayers) {
+    for (const [answerer, askerId] of this.approaches) {
+      const action = world.unsyncedPlayers.get(answerer)?.action;
+      const walking =
+        action?.kind === "approachingTrade" && action.player === askerId;
+      // A hit puts the answerer in a combat lock, so it ends a walk to trade too.
       if (
-        action?.kind === "approachingTrade" &&
-        this.answering.get(id) !== action.player
+        !walking ||
+        !world.state.players.has(askerId) ||
+        world.lockRunning(answerer)
       )
-        world.clearAction(id);
+        this.endApproach(answerer);
     }
   }
 
@@ -99,24 +109,14 @@ export class Trading {
     const { world } = this;
     for (const [id, request] of this.requests)
       if (world.state.tick >= request.expireTick) this.requests.delete(id);
-    for (const [id, askerId] of this.answering) {
-      const action = world.unsyncedPlayers.get(id)?.action;
-      const asker = world.state.players.get(askerId);
-      if (
-        action?.kind !== "approachingTrade" ||
-        action.player !== askerId ||
-        !asker
-      ) {
-        this.answering.delete(id);
-        continue;
-      }
+    for (const [id, askerId] of this.approaches) {
+      const asker = world.player(askerId);
       const me = world.player(id);
       const arrived = tilesNextTo(world.tiles, asker).some(
         ({ x, y }) => x === me.x && y === me.y,
       );
       if (!arrived) continue;
-      this.answering.delete(id);
-      world.clearAction(id);
+      this.endApproach(id);
       const refusal = tradeRefusal(
         this.sideOf(id),
         { ...this.sideOf(askerId), username: asker.username },
@@ -129,15 +129,22 @@ export class Trading {
       this.open.set(id, askerId);
       this.open.set(askerId, id);
       // Neither is free to walk over to anyone else now.
-      for (const player of [id, askerId]) {
-        this.answering.delete(player);
-        world.clearAction(player);
-      }
+      this.endApproach(askerId);
       world.events.push(
         { type: "tradeOpened", player: id, with: asker.username },
         { type: "tradeOpened", player: askerId, with: me.username },
       );
     }
+  }
+
+  /** The one way an approach ends: forgets it and stops the walk it began. */
+  private endApproach(answerer: string) {
+    if (!this.approaches.delete(answerer)) return;
+    if (
+      this.world.unsyncedPlayers.get(answerer)?.action?.kind ===
+      "approachingTrade"
+    )
+      this.world.clearAction(answerer);
   }
 
   private sideOf(id: string): TradeSide {
