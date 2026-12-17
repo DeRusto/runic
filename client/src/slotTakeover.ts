@@ -4,7 +4,7 @@ type SlotMenu = Parameters<OpenMenu>[1];
 
 /** How a window or spell handles an occupied inventory slot. */
 export type SlotTakeover = {
-  click: (slot: number, item: string) => void;
+  click: "menu" | ((slot: number, item: string) => void);
   menu: (slot: number, item: string) => SlotMenu;
 };
 
@@ -12,7 +12,7 @@ export type InventoryClicks = ReturnType<typeof createInventoryClicks>;
 
 /** Routes one room's inventory clicks and keeps Coin-turn and its controls in sync. */
 export function createInventoryClicks(openMenu: OpenMenu) {
-  let windowOwner: SlotTakeover | undefined;
+  const windows = new Map<"trade" | "villager", SlotTakeover>();
   let coinTurn: SlotTakeover | undefined;
   let dismissMenu: ReturnType<OpenMenu>;
   const observers: ((armed: boolean) => void)[] = [];
@@ -28,18 +28,25 @@ export function createInventoryClicks(openMenu: OpenMenu) {
     for (const observe of observers) observe(!!coinTurn);
   };
 
+  const ownerFor = () =>
+    coinTurn ?? windows.get("trade") ?? windows.get("villager");
+  const showMenu = (event: MouseEvent, choices: SlotMenu) => {
+    invalidateMenu();
+    dismissMenu = openMenu(event, choices);
+  };
+
   return {
-    openWindow(owner: SlotTakeover) {
-      windowOwner = owner;
+    openWindow(owner: SlotTakeover, kind: "trade" | "villager" = "villager") {
+      windows.set(kind, owner);
       setCoinTurn(undefined);
     },
-    closeWindow(owner: SlotTakeover) {
-      if (windowOwner !== owner) return;
-      windowOwner = undefined;
+    closeWindow(owner: SlotTakeover, kind: "trade" | "villager" = "villager") {
+      if (windows.get(kind) !== owner) return;
+      windows.delete(kind);
       setCoinTurn(undefined);
     },
     reset() {
-      windowOwner = undefined;
+      windows.clear();
       setCoinTurn(undefined);
     },
     setCoinTurn,
@@ -48,11 +55,14 @@ export function createInventoryClicks(openMenu: OpenMenu) {
       observers.push(observe);
       observe(!!coinTurn);
     },
-    click(slot: number, item: string, fallback: () => void) {
+    click(event: MouseEvent, slot: number, item: string, fallback: () => void) {
       if (!item) return;
-      const owner = coinTurn ?? windowOwner;
-      if (owner) owner.click(slot, item);
-      else fallback();
+      const owner = ownerFor();
+      if (!owner) return fallback();
+      if (owner.click !== "menu") return owner.click(slot, item);
+      const choices = owner.menu(slot, item);
+      if (choices.length === 1) choices[0]![1]();
+      else if (choices.length) showMenu(event, choices);
     },
     menu(
       event: MouseEvent,
@@ -61,12 +71,8 @@ export function createInventoryClicks(openMenu: OpenMenu) {
       fallback: () => SlotMenu,
     ) {
       if (!item) return;
-      invalidateMenu();
-      const owner = coinTurn ?? windowOwner;
-      dismissMenu = openMenu(
-        event,
-        owner ? owner.menu(slot, item) : fallback(),
-      );
+      const owner = ownerFor();
+      showMenu(event, owner ? owner.menu(slot, item) : fallback());
     },
   };
 }
