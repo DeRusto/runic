@@ -66,6 +66,12 @@ export class Trading {
   forget(id: string) {
     this.requests.delete(id);
     this.answering.delete(id);
+    // Whoever is walking over to this player has nobody to reach.
+    for (const [answerer, askerId] of this.answering) {
+      if (askerId !== id) continue;
+      this.answering.delete(answerer);
+      this.world.clearAction(answerer);
+    }
     const other = this.open.get(id);
     if (!other) return;
     const name = this.world.player(id).username;

@@ -233,3 +233,26 @@ test("an answerer who walks elsewhere before arriving opens no window", () => {
   ticks(20);
   expect(opened("a")).toEqual([]);
 });
+
+test("the asker logging out while the answerer walks over ends the walk without a crash", () => {
+  sim.queueWalk("b", { x: 5, y: 1 });
+  ticks(30);
+  sim.trade("a", "b");
+  sim.trade("b", "a");
+  ticks(1);
+  sim.removePlayer("a");
+  expect(() => ticks(20)).not.toThrow();
+  expect(opened("b")).toEqual([]);
+});
+
+test("the asker dropping while the answerer walks over opens no window", () => {
+  sim.queueWalk("b", { x: 5, y: 1 });
+  ticks(30);
+  sim.trade("a", "b");
+  sim.trade("b", "a");
+  ticks(1);
+  sim.dropPlayer("a");
+  ticks(20);
+  expect(opened("b")).toEqual([]);
+  expect(opened("a")).toEqual([]);
+});
