@@ -223,6 +223,51 @@ test("closing with no trade open does nothing", () => {
   expect(events).toEqual([]);
 });
 
+test("a walk intent closes both trade windows before the next tick", () => {
+  sim.trade("a", "b");
+  sim.trade("b", "a");
+  const before = ["a", "b"].map((id) => sim.saveOf(id)!.inventory);
+  sim.queueWalk("b", { x: 2, y: 1 });
+  expect(sim.events).toContainEqual({ type: "tradeClosed", player: "a" });
+  ticks(1);
+  expect(closed("b")).toHaveLength(1);
+  expect(told("a")).toContain("Bob tried to walk, so the trade is cancelled.");
+  expect(told("b")).toContain("You tried to walk, so the trade is cancelled.");
+  expect(["a", "b"].map((id) => sim.saveOf(id)!.inventory)).toEqual(before);
+});
+
+test.each([
+  ["walk", () => sim.queueWalk("b", { x: 9, y: 1 }), "tried to walk"],
+  ["eat", () => sim.queueEat("b", 1), "took another action"],
+  ["drop", () => sim.queueDrop("b", 1, 1), "took another action"],
+] as const)(
+  "a %s queued before the answer still cancels the trade",
+  (_, act, reason) => {
+    sim.trade("a", "b");
+    act();
+    confirmSwap();
+    const before = inventories();
+    sim.acceptTrade("a", 3);
+    sim.acceptTrade("b", 3);
+    ticks(1);
+    expect(opened("b")).toHaveLength(1);
+    expectCancellation(`You ${reason}`, `Bob ${reason}`, "b");
+    expect(inventories()).toEqual(before);
+  },
+);
+
+test("an already running walk cancels the trade on the next step", () => {
+  sim.queueWalk("b", { x: 9, y: 1 });
+  ticks(1);
+  expect(sim.state.players.get("b")!.x).toBe(2);
+  confirmSwap();
+  const before = inventories();
+  ticks(2);
+  expect(opened("b")).toHaveLength(1);
+  expectCancellation("You continued walking", "Bob continued walking", "b");
+  expect(inventories()).toEqual(before);
+});
+
 test("once closed, both can trade again", () => {
   sim.trade("a", "b");
   sim.trade("b", "a");
@@ -235,15 +280,20 @@ test("once closed, both can trade again", () => {
   expect(told("b")).toEqual(["Ann wishes to trade with you."]);
 });
 
-test("a disconnect closes the other player's window with a line", () => {
-  sim.trade("a", "b");
-  sim.trade("b", "a");
-  ticks(1);
+test("a disconnect closes both windows before the final save", () => {
+  confirmSwap();
+  const before = inventories();
   events = [];
-  sim.removePlayer("a");
+  let saved = false;
+  sim.removePlayer("a", (save) => {
+    expect(sim.events).toContainEqual({ type: "tradeClosed", player: "a" });
+    expect(inventories()).toEqual(before);
+    expect(save).toMatchObject(before[0]!);
+    saved = true;
+  });
   ticks(1);
-  expect(closed("b")).toHaveLength(1);
-  expect(told("b")).toEqual(["Ann left, so the trade is cancelled."]);
+  expect(saved).toBe(true);
+  expectCancellation("You lost connection", "Ann lost connection", "a");
 });
 
 test("a dropped connection closes the other player's window too", () => {
@@ -255,6 +305,93 @@ test("a dropped connection closes the other player's window too", () => {
   ticks(1);
   expect(closed("b")).toHaveLength(1);
 });
+
+test.each([
+  ["attack", () => sim.queueTarget("b", "0")],
+  ["gather", () => sim.queueGather("b", "herblaw", "9,1")],
+  ["visit", () => sim.queueVisit("b", "aldous")],
+  ["eat", () => sim.queueEat("b", 1)],
+  ["equip", () => sim.equip("b", 1)],
+  ["drop", () => sim.queueDrop("b", 1, 1)],
+  ["cast", () => sim.queueCast("b", { spell: "coinTurn", slot: 1 })],
+] as const)(
+  "a %s intent cancels the trade without exchanging items",
+  (_, act) => {
+    sim = new Simulation(
+      parseRegion(
+        ["TTTTTTTTTTTT", "TR......Sb$T", "T..........T", "TTTTTTTTTTTT"].join(
+          "\n",
+        ),
+      ),
+      () => 0.99,
+    );
+    sim.addPlayer("a", undefined, "Ann");
+    sim.addPlayer("b", undefined, "Bob");
+    confirmSwap();
+    const before = inventories();
+    sim.acceptTrade("a", 3);
+    act();
+    sim.acceptTrade("b", 3);
+    ticks(1);
+    expectCancellation(
+      "You took another action",
+      "Bob took another action",
+      "b",
+    );
+    expect(inventories()).toEqual(before);
+  },
+);
+
+test.each(["disconnect", "logout"] as const)(
+  "%s cancels the trade before saving the departing player's inventory",
+  (exit) => {
+    confirmSwap();
+    const before = inventories();
+    sim.acceptTrade("b", 3);
+    if (exit === "logout") sim.queueLogout("a");
+    else sim.dropPlayer("a");
+    sim.acceptTrade("a", 3);
+    ticks(1);
+    const reason = exit === "logout" ? "chose to log out" : "lost connection";
+    expectCancellation(`You ${reason}`, `Ann ${reason}`, "a");
+    expect(inventories()).toEqual(before);
+    if (exit === "logout") expect(sim.loggedOut).toEqual(["a"]);
+  },
+);
+
+test("an enemy hit shuts both trade windows without exchanging either offer", () => {
+  sim = new Simulation(
+    parseRegion(["TTTTTT", "TR.K.T", "T....T", "TTTTTT"].join("\n")),
+    () => 0,
+  );
+  sim.addPlayer("a", undefined, "Ann");
+  sim.addPlayer("b", undefined, "Bob");
+  confirmSwap();
+  const before = inventories();
+  sim.acceptTrade("b", 3);
+  ticks(6);
+  expectCancellation("You took a hit", "Ann took a hit", "a");
+  expect(inventories()).toEqual(before);
+});
+
+const inventories = () =>
+  ["a", "b"].map((id) => {
+    const { inventory, inventoryCounts } = sim.saveOf(id)!;
+    return {
+      inventory: [...inventory],
+      inventoryCounts: [...(inventoryCounts ?? [])],
+    };
+  });
+
+function expectCancellation(self: string, other: string, actor: "a" | "b") {
+  expect(closed("a")).toHaveLength(1);
+  expect(closed("b")).toHaveLength(1);
+  expect(told(actor)).toContain(`${self}, so the trade is cancelled.`);
+  expect(told(actor === "a" ? "b" : "a")).toContain(
+    `${other}, so the trade is cancelled.`,
+  );
+  expect(events.some((e) => e.type === "tradeCompleted")).toBe(false);
+}
 
 test("an asker who left before the answer leaves nothing to answer", () => {
   sim.trade("a", "b");
@@ -598,7 +735,7 @@ test("players can complete the same swap in the Wilderness", () => {
   expect(told("b")).toContain("Trade complete.");
 });
 
-test("queued drops and eats cannot act on the items received in a trade", () => {
+test("a drop queued during confirmation cancels the swap but still drops the original item", () => {
   const ann = sim.state.players.get("a")!;
   const bob = sim.state.players.get("b")!;
   ann.inventory[0] = "berry";
@@ -612,12 +749,12 @@ test("queued drops and eats cannot act on the items received in a trade", () => 
   sim.acceptTrade("a", 2);
   sim.acceptTrade("b", 2);
   sim.acceptTrade("b", 3);
-  sim.queueEat("b", 0);
   sim.queueDrop("a", 0, 1);
   sim.acceptTrade("a", 3);
 
   ticks(1);
 
-  expect(ann.inventory[0]).toBe("herb");
-  expect(bob.inventory[0]).toBe("berry");
+  expect(ann.inventory[0]).toBe("");
+  expect(bob.inventory[0]).toBe("herb");
+  expectCancellation("You took another action", "Ann took another action", "a");
 });

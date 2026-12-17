@@ -5,6 +5,7 @@ import { die } from "./death.ts";
 import type { Enemies } from "./enemies.ts";
 import type { PlayerAttackAction } from "./playerAttackAction.ts";
 import { isWardedAgainst } from "./prayers.ts";
+import type { Trading } from "./trading.ts";
 import type { VillagerWindows } from "./villagerWindows.ts";
 import type { World } from "./worldContext.ts";
 
@@ -14,6 +15,7 @@ export class Fighting {
     private readonly world: World,
     private readonly enemies: Enemies,
     private readonly windows: VillagerWindows,
+    private readonly trading: Trading,
     private readonly attacks: PlayerAttackAction,
   ) {}
 
@@ -65,7 +67,10 @@ export class Fighting {
       blocked,
       critical,
     });
-    if (hit) this.windows.hit(playerId);
+    if (hit) {
+      this.windows.hit(playerId);
+      this.trading.cancel(playerId, "took a hit");
+    }
     if (player.health === 0) die(this.world, this.attacks, playerId, player);
     else this.attacks.fightBack(playerId, enemyId);
   }
