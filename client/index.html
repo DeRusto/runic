@@ -318,9 +318,11 @@
         background: linear-gradient(#1d1610, #120d09);
         box-shadow: 0 2px 8px #000a;
       }
-      #slot-menu[hidden],
-      body:has(#slot-menu:not([hidden])) #tooltip {
+      #slot-menu[hidden] {
         display: none;
+      }
+      body:has(#slot-menu:not([hidden])) #tooltip {
+        visibility: hidden;
       }
       #slot-menu button {
         padding: 4px 12px;
@@ -1271,9 +1273,7 @@
       #trade-change {
         margin: 4px 0 0;
         color: #f0c776;
-      }
-      #trade-change:empty {
-        display: none;
+        min-height: 1em;
       }
       #pile-rows {
         display: flex;

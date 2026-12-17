@@ -424,4 +424,30 @@ test("an offer change trims entries against the current inventory on both sides"
     theirs: [{ item: "berry", count: 3 }],
     changed: { item: "berry", count: 3 },
   });
+  expect(offers("a").at(-1)).toEqual({
+    type: "tradeOffers",
+    player: "a",
+    yours: [{ item: "berry", count: 3 }],
+    theirs: [{ item: "herb", count: 1 }],
+    changed: { item: "herb", count: 1 },
+  });
+});
+
+test("a player who becomes Busy cannot change an open offer", () => {
+  const ann = sim.state.players.get("a")!;
+  ann.inventory[0] = "berry";
+  ann.inventoryCounts[0] = 12;
+  sim.trade("a", "b");
+  sim.trade("b", "a");
+  sim.offerTradeItem("a", 0, "berry", 5);
+  ticks(1);
+  events = [];
+
+  sim.makeBusy("a", 20, { hittable: true });
+  sim.offerTradeItem("a", 0, "berry", 5);
+  sim.withdrawTradeItem("a", 0, "berry", 5);
+  ticks(1);
+
+  expect(offers("a")).toEqual([]);
+  expect(offers("b")).toEqual([]);
 });

@@ -72,7 +72,7 @@ export const BANK_MOVE_INTENT = "bankMove";
 export const CLOSE_BANK_INTENT = "closeBank";
 /** Adds an amount of the named item from inventory, with payload `{ slot, item, amount }`. */
 export const OFFER_TRADE_ITEM_INTENT = "offerTradeItem";
-/** Removes an amount from an offer, with payload `{ index, item, amount }`. */
+/** Removes an amount from an offer, with payload `{ index, item, amount }` and the index in the player’s offer list. */
 export const WITHDRAW_TRADE_ITEM_INTENT = "withdrawTradeItem";
 /** The close trade intent's message type; it has no payload. */
 export const CLOSE_TRADE_INTENT = "closeTrade";

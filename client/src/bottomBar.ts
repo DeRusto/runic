@@ -124,6 +124,7 @@ export function showBottomBar(
     const y = anchor?.top ?? event.clientY;
     // The bar is at the bottom of the window, so the menu opens upwards.
     menu.style.top = "";
+    menu.style.left = "0px";
     menu.style.bottom = `${innerHeight - y}px`;
     menu.hidden = false;
     // A click near the top of the world has no room above, so that menu opens downwards.

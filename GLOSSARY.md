@@ -661,11 +661,11 @@ What right-clicking another player opens at the cursor: Trade, Follow, Attack, E
 _Avoid_: Context menu, player options
 
 **Trade window**:
-The two-screen offer and confirm window two players use to swap items and coins. It opens for both at once when a trade request is answered while the two are within 4 tiles of each other, and closing it, from either side, cancels the trade for both with a chat line each. It currently shows both offers and lets each player change their own.
+The two-screen offer and confirm window two players use to swap items and coins. It opens for both at once when a trade request is answered while the two are within 4 tiles of each other, and closing it, from either side, cancels the trade for both with a chat line each. The offer screen shows both offers and lets each player change their own. Confirmation and exchange come in later tickets.
 _Avoid_: Trade screen, exchange, Counter (that is the general store's)
 
 **Trade offer**:
-The items and coins a player puts forward in the trade window. Counts come from the player's inventory, where the items stay while offered. Each player can withdraw from their own offer. The other player sees the most recent change highlighted until the next change.
+The non-quest items and coins a player puts forward in the trade window. Counts come from the player's inventory, where the items stay while offered. Each player can withdraw from their own offer. The other player sees the most recent change highlighted until the next change.
 
 **Trade request**:
 An ask to trade, made from Trade on the player menu or with `/trade <name>`, and answered the same way by the asked player within 100 ticks (30 seconds). The asker and the asked must be within 4 tiles of each other, a diagonal step counting one, and neither may be in a combat lock, Busy or already trading. Answering opens the trade window at once when the two are still within 4 tiles, and nobody is walked anywhere; from farther away the answer is refused with "You need to be closer to trade."

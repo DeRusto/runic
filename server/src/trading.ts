@@ -62,7 +62,8 @@ export class Trading {
     const side = this.open.get(id);
     if (!side || !isInventorySlot(slot) || typeof item !== "string" || !item)
       return;
-    if (!Number.isSafeInteger(amount) || amount <= 0) return;
+    if (!Number.isSafeInteger(amount) || amount <= 0 || !this.world.canAct(id))
+      return;
     const player = this.world.player(id);
     if (player.inventory[slot] !== item) return;
     const refusal = tradeItemRefusal(item);
@@ -76,7 +77,8 @@ export class Trading {
   withdraw(id: string, index: number, item: string, amount: number) {
     const side = this.open.get(id);
     if (!side || !isInventorySlot(index) || typeof item !== "string") return;
-    if (!Number.isSafeInteger(amount) || amount <= 0) return;
+    if (!Number.isSafeInteger(amount) || amount <= 0 || !this.world.canAct(id))
+      return;
     if ([...side.offer.keys()][index] !== item) return;
     const current = side.offer.get(item)!;
     this.changeOffer(id, item, Math.max(0, current - amount));
