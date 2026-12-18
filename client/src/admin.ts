@@ -246,15 +246,16 @@ async function refresh() {
     showRefusal("This account is not an admin.");
     return false;
   }
+  const inspectedName = openName;
   const [players, accounts, opened, status, inspection] = await Promise.all([
     listFrom(res),
     tab === "accounts" ? accountsMatching(search.value) : null,
-    openName ? accountsMatching(openName) : null,
+    inspectedName ? accountsMatching(inspectedName) : null,
     tab === "server"
       ? adminGet("status").then((reply) => (reply?.ok ? reply.json() : null))
       : null,
-    openName
-      ? adminGet(`inspect?username=${encodeURIComponent(openName)}`).then(
+    inspectedName
+      ? adminGet(`inspect?username=${encodeURIComponent(inspectedName)}`).then(
           (reply) => (reply?.ok ? reply.json() : undefined),
         )
       : undefined,
@@ -267,8 +268,8 @@ async function refresh() {
   showOnline(players);
   if (accounts) showAccounts(accounts);
   if (status) await serverTab.show(status);
-  if (openName) {
-    const lower = openName.toLowerCase();
+  if (inspectedName && inspectedName === openName) {
+    const lower = inspectedName.toLowerCase();
     const row = (opened as AccountRow[] | null)?.find(
       (account) => account.username.toLowerCase() === lower,
     );
@@ -278,7 +279,7 @@ async function refresh() {
     );
     showDrawer(opened ? (row ? { ...row, dropped } : null) : undefined);
     showInspection(inspection);
-  } else showDrawer(undefined);
+  } else if (!openName) showDrawer(undefined);
   refreshed.textContent = `Refreshed ${new Date().toLocaleTimeString()}`;
   return true;
 }

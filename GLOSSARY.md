@@ -670,6 +670,9 @@ The non-quest items and coins a player puts forward in the trade window. Counts 
 **Trade log**:
 The record of completed trades. Each entry names both accounts, lists both trade offers and records when the players traded.
 
+**Recent trades**:
+The trade log entries in an admin's player drawer. It shows up to 20 completed trades for that player, newest first, with the time, the partner and what each side gave.
+
 **Trade cancellation**:
 Ending a trade without exchanging items. Closing the trade window, asking to walk or take another action, taking a hit, losing connection or logging out cancels the trade for both players. Both windows close and the server sends each player a chat line with the reason. Chat leaves the trade open.
 
