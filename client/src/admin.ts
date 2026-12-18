@@ -235,8 +235,12 @@ async function listFrom(res: Response | null) {
 const accountsMatching = (text: string) =>
   adminGet(`accounts?search=${encodeURIComponent(text)}`).then(listFrom);
 
+let latestRefresh = 0;
+
 /** Loads what the page shows; false once the dashboard has been refused. */
 async function refresh() {
+  const refreshId = ++latestRefresh;
+  const inspectedName = openName;
   const res = await adminGet("online");
   if (res?.status === 401) {
     showRefusal("Log in to the game first, then come back.");
@@ -246,7 +250,6 @@ async function refresh() {
     showRefusal("This account is not an admin.");
     return false;
   }
-  const inspectedName = openName;
   const [players, accounts, opened, status, inspection] = await Promise.all([
     listFrom(res),
     tab === "accounts" ? accountsMatching(search.value) : null,
@@ -268,6 +271,8 @@ async function refresh() {
   showOnline(players);
   if (accounts) showAccounts(accounts);
   if (status) await serverTab.show(status);
+  // A previous refresh can belong to an earlier opening of the same drawer.
+  if (refreshId !== latestRefresh) return true;
   if (inspectedName && inspectedName === openName) {
     const lower = inspectedName.toLowerCase();
     const row = (opened as AccountRow[] | null)?.find(

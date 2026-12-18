@@ -548,7 +548,7 @@ test("inspection shows the newest twenty completed trades from the player's side
   const partner = accountNamed("Partner")!.id;
   const inspector = accountNamed("TradeAdmin")!.id;
   const offer = [{ item: "coins", count: 15 }];
-  const otherOffer = [{ item: "logs", count: 2 }];
+  const otherOffer = [{ item: "birchLog", count: 2 }];
   const older = new Date("2026-12-15T12:00:00.000Z");
   const newer = new Date("2026-12-16T12:00:00.000Z");
   db.insert(trades)
