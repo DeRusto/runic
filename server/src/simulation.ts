@@ -45,7 +45,7 @@ import { Quests } from "./quests.ts";
 import type { PlayerSave } from "./saves.ts";
 import { applySlotIntents } from "./slotIntents.ts";
 import { Taking } from "./taking.ts";
-import { Trading } from "./trading.ts";
+import { Trading, type CompleteTrade } from "./trading.ts";
 import { castIntent } from "./utilitySpells.ts";
 import { ThievingTargets } from "./thievingTargets.ts";
 import { VillagerWindows } from "./villagerWindows.ts";
@@ -307,8 +307,8 @@ export class Simulation {
     this.trading.withdraw(id, index, item, amount);
   }
 
-  acceptTrade(id: string, revision: number) {
-    this.trading.accept(id, revision);
+  acceptTrade(id: string, revision: number, complete?: CompleteTrade) {
+    this.trading.accept(id, revision, complete);
   }
   closeTrade(id: string) {
     this.trading.close(id);

@@ -1,6 +1,15 @@
+import { matchMaker } from "@colyseus/core";
+import { accountNamed } from "./accounts.ts";
+import { sql } from "drizzle-orm";
+import { readSave, writeSave } from "./saves.ts";
+import { db } from "./db.ts";
+import { trades } from "./schema.ts";
+import type { WorldRoom } from "./WorldRoom.ts";
 import { Client, type Room } from "@colyseus/sdk";
 import {
   CHAT,
+  ACCEPT_TRADE_INTENT,
+  OFFER_TRADE_ITEM_INTENT,
   CLOSE_TRADE_INTENT,
   EVENTS,
   LOGOUT_INTENT,
@@ -127,4 +136,108 @@ test("logging out sends both players the cancellation before closing the connect
   expect(me.lines).toContain(
     "TrLeaving chose to log out, so the trade is cancelled.",
   );
+});
+
+async function confirmTrade(ownItem: string, partnerItem: string) {
+  const world = matchMaker.getLocalRoomById(me.room.roomId) as WorldRoom;
+  for (const [client, item] of [
+    [me, ownItem],
+    [them, partnerItem],
+  ] as const) {
+    const player = world.sim.state.players.get(client.room.sessionId)!;
+    player.inventory[0] = item;
+    player.inventoryCounts[0] = 1;
+  }
+  me.room.send(CHAT, "/trade TrThem");
+  await vi.waitFor(() =>
+    expect(them.lines).toContain("TrMe wishes to trade with you."),
+  );
+  them.room.send(CHAT, "/trade TrMe");
+  await vi.waitFor(() => expect(windowOpenFor(me)).toBe(true));
+  me.room.send(OFFER_TRADE_ITEM_INTENT, { slot: 0, item: ownItem, amount: 1 });
+  them.room.send(OFFER_TRADE_ITEM_INTENT, {
+    slot: 0,
+    item: partnerItem,
+    amount: 1,
+  });
+  for (const screen of ["offer", "confirm"]) {
+    await vi.waitFor(() =>
+      expect(me.events).toContainEqual(
+        expect.objectContaining({
+          type: "tradeOffers",
+          screen,
+          yours: [{ item: ownItem, count: 1 }],
+          theirs: [{ item: partnerItem, count: 1 }],
+        }),
+      ),
+    );
+    const offer = [...me.events]
+      .reverse()
+      .find((e) => e.type === "tradeOffers");
+    if (offer?.type !== "tradeOffers") throw new Error("Missing offers");
+    me.room.send(ACCEPT_TRADE_INTENT, offer.revision);
+    await vi.waitFor(() =>
+      expect(me.events).toContainEqual(
+        expect.objectContaining({
+          type: "tradeOffers",
+          screen,
+          accepted: true,
+        }),
+      ),
+    );
+    them.room.send(ACCEPT_TRADE_INTENT, offer.revision);
+  }
+}
+
+test("a completed trade immediately saves both inventories and logs both offers", async () => {
+  await confirmTrade("berry", "herb");
+  await vi.waitFor(() => expect(windowClosedFor(me)).toBe(true));
+  const mine = accountNamed("TrMe")!.id;
+  const other = accountNamed("TrThem")!.id;
+  expect(readSave(mine)?.inventory[0]).toBe("herb");
+  expect(readSave(other)?.inventory[0]).toBe("berry");
+  expect(db.select().from(trades).all()).toEqual([
+    expect.objectContaining({
+      tradedAt: expect.any(Date),
+      accountId: other,
+      otherAccountId: mine,
+      offer: [{ item: "herb", count: 1 }],
+      otherOffer: [{ item: "berry", count: 1 }],
+    }),
+  ]);
+});
+
+test("a rejected trade log rolls back both saves and tells both players", async () => {
+  const world = matchMaker.getLocalRoomById(me.room.roomId) as WorldRoom;
+  const accountIds = [accountNamed("TrMe")!.id, accountNamed("TrThem")!.id];
+  const sessions = [me.room.sessionId, them.room.sessionId];
+  const originalItems = ["herb", "berry"];
+  for (const [index, session] of sessions.entries()) {
+    const save = world.sim.saveOf(session)!;
+    save.inventory[0] = originalItems[index]!;
+    save.inventoryCounts![0] = 1;
+    writeSave(accountIds[index]!, save);
+  }
+  const before = accountIds.map(readSave);
+  const logs = db.select().from(trades).all();
+  db.run(sql`CREATE TEMP TRIGGER reject_trade BEFORE INSERT ON trades
+    BEGIN SELECT RAISE(ABORT, 'trade rejected'); END`);
+  try {
+    await confirmTrade("herb", "berry");
+    await vi.waitFor(() => {
+      for (const player of [me, them]) {
+        expect(windowClosedFor(player)).toBe(true);
+        expect(player.lines).toContain(
+          "The trade could not be saved. No items changed hands.",
+        );
+      }
+    });
+    expect(sessions.map((id) => world.sim.saveOf(id)?.inventory[0])).toEqual(
+      originalItems,
+    );
+    expect(accountIds.map(readSave)).toEqual(before);
+    expect(db.select().from(trades).all()).toEqual(logs);
+  } finally {
+    db.run(sql`DROP TRIGGER reject_trade`);
+  }
 });

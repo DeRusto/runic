@@ -1,6 +1,7 @@
 import {
   ClientState,
   CloseCode,
+  logger,
   Room,
   type Client,
   type Deferred,
@@ -71,10 +72,11 @@ import {
   type Tile,
 } from "@runic/shared";
 import { accountForToken, recordLastOnline } from "./accounts.ts";
-import { readSave, writeSave } from "./saves.ts";
+import { readSave, writeSave, writeTrade } from "./saves.ts";
 import { runCommand } from "./chatCommands.ts";
 import type { BarterIntent } from "./jory.ts";
 import { Simulation } from "./simulation.ts";
+import type { CompleteTrade } from "./trading.ts";
 import {
   ignoredBy,
   sendFriends,
@@ -193,7 +195,7 @@ export class WorldRoom extends Room {
         withdraw?.amount,
       ),
     [ACCEPT_TRADE_INTENT]: (client: Client, revision: number) =>
-      this.sim.acceptTrade(client.sessionId, revision),
+      this.sim.acceptTrade(client.sessionId, revision, this.saveTrade),
     [CLOSE_TRADE_INTENT]: (client: Client) =>
       this.sim.closeTrade(client.sessionId),
     [TAKE_INTENT]: (client: Client, groundItem: string) =>
@@ -263,10 +265,7 @@ export class WorldRoom extends Room {
           this.saveEveryone();
         this.updateViews();
         this.broadcastPatch();
-        const events = this.sim.events
-          .splice(0)
-          // Trade completion carries both offers for the room's save and log in #454.
-          .filter((event) => event.type !== "tradeCompleted");
+        const events = this.sim.events.splice(0);
         if (events.some((event) => event.type === "tradeOffers")) {
           for (const client of this.clients) {
             const visible = events.filter(
@@ -459,6 +458,35 @@ export class WorldRoom extends Room {
       writeSave(client.auth.id, save),
     );
   }
+
+  private saveTrade: CompleteTrade = (event, mine, theirs) => {
+    const client = this.clients.getById(event.player);
+    const other = this.clients.getById(event.other);
+    const mySave = this.sim.saveOf(event.player);
+    const theirSave = this.sim.saveOf(event.other);
+    if (!client || !other || !mySave || !theirSave) return false;
+
+    try {
+      writeTrade(
+        {
+          accountId: client.auth.id,
+          otherAccountId: other.auth.id,
+          offer: event.yours,
+          otherOffer: event.theirs,
+        },
+        { ...mySave, inventory: mine.items, inventoryCounts: mine.counts },
+        {
+          ...theirSave,
+          inventory: theirs.items,
+          inventoryCounts: theirs.counts,
+        },
+      );
+      return true;
+    } catch (error) {
+      logger.error("Could not save the trade", error);
+      return false;
+    }
+  };
 
   /** Saves every online player now; returns how many had a character to save. */
   saveEveryone() {

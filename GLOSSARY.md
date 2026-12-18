@@ -667,6 +667,9 @@ _Avoid_: Trade screen, exchange, Counter (that is the general store's)
 **Trade offer**:
 The non-quest items and coins a player puts forward in the trade window. Counts come from the player's inventory, where the items stay while offered. Each player can withdraw from their own offer. The other player sees the most recent change highlighted until the next change.
 
+**Trade log**:
+The record of completed trades. Each entry names both accounts, lists both trade offers and records when the players traded.
+
 **Trade cancellation**:
 Ending a trade without exchanging items. Closing the trade window, asking to walk or take another action, taking a hit, losing connection or logging out cancels the trade for both players. Both windows close and the server sends each player a chat line with the reason. Chat leaves the trade open.
 
