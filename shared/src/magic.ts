@@ -1,4 +1,4 @@
-import { rollPlayerHit } from "./combat.ts";
+import { rollPlayerHit, type PlayerDefence } from "./combat.ts";
 import { gearOf, type GearSlot } from "./gear.ts";
 import type { ItemId } from "./items.ts";
 import { rangedAttackRefusal, rangedWeaponOf } from "./ranged.ts";
@@ -202,8 +202,9 @@ export function magicHit(
   enemyHealth: number,
   random: () => number,
   accuracyBonus = 0,
+  defence?: PlayerDefence,
 ) {
-  const { damage, critical, xp } = rollPlayerHit(
+  const { xp, ...roll } = rollPlayerHit(
     magicHitOf(player),
     { style: "magic", against: targetStyle },
     player.agilityXp,
@@ -211,12 +212,12 @@ export function magicHit(
     enemyHealth,
     random,
     accuracyBonus,
+    defence,
   );
   const spell = pickedSpellOf(player);
   const base = spell ? COMBAT_SPELLS[spell].baseXp : 0;
   return {
-    damage,
-    critical,
+    ...roll,
     xp: [
       ["magicXp", base + xp],
       ["hitpointsXp", xp],

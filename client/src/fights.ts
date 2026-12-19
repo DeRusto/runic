@@ -71,6 +71,35 @@ export function showFights(room: WorldConnection) {
     if (victim && !victim.downed) victim.once(BLOCK_CLIP);
   };
 
+  /** A swing at a player, from an enemy or another player, shown on them when it connects: Blocked, or the blow and Hit_A. */
+  const showPlayerTakingBlow = (
+    id: string,
+    {
+      damage,
+      blocked,
+      critical,
+    }: { damage: number; blocked: boolean; critical: boolean },
+    contactMs: number,
+  ) => {
+    if (blocked) {
+      setTimeout(() => {
+        playerOverheads.get(id)?.pop("Blocked", "blocked");
+        showBlockClip(id);
+      }, contactMs);
+      return;
+    }
+    atContact(
+      playerOverheads.get(id),
+      damage,
+      contactMs,
+      () => {
+        const victim = playerFigures.get(id);
+        if (victim && !victim.playingOnce) victim.once("Hit_A");
+      },
+      critical,
+    );
+  };
+
   // A reconnect brings the state, just after onReconnect, but not the events missed, so a death
   // or return may be owed.
   room.onReconnect(() =>
@@ -99,7 +128,6 @@ export function showFights(room: WorldConnection) {
     for (const event of events) {
       if (event.type === "playerSwing") {
         const attacker = playerFigures.get(event.player);
-        const enemy = enemyFigures.get(event.enemy)!;
         const from = room.state.players.get(event.player);
         // The patch came just before this message, so state.tick is this swing's tick for every viewer.
         const { clip, contactMs } = swingFor(
@@ -108,12 +136,20 @@ export function showFights(room: WorldConnection) {
           room.state.tick,
         );
         // The patch may already have cleared their target, when this attack ended the fight.
-        const at = room.state.enemies.get(event.enemy);
+        const at =
+          "targetPlayer" in event
+            ? room.state.players.get(event.targetPlayer)
+            : room.state.enemies.get(event.enemy);
         if (at) attacker?.face(at);
         attacker?.once(clip);
         ownContactAt.set(event.player, Date.now() + contactMs);
         killingContactMs = contactMs;
         lastAttacker = event.player;
+        if ("targetPlayer" in event) {
+          showPlayerTakingBlow(event.targetPlayer, event, contactMs);
+          continue;
+        }
+        const enemy = enemyFigures.get(event.enemy)!;
         atContact(
           enemyOverheads.get(event.enemy),
           event.damage,
@@ -158,23 +194,7 @@ export function showFights(room: WorldConnection) {
         }
         shooter.once(clip);
         killingContactMs = contactMs;
-        if (event.blocked) {
-          setTimeout(() => {
-            playerOverheads.get(event.player)?.pop("Blocked", "blocked");
-            showBlockClip(event.player);
-          }, contactMs);
-          continue;
-        }
-        atContact(
-          playerOverheads.get(event.player),
-          event.damage,
-          contactMs,
-          () => {
-            const victim = playerFigures.get(event.player);
-            if (victim && !victim.playingOnce) victim.once("Hit_A");
-          },
-          event.critical,
-        );
+        showPlayerTakingBlow(event.player, event, contactMs);
       } else if (
         event.type === "stunned" ||
         event.type === "trapSprung" ||

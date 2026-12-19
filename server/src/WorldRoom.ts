@@ -52,6 +52,7 @@ import {
   STANCE_INTENT,
   APPEARANCE_INTENT,
   TARGET_INTENT,
+  ATTACK_PLAYER_INTENT,
   SAVE_INTERVAL_TICKS,
   SERVER_LINE,
   TAKE_INTENT,
@@ -106,6 +107,8 @@ export class WorldRoom extends Room {
       this.sim.queueWalk(client.sessionId, to),
     [TARGET_INTENT]: (client: Client, enemy: string) =>
       this.sim.queueTarget(client.sessionId, enemy),
+    [ATTACK_PLAYER_INTENT]: (client: Client, target: unknown) =>
+      this.sim.queueAttackPlayer(client.sessionId, target),
     // Typed by hand, since fromEntries loses the keys the client's send() checks against.
     ...(Object.fromEntries(
       GATHERING_SKILLS.map((skill) => [

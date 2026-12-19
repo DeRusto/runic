@@ -633,7 +633,7 @@ The one thing a player is currently doing (walking, picking, mining, chopping, f
 _Avoid_: Task, job, activity
 
 **Attack target**:
-The enemy or player a fighting action is aimed at. The server records which kind it is. The synced target is the enemy's id or the player's session id. Attack orders and retaliation currently target enemies.
+The enemy or player a fighting action is aimed at. The server records which kind it is. The synced target is the enemy's id or the player's session id. Attack on the player menu targets a player; retaliation still targets enemies only.
 
 **Lighting**:
 Making a fire from a log with a tinderbox, on the player's own tile. It takes a few ticks, and the log is burnt at once: a new click during the lighting loses it. Firemaking pays its experience when the fire appears.
@@ -676,7 +676,7 @@ An action started with `/follow <name>`: the player walks after another online p
 _Avoid_: Trail, shadow
 
 **Player menu**:
-What right-clicking another player opens at the cursor: Trade, Follow, Attack, Examine, Message and Duel, in that order. Trade sends `/trade <name>`, Follow sends `/follow <name>` and Duel sends `/duel <name>`, each with the same errors as its command. Message types `/pm <name> ` into the player's chat box and sends nothing. Examine prints the other player's name and combat level in the player's own chat box. Attack answers with a refusal in the player's own chat box until Phase 12 lifts it where its rules allow. Right-clicking yourself opens nothing.
+What right-clicking another player opens at the cursor: Trade, Follow, Attack, Examine, Message and Duel, in that order. Trade sends `/trade <name>`, Follow sends `/follow <name>` and Duel sends `/duel <name>`, each with the same errors as its command. Message types `/pm <name> ` into the player's chat box and sends nothing. Examine prints the other player's name and combat level in the player's own chat box. Attack asks the server to attack them, and the server applies the Wilderness level gap: outside the Wilderness or outside the gap, the player is told why in their own chat box (#472). Right-clicking yourself opens nothing.
 _Avoid_: Context menu, player options
 
 **Trade window**:

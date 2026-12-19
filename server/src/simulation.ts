@@ -265,6 +265,19 @@ export class Simulation {
     });
   }
 
+  /** `target` comes straight off the network, so anything but another live player's session id is ignored. The Wilderness rule is checked when the order applies (#472). */
+  queueAttackPlayer(id: string, target: unknown) {
+    if (!this.world.canAct(id)) return;
+    if (typeof target !== "string" || target === id) return;
+    const other = this.state.players.get(target);
+    if (!other || other.dead) return;
+    this.trading.cancel(id);
+    this.queuedActions.set(id, {
+      kind: "fighting",
+      target: { kind: "player", id: target },
+    });
+  }
+
   /** `target` is a player's session id, checked by the room's /follow command. */
   follow(id: string, target: string) {
     if (!this.world.canAct(id)) return;

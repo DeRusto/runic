@@ -64,37 +64,104 @@ function rollDamage(
 export const xpForDamage = (damage: number) =>
   Math.round((damage * XP_PER_DAMAGE_DEALT) / HEALTH_PER_HITPOINTS_LEVEL);
 
+/** What a player target brings against a player's hit: Avoidance points (with potions and prayers), a shield's chance to block (0 with none), armour, and whether a ward guards against the attacker's style. */
+export type PlayerDefence = Readonly<{
+  avoidance: number;
+  blockChance: number;
+  armourPercent: number;
+  warded: boolean;
+}>;
+
+/** A player target's side of a hit, from their skills and worn gear, plus `avoidanceBonus` from potions and prayers and whether their ward guards against this attack (#472). */
+export function playerDefenceOf(
+  target: { defenseXp: number; blockingXp: number } & Worn,
+  avoidanceBonus: number,
+  warded: boolean,
+): PlayerDefence {
+  const avoidance = avoidanceOf(target);
+  const block = blockOf(target);
+  return {
+    avoidance: avoidance.skill + avoidance.gear + avoidanceBonus,
+    blockChance: block ? block.shield + block.skill : 0,
+    armourPercent: armourPercentOf(target),
+    warded,
+  };
+}
+
+/** A landed hit after armour, which never turns it into 0, and then a ward's half (spec §5, Prayer spec §5). */
+function defendedDamage(
+  landed: number,
+  armourPercent: number,
+  warded: boolean,
+) {
+  const armoured =
+    landed && Math.max(1, Math.round((landed * (100 - armourPercent)) / 100));
+  return warded ? wardedDamage(armoured) : armoured;
+}
+
+/** A player's Defense experience for a swing at them that landed `landed` before armour, and Blocking experience if they blocked it. */
+export function defenderXpOf(
+  landed: number,
+  health: number,
+  blocked: boolean,
+): [XpField, number][] {
+  // From the hit before armour, so better armour doesn't slow Defense training.
+  const defenseXp = Math.round(
+    DEFENSE_XP_PER_ENEMY_SWING +
+      (Math.min(landed, health) * DEFENSE_XP_PER_DAMAGE_TAKEN) /
+        HEALTH_PER_HITPOINTS_LEVEL,
+  );
+  return [
+    ...(blocked
+      ? [["blockingXp", BLOCKING_XP_PER_BLOCK] as [XpField, number]]
+      : []),
+    ["defenseXp", defenseXp],
+  ];
+}
+
 /**
- * One player attack with these hit stats at an enemy with `enemyHealth` left, melee or ranged.
+ * One player attack with these hit stats at a target with `targetHealth` left, melee or ranged.
  * The combat triangle moves the chance for a `style` attacker against an `against` target
  * (#271); it never touches the damage. Rolls the hit, its damage, then a critical. `mightBonus` is a Might potion's, added to the hit
  * like the gear's while its buff lasts (#222). `xp` is the attack's experience before any split:
- * 6 per 100 damage, rounded once, and none for overkill, as the damage is capped at the enemy's
+ * 6 per 100 damage, rounded once, and none for overkill, as the damage is capped at the target's
  * health. `accuracyBonus` is an Accuracy prayer's points to land (Prayer spec §5).
+ * A player target's `defence` takes its Avoidance off the chance to land, may block the hit before
+ * the critical roll, and applies armour and a ward after it, as against an enemy's swing (#472).
+ * `landed` is the hit before armour and the cap, which a defender's experience reads.
  */
 export function rollPlayerHit(
   { chance, max, gear }: { chance: number; max: number; gear: number },
   { style, against }: { style: Style; against: Style },
   agilityXp: number,
   mightBonus: number,
-  enemyHealth: number,
+  targetHealth: number,
   random: () => number,
   accuracyBonus = 0,
+  defence?: PlayerDefence,
 ) {
   const rolled = rollDamage(
-    landChanceOf(chance, style, against, accuracyBonus),
+    landChanceOf(
+      chance,
+      style,
+      against,
+      accuracyBonus - (defence?.avoidance ?? 0),
+    ),
     max,
     random,
   );
-  // Only on a hit, as 0 means a miss.
-  const hit = rolled && rolled + gear + mightBonus;
+  const blocked =
+    rolled > 0 && !!defence?.blockChance && random() < defence.blockChance;
+  // Only on an unblocked hit, as 0 means a miss.
+  const hit = rolled && !blocked ? rolled + gear + mightBonus : 0;
   const critical = hit > 0 && random() < playerCritChance(agilityXp);
-  const damage = Math.min(
-    critical ? Math.round(hit * PLAYER_CRIT_MULTIPLIER) : hit,
-    enemyHealth,
-  );
+  const landed = critical ? Math.round(hit * PLAYER_CRIT_MULTIPLIER) : hit;
+  const taken = defence
+    ? defendedDamage(landed, defence.armourPercent, defence.warded)
+    : landed;
+  const damage = Math.min(taken, targetHealth);
   const xp = xpForDamage(damage);
-  return { damage, critical, xp };
+  return { damage, critical, blocked, landed, xp };
 }
 
 /**
@@ -111,8 +178,9 @@ export function playerHit(
   enemyHealth: number,
   random: () => number,
   accuracyBonus = 0,
+  defence?: PlayerDefence,
 ) {
-  const { damage, critical, xp } = rollPlayerHit(
+  const { xp, ...roll } = rollPlayerHit(
     hitOf(player),
     { style: "melee", against: targetStyle },
     player.agilityXp,
@@ -120,11 +188,11 @@ export function playerHit(
     enemyHealth,
     random,
     accuracyBonus,
+    defence,
   );
   const { attackXp, strengthXp } = meleeXpOf(stance, xp);
   return {
-    damage,
-    critical,
+    ...roll,
     xp: [
       ["attackXp", attackXp],
       ["strengthXp", strengthXp],
@@ -173,22 +241,8 @@ export function enemyHit(
     : critical
       ? Math.round(rolled * ELITE_CRIT_MULTIPLIER)
       : rolled;
-  const armoured =
-    landed &&
-    Math.max(1, Math.round((landed * (100 - armourPercentOf(player))) / 100));
-  const taken = warded ? wardedDamage(armoured) : armoured;
-  // From the hit before armour, so better armour doesn't slow Defense training.
-  const defenseXp = Math.round(
-    DEFENSE_XP_PER_ENEMY_SWING +
-      (Math.min(landed, player.health) * DEFENSE_XP_PER_DAMAGE_TAKEN) /
-        HEALTH_PER_HITPOINTS_LEVEL,
-  );
-  const xp: [XpField, number][] = [
-    ...(blocked
-      ? [["blockingXp", BLOCKING_XP_PER_BLOCK] as [XpField, number]]
-      : []),
-    ["defenseXp", defenseXp],
-  ];
+  const taken = defendedDamage(landed, armourPercentOf(player), warded);
+  const xp = defenderXpOf(landed, player.health, blocked);
   return {
     damage: Math.min(taken, player.health),
     blocked,
