@@ -368,3 +368,34 @@ test("a player crossing an obstacle can't be hit by a player, as by an enemy", (
   }
   expect(landed).toBeGreaterThan(0);
 });
+
+test("a target who leaves before the attack order applies ends it quietly", () => {
+  const sim = duo(fighter(4, MAXED_MELEE), fighter(5, MAXED_MELEE));
+  sim.queueAttackPlayer("a", "b");
+  sim.removePlayer("b");
+  expect(() => run(sim, 2)).not.toThrow();
+  expect(sim.state.players.get("a")!.action).toBe("");
+});
+
+test("a kill ends every attack aimed at the dead player on the killing tick", () => {
+  const sim = duo(
+    fighter(4, MAXED_MELEE),
+    fighter(5, { ...MAXED_MELEE, health: 100 }),
+  );
+  sim.addPlayer("c", fighter(6, MAXED_MELEE), "Cy");
+  sim.queueAttackPlayer("a", "b");
+  sim.queueAttackPlayer("c", "b");
+  let killed = false;
+  for (let tick = 0; tick < 4 && !killed; tick++) {
+    sim.tick();
+    killed = sim.events
+      .splice(0)
+      .some((event) => event.type === "playerDied" && event.player === "b");
+  }
+  expect(killed).toBe(true);
+  for (const id of ["a", "c"])
+    expect(sim.state.players.get(id)).toMatchObject({
+      action: "",
+      target: "",
+    });
+});

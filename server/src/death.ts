@@ -19,6 +19,7 @@ export function die(
   player.dead = true;
   world.clearAction(id);
   world.stopFollowersOf(id);
+  attacks.endAttacksOn({ kind: "player", id });
   // Drop on death (#119): the Toolbelt stays.
   player.inventory.forEach((_, slot) => dropFromSlot(world, id, slot));
   for (const gearSlot of GEAR_SLOTS) {

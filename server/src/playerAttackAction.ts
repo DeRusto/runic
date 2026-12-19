@@ -76,6 +76,11 @@ export class PlayerAttackAction {
   start(id: string, target: AttackTarget) {
     const player = this.world.player(id);
     if (this.stopForRefusal(id, player)) return;
+    // The target may have left or died since the order was queued.
+    if (!this.resolveTarget(target)) {
+      this.world.clearAction(id);
+      return;
+    }
     const pvp =
       target.kind === "player" && pvpRefusal(this.world, id, target.id);
     if (pvp) {
@@ -354,7 +359,6 @@ export class PlayerAttackAction {
       ranged,
       style,
     );
-    // Attacks aimed at the dead player end on their next due tick, as their target no longer resolves.
     if (target.health === 0) die(this.world, this, targetId, target);
   }
 
@@ -405,20 +409,19 @@ export class PlayerAttackAction {
     defeat: EnemyDefeat,
   ) {
     finishEnemyDeath(this.world, this.quests, enemyId, enemy, defeat);
+    this.endAttacksOn({ kind: "enemy", id: enemyId });
+  }
+
+  /** Ends every attack aimed at a target that just died, and forgets it as a last knife's target. */
+  endAttacksOn(target: AttackTarget) {
+    const isTarget = (aimed?: AttackTarget) =>
+      aimed?.kind === target.kind && aimed.id === target.id;
     for (const unsynced of this.world.unsyncedPlayers.values()) {
       const memory = this.memory.get(unsynced);
-      if (
-        memory?.ranDryAgainst?.kind === "enemy" &&
-        memory.ranDryAgainst.id === enemyId
-      )
+      if (memory && isTarget(memory.ranDryAgainst))
         memory.ranDryAgainst = undefined;
       const { action } = unsynced;
-      if (
-        action?.kind !== "fighting" ||
-        action.target.kind !== "enemy" ||
-        action.target.id !== enemyId
-      )
-        continue;
+      if (action?.kind !== "fighting" || !isTarget(action.target)) continue;
       // The tick's action sync publishes these changes after all player attacks.
       unsynced.action = undefined;
       unsynced.path = [];
