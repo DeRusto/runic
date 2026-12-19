@@ -4,6 +4,7 @@ import {
   CHAT,
   EVENTS,
   INVENTORY_SLOTS,
+  LOGOUT_INTENT,
   OFFER_TRADE_ITEM_INTENT,
   TOGGLE_DUEL_OPTION_INTENT,
   WORLD_ROOM,
@@ -32,19 +33,23 @@ beforeAll(async () => {
 });
 afterAll(() => server.gracefullyShutdown(false));
 
-async function joinWithStake(name: string, item: string) {
+async function enterWorld(client: Client) {
+  const room = await client.join(WORLD_ROOM);
+  const events: WorldEvent[] = [];
+  room.onMessage(EVENTS, (batch: WorldEvent[]) => events.push(...batch));
+  return { room, events };
+}
+
+async function joinWithStake(name: string, item: string, count = 1) {
   const client = new Client(`http://localhost:${port}`);
   client.auth.token = await testToken(port, name);
   const id = accountNamed(name)!.id;
   const save = newSave(gate);
   save.inventory[0] = item;
   save.inventoryCounts = Array<number>(INVENTORY_SLOTS).fill(0);
-  save.inventoryCounts[0] = 1;
+  save.inventoryCounts[0] = count;
   writeSave(id, save);
-  const room = await client.join(WORLD_ROOM);
-  const events: WorldEvent[] = [];
-  room.onMessage(EVENTS, (batch: WorldEvent[]) => events.push(...batch));
-  return { id, room, events, save };
+  return { id, client, save, ...(await enterWorld(client)) };
 }
 
 type Entrant = Awaited<ReturnType<typeof joinWithStake>>;
@@ -177,3 +182,53 @@ test("failure to hold the second stake leaves both inventories and positions int
     db.run(sql`DROP TRIGGER reject_stake`);
   }
 });
+
+test("a rematch tells both players their previous stakes are still held", async () => {
+  const one = await joinWithStake("DuelEve", "coins", 2);
+  const two = await joinWithStake("DuelFay", "coins", 2);
+  await acceptWithStakes(one, two, "DuelEve", "DuelFay");
+  await Promise.all(
+    [one, two].map(async ({ room, events }) => {
+      await vi.waitFor(() =>
+        expect(events).toContainEqual(
+          expect.objectContaining({
+            type: "duelStarted",
+            player: room.sessionId,
+          }),
+        ),
+      );
+      const left = new Promise<void>((resolve) =>
+        room.onLeave(() => resolve()),
+      );
+      room.send(LOGOUT_INTENT);
+      await left;
+    }),
+  );
+
+  const returnedOne = { ...one, ...(await enterWorld(one.client)) };
+  const returnedTwo = { ...two, ...(await enterWorld(two.client)) };
+  const held = () =>
+    db
+      .select()
+      .from(duelStakes)
+      .where(inArray(duelStakes.accountId, [one.id, two.id]))
+      .orderBy(duelStakes.accountId)
+      .all();
+  const before = held();
+  expect(before).toHaveLength(2);
+  expect(readSave(one.id)?.inventoryCounts?.[0]).toBe(1);
+  expect(readSave(two.id)?.inventoryCounts?.[0]).toBe(1);
+  await acceptWithStakes(returnedOne, returnedTwo, "DuelEve", "DuelFay");
+  for (const player of [returnedOne, returnedTwo]) {
+    await vi.waitFor(() =>
+      expect(player.events).toContainEqual({
+        type: "told",
+        player: player.room.sessionId,
+        line: "A stake from an earlier duel is still being held.",
+      }),
+    );
+    expect(player.events.some((e) => e.type === "duelStarted")).toBe(false);
+    expect(readSave(player.id)?.inventoryCounts?.[0]).toBe(1);
+  }
+  expect(held()).toEqual(before);
+}, 10_000);
