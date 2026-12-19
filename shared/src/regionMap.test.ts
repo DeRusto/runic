@@ -91,7 +91,7 @@ describe("Duel Arena placements", () => {
     width: 80,
     height: 64,
   };
-  const pen = { type: "duelPen", ...at(1, 1), width: 48, height: 48 };
+  const pen = { type: "duelPen", ...at(1, 1), width: 64, height: 48 };
   const gate = { type: "arenaGate", ...at(2, 0), point: true };
   const arena = (objects: object[], gateGround = 1) =>
     mapWith({
@@ -122,6 +122,12 @@ describe("Duel Arena placements", () => {
       duelFence: true,
       blocks: true,
     });
+  });
+
+  it("refuses a pen without separate tiles for both duellists", () => {
+    expect(() => load(arena([grounds, { ...pen, width: 48 }, gate]))).toThrow(
+      "a duel pen needs two floor tiles",
+    );
   });
 
   it("refuses a pen with only part of its rectangle inside the grounds", () => {

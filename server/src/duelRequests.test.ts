@@ -395,24 +395,40 @@ test("a missing stake cancels the duel at the final Accept", () => {
   );
 });
 
-test("the final Accept is refused when every pen has filled since the window opened", () => {
-  sim.addPlayer("c", undefined, "Cid");
-  sim.addPlayer("d", undefined, "Dee");
+test("the final Accept leaves the stake in place when other duels filled every pen", () => {
+  const ann = sim.state.players.get("a")!;
+  ann.inventory[0] = "berry";
+  ann.inventoryCounts[0] = 1;
   openDuel();
-  sim.acceptTrade("a", 0);
-  sim.acceptTrade("b", 0);
+  sim.offerTradeItem("a", 0, "berry", 1);
   sim.acceptTrade("a", 1);
-  ticks();
-  for (const [id, pen] of [
-    ["c", 0],
-    ["d", 1],
-  ] as const)
-    standAt(id, PEN_FLOORS[pen]!);
   sim.acceptTrade("b", 1);
+  sim.acceptTrade("a", 2);
+
+  for (const [one, two] of [
+    ["c", "d"],
+    ["e", "f"],
+  ] as const) {
+    sim.addPlayer(one);
+    sim.addPlayer(two);
+    sim.trade(one, two, "duel");
+    sim.trade(two, one, "duel");
+    for (const revision of [0, 1]) {
+      sim.acceptTrade(one, revision);
+      sim.acceptTrade(two, revision);
+    }
+  }
+  ticks();
+  expect(events.filter((e) => e.type === "duelStarted")).toHaveLength(4);
+  expect([sim.saveOf("d")?.x, sim.saveOf("f")?.x]).toEqual([5, 9]);
+
+  sim.acceptTrade("b", 2);
   ticks();
   expect(told("b").at(-1)).toBe("The arena is full.");
   expect(closed("b")).toEqual([]);
   expect(offers("b").at(-1)).toMatchObject({ accepted: false });
+  expect(ann.inventory[0]).toBe("berry");
+  expect(sim.saveOf("a")).toMatchObject(RESPAWN);
 });
 
 test("duellists can hit across a level gap above 15, but outsiders cannot hit either way", () => {
@@ -454,6 +470,10 @@ test("duellists can hit across a level gap above 15, but outsiders cannot hit ei
     }),
   );
   expect(bob.health).toBeLessThan(bob.maxHealth);
+  ticks(100);
+  expect(bob.health).toBe(1);
+  expect(bob.dead).toBe(false);
+  expect(bob.equipment.body).toBe("leafTunic");
 });
 
 test("entering the pen closes a villager window", () => {

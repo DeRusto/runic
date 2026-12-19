@@ -42,12 +42,18 @@ export class Duels {
   }
 
   /** Why these players can't ask for or agree a duel where they stand, or undefined. */
-  refusal(ids: [string, string], pen = this.freePen()) {
+  refusal(ids: [string, string]) {
+    const pen = this.penFor(ids);
+    if (typeof pen === "string") return pen;
+  }
+
+  private penFor(ids: [string, string]): Pen | string {
+    const pen = this.freePen();
     const bothOnGrounds = ids.every((id) => {
       const { x, y } = this.world.player(id);
       return this.world.tiles[y]?.[x]?.duelArena;
     });
-    return duelArenaRefusal(bothOnGrounds, pen !== undefined);
+    return duelArenaRefusal(bothOnGrounds, pen !== undefined) ?? pen!;
   }
 
   inDuel(id: string) {
@@ -84,13 +90,11 @@ export class Duels {
     save?: SaveDuel,
   ) {
     const [one, two] = entrants;
-    const pen = this.freePen();
-    const refusal = this.refusal([one.id, two.id], pen);
-    if (refusal) {
-      this.world.tell(one.id, refusal);
+    const pen = this.penFor([one.id, two.id]);
+    if (typeof pen === "string") {
+      this.world.tell(one.id, pen);
       return "refused";
     }
-    if (!pen) return "refused";
     if (
       save &&
       !save([
