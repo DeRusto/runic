@@ -361,12 +361,10 @@ export class PlayerAttackAction {
       ranged,
       style,
     );
-    if (damage > 0 || blocked) {
-      const lastHitTick = this.world.state.tick;
-      this.world.unsynced(id).playerOpponent = { id: targetId, lastHitTick };
-      this.world.unsynced(targetId).playerOpponent = { id, lastHitTick };
-      this.onPlayerHit(targetId);
-    }
+    const lastSwingTick = this.world.state.tick;
+    this.world.unsynced(id).playerOpponent = { id: targetId, lastSwingTick };
+    this.world.unsynced(targetId).playerOpponent = { id, lastSwingTick };
+    if (damage > 0 || blocked) this.onPlayerHit(targetId);
     if (target.health === 0) die(this.world, this, targetId, target);
     else this.fightBack(targetId, { kind: "player", id });
   }

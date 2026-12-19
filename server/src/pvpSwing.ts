@@ -10,7 +10,7 @@ import { attackBoostsOf, avoidanceBoostOf } from "./boosts.ts";
 import { isWardedAgainst } from "./prayers.ts";
 import type { SyncedPlayer, World } from "./worldContext.ts";
 
-/** Clears both sides of a pairing when one player dies, returns or leaves. */
+/** Clears both sides of a pairing when one player dies, respawns, leaves or times out. */
 export function endPlayerPairing(world: World, id: string) {
   const player = world.unsyncedPlayers.get(id);
   const opponent = player?.playerOpponent;
@@ -20,7 +20,7 @@ export function endPlayerPairing(world: World, id: string) {
   if (other?.playerOpponent?.id === id) other.playerOpponent = undefined;
 }
 
-/** Why one player may not attack another now, or undefined when they may. */
+/** Checks whether an attack is allowed and clears expired pairings as they are checked. */
 export function pvpRefusal(world: World, attackerId: string, targetId: string) {
   const fighter = (id: string) => {
     const player = world.player(id);
@@ -37,7 +37,7 @@ export function pvpRefusal(world: World, attackerId: string, targetId: string) {
   const opponentOf = (id: string) => {
     const opponent = world.unsynced(id).playerOpponent;
     if (!opponent) return;
-    if (world.state.tick < opponent.lastHitTick + COMBAT_LOCK_TICKS)
+    if (world.state.tick < opponent.lastSwingTick + COMBAT_LOCK_TICKS)
       return opponent.id;
     endPlayerPairing(world, id);
   };

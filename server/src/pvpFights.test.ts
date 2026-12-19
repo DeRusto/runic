@@ -12,7 +12,12 @@ import { newSave } from "./playerSave.ts";
 import { Simulation } from "./simulation.ts";
 
 /** A strip with safe ground at column 0, shallow Wilderness at 1, and deep from 2 onward. */
-function wilderness({ gap = 0, enemy = false, villager = false } = {}) {
+function wilderness({
+  gap = 0,
+  enemy = false,
+  villager = false,
+  roll = 0,
+} = {}) {
   const tiles = parseRegion("R......\n.......");
   for (const row of tiles)
     row.forEach((tile, x) => {
@@ -20,7 +25,7 @@ function wilderness({ gap = 0, enemy = false, villager = false } = {}) {
     });
   if (enemy) tiles[0]![4]!.enemy = "skeleton";
   if (villager) tiles[1]![1]!.villager = "aldous";
-  const sim = new Simulation(tiles, () => 0);
+  const sim = new Simulation(tiles, () => roll);
   sim.addPlayer("a", newSave({ x: 3, y: 1 }), "Ann");
   sim.addPlayer(
     "b",
@@ -243,4 +248,45 @@ test("a player who starts lighting a fire on the hit tick keeps lighting it", ()
   expect(sim.state.players.get("b")!.action).toBe("lighting");
   ticks(LIGHTING_TICKS);
   expect(sim.state.fires.size).toBe(1);
+});
+
+test("a fight stays one-on-one while both players keep missing", () => {
+  const { sim, ticks } = wilderness({ roll: 0.99 });
+  const miss = expect.objectContaining({
+    type: "playerSwing",
+    player: "a",
+    targetPlayer: "b",
+    damage: 0,
+    blocked: false,
+  });
+  const refusal = {
+    type: "told",
+    player: "c",
+    line: "They're already fighting someone else.",
+  };
+  sim.queueAttackPlayer("a", "b");
+  expect(ticks()).toContainEqual(miss);
+
+  sim.queueAttackPlayer("c", "b");
+  expect(ticks()).toContainEqual(refusal);
+
+  expect(ticks(COMBAT_LOCK_TICKS)).toContainEqual(miss);
+  sim.queueAttackPlayer("c", "b");
+  expect(ticks()).toContainEqual(refusal);
+});
+
+test("removing a player frees their opponent to fight someone else", () => {
+  const { sim, ticks } = wilderness();
+  sim.queueAttackPlayer("a", "b");
+  ticks();
+  sim.removePlayer("b");
+
+  sim.queueAttackPlayer("c", "a");
+  expect(ticks()).toContainEqual(
+    expect.objectContaining({
+      type: "playerSwing",
+      player: "c",
+      targetPlayer: "a",
+    }),
+  );
 });

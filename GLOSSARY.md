@@ -60,7 +60,7 @@ The most two players' combat levels may differ for them to fight in the Wilderne
 _Avoid_: Level range, PvP range
 
 **Player opponent**:
-The other player in a Wilderness fight. A hit pairs the two players, and only they can attack each other until the pairing ends. A pairing ends when either player dies or respawns, or when a full combat lock passes without a hit between them. Enemies can still join the fight (#473).
+The other player in a Wilderness fight. A swing, shot or cast pairs the two players even if it misses. The pairing ends when either player dies, respawns or leaves the game, or when a full combat lock passes without another attack between them. Enemies can still join the fight (#473).
 
 **Duel**:
 A fight two players agree to in a Duel pen, for a stake and options they set in the Duel window. Either player asks from Duel on the player menu or with `/duel <name>`, and the other answers the same way within 100 ticks (30 seconds), under the trade request's rules. Both players must stand on the Duel Arena grounds ("You can only duel at the Duel Arena."), and a pen must be free ("The arena is full."). Losing a duel costs only the stake (#470).

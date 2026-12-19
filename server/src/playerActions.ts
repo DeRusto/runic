@@ -120,8 +120,8 @@ export type UnsyncedPlayer = {
   prayerDrainCarried?: number;
   /** The combat lock runs until this tick. */
   lockEndTick: number;
-  /** The current player opponent and the last tick either landed a hit. */
-  playerOpponent?: { id: string; lastHitTick: number };
+  /** The current player opponent and the last tick either attacked the other. */
+  playerOpponent?: { id: string; lastSwingTick: number };
   /** The last tick a Skeleton Mage's hold keeps the player from stepping, if one landed (#335). Not saved: leaving ends it. */
   heldUntilTick?: number;
   /** A stun or an Agility crossing (#236). Not saved: leaving ends it. */
