@@ -257,7 +257,10 @@ export class Simulation {
     const target = this.state.enemies.get(enemy);
     if (!target || target.state === "dead") return;
     this.trading.cancel(id);
-    this.queuedActions.set(id, { kind: "fighting", enemy });
+    this.queuedActions.set(id, {
+      kind: "fighting",
+      target: { kind: "enemy", id: enemy },
+    });
   }
 
   /** `target` is a player's session id, checked by the room's /follow command. */
@@ -605,7 +608,7 @@ export class Simulation {
   private applyIntents() {
     for (const [id, intent] of this.queuedActions) {
       this.attacks.clearLastKnifeRetry(id);
-      if (intent.kind === "fighting") this.attacks.start(id, intent.enemy);
+      if (intent.kind === "fighting") this.attacks.start(id, intent.target);
       else this.walking.start(id, intent);
     }
     this.queuedActions.clear();

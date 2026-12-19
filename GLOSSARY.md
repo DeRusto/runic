@@ -616,6 +616,9 @@ _Avoid_: Referral, key
 The one thing a player is currently doing (walking, picking, mining, chopping, fishing, smithing, lighting or fighting); a new click replaces it.
 _Avoid_: Task, job, activity
 
+**Attack target**:
+The enemy or player a fighting action is aimed at. The server records which kind it is. The synced target is the enemy's id or the player's session id. Attack orders and retaliation currently target enemies.
+
 **Lighting**:
 Making a fire from a log with a tinderbox, on the player's own tile. It takes a few ticks, and the log is burnt at once: a new click during the lighting loses it. Firemaking pays its experience when the fire appears.
 _Avoid_: Ignite, burn (that's what a fish can do)

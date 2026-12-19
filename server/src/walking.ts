@@ -129,8 +129,8 @@ export class Walking {
       const player = this.world.state.players.get(id)!;
       const approach = this.attacks.approach(id);
       if (approach) {
-        // Re-path each step since the enemy can move.
-        const { enemy, canShootFrom } = approach;
+        // Re-path each step since the target can move.
+        const { target, canShootFrom } = approach;
         if (canShootFrom) {
           const path = pathToFirst(this.world.tiles, player, canShootFrom);
           if (!path) {
@@ -139,8 +139,8 @@ export class Walking {
           }
           unsynced.path = path;
         } else {
-          // Stop one step short of the enemy's tile (spec D1).
-          unsynced.path = findPath(this.world.tiles, player, enemy).slice(
+          // Stop one step short of the target's tile (spec D1).
+          unsynced.path = findPath(this.world.tiles, player, target).slice(
             0,
             -1,
           );
