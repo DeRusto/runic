@@ -75,6 +75,10 @@ const FACING = [
 const cobbleFit = new THREE.Matrix4()
   .makeScale(0.5, 1, 0.5)
   .multiply(new THREE.Matrix4().makeTranslation(0.5, 0, -0.5));
+const ARENA_TIMBER = new THREE.Color(0x68402a);
+const ARENA_RAIL = new THREE.Color(0xa26a40);
+const ARENA_RED = new THREE.Color(0x9e312c);
+const ARENA_GOLD = new THREE.Color(0xe7b358);
 const BUSH_WIDTH = 0.9;
 const BUSH_TINT: Record<BushKind, number> = {
   berryBush: 0xffb0b0,
@@ -477,6 +481,55 @@ export async function addRegionMeshes(scene: THREE.Scene, tiles: TileKind[][]) {
     return placements.get(geometry)!.push({ matrix, color }) - 1;
   };
 
+  const arenaBox = new THREE.BoxGeometry(1, 1, 1);
+  ownMaterials.set(arenaBox, new THREE.MeshLambertMaterial());
+  function placeArenaTile(x: number, y: number, top: number, tile: TileKind) {
+    const box = (
+      dx: number,
+      dyUp: number,
+      dy: number,
+      width: number,
+      height: number,
+      depth: number,
+      color: THREE.Color,
+    ) =>
+      place(
+        arenaBox,
+        new THREE.Matrix4()
+          .makeScale(width, height, depth)
+          .setPosition(x + dx, top + dyUp, y + dy),
+        color,
+      );
+
+    if (tile.arenaGate) {
+      for (const dx of [-0.44, 0.44]) {
+        box(dx, 0.98, 0, 0.15, 1.96, 0.2, ARENA_TIMBER);
+        box(dx, 0.13, 0, 0.21, 0.26, 0.26, ARENA_RAIL);
+      }
+      box(0, 1.9, 0, 1.13, 0.3, 0.22, ARENA_RED);
+      box(0, 2.08, 0, 1.22, 0.08, 0.27, ARENA_GOLD);
+      box(0, 1.9, 0, 0.14, 0.14, 0.24, ARENA_GOLD);
+    }
+    if (tile.duelFence) {
+      box(0, 0.45, 0, 0.15, 0.9, 0.15, ARENA_TIMBER);
+      // Each rail reaches halfway to the next post, including at the pen's corners.
+      for (const { dx, dy } of FACING) {
+        const next = tiles[y + dy]?.[x + dx];
+        if (!next?.duelFence || next.duelPen !== tile.duelPen) continue;
+        for (const railY of [0.32, 0.65])
+          box(
+            dx / 4,
+            railY,
+            dy / 4,
+            dx ? 0.5 : 0.09,
+            0.11,
+            dy ? 0.5 : 0.09,
+            ARENA_RAIL,
+          );
+      }
+    }
+  }
+
   /** Where each part of a site is drawn, by its tile's id, and the tint it takes when run out. A part with `only` shows, untinted and full size, at that look alone. */
   const runOutSlots = new Map<
     string,
@@ -581,6 +634,7 @@ export async function addRegionMeshes(scene: THREE.Scene, tiles: TileKind[][]) {
             .multiply(cobbleFit),
         );
       }
+      if (tile.duelFence || tile.arenaGate) placeArenaTile(x, y, top, tile);
       const { prop, station, house } = tile;
       const site = SITE_FIELDS.find((field) => tile[field]);
       if (station) footprints[station].push(new THREE.Vector3(x, top, y));

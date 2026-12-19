@@ -120,6 +120,9 @@ const IS = {
   boneyardStrongbox: (tile) => tile.strongbox === "boneyard",
   hollowStrongbox: (tile) => tile.strongbox === "hollow",
   house: (tile) => !!tile.house,
+  duelArena: (tile) => !!tile.duelArena,
+  duelPen: (tile) => tile.duelPen !== undefined,
+  arenaGate: (tile) => !!tile.arenaGate,
   shallow: (tile) => tile.wilderness === "shallow",
   deep: (tile) => tile.wilderness === "deep",
 } satisfies Record<string, (tile: TileKind) => boolean>;
@@ -177,10 +180,23 @@ const STATIONS_AND_BLACKSMITH = [
   "blacksmith",
 ] as const;
 const TREES = ["birch", "oak", "charwood", "greypine"] as const;
+/** The painted hills: about 32×24 tiles in the south-east corner of the south third. */
+const GRIMFELLS = { left: 95, right: 126, top: 71, bottom: 94 };
 
 describe("the region", () => {
   const respawn = tilesOf("respawn")[0]!;
   const reachable = stepsFrom(respawn);
+  /** Any pool's spot may hold a vein or bush that blocks the walk. */
+  const poolSpots = new Set(
+    pools.flatMap(({ spots }) => spots.map(({ x, y }) => key(x, y))),
+  );
+  const withoutWilderness = stepsFrom(
+    respawn,
+    (x, y) =>
+      region[y]?.[x]?.blocks !== false ||
+      !!wildernessAt(x, y) ||
+      poolSpots.has(key(x, y)),
+  );
   /** Every tile reachable on foot or by crossing a shortcut from either end (Agility spec §3). */
   const reachableByShortcut = new Set(reachable.keys());
   for (let grew = true; grew;) {
@@ -414,23 +430,56 @@ describe("the region", () => {
     );
   });
 
+  describe("the Duel Arena (#475)", () => {
+    it("places four fenced pens on the grounds between the Wilderness and the Grimfells", () => {
+      const grounds = tilesOf("duelArena");
+      const wildernessEast = Math.max(
+        ...tilesOf("shallow", "deep").map(([x]) => x),
+      );
+      expect(grounds.length).toBeGreaterThan(0);
+      expect(grounds.every(outsideWilderness)).toBe(true);
+      expect(
+        grounds.every(([x]) => x > wildernessEast && x < GRIMFELLS.left),
+      ).toBe(true);
+
+      const floorByPen = new Map<number, (readonly [number, number])[]>();
+      for (const [x, y] of tilesOf("duelPen")) {
+        const { duelPen, duelFence, duelArena } = region[y]![x]!;
+        expect(duelArena).toBe(true);
+        expect(blocks(x, y)).toBe(!!duelFence);
+        const floor = floorByPen.get(duelPen!) ?? [];
+        if (!duelFence) floor.push([x, y]);
+        floorByPen.set(duelPen!, floor);
+      }
+      expect(floorByPen.size).toBe(4);
+      for (const floor of floorByPen.values()) {
+        expect(floor.length).toBeGreaterThan(1);
+        expect(stepsFrom(floor[0]!).size).toBe(floor.length);
+      }
+    });
+
+    it("lets a player walk from the village to the Arena gate without entering the Wilderness", () => {
+      const gates = tilesOf("arenaGate");
+      expect(gates).toHaveLength(1);
+      const [gateX, gateY] = gates[0]!;
+      expect(region[gateY]![gateX]).toMatchObject({
+        duelArena: true,
+        blocks: false,
+      });
+      expect(withoutWilderness.has(key(gateX, gateY))).toBe(true);
+      for (const [x, y] of tilesOf("duelArena")) {
+        if (blocks(x, y)) continue;
+        expect(withoutWilderness.has(key(x, y))).toBe(!region[y]![x]!.duelPen);
+      }
+    });
+  });
+
   describe("the Grimfells (#386)", () => {
-    /** The painted hills: about 32×24 tiles in the south-east corner of the south third. */
-    const GRIMFELLS = { left: 95, right: 126, top: 71, bottom: 94 };
     const inGrimfells = ([x, y]: readonly [number, number]) =>
       x >= GRIMFELLS.left &&
       x <= GRIMFELLS.right &&
       y >= GRIMFELLS.top &&
       y <= GRIMFELLS.bottom;
-    /** Any pool's spot may hold a vein or bush that blocks, so the walk can't count on crossing one. */
-    const poolSpots = new Set(
-      pools.flatMap(({ spots }) => spots.map(({ x, y }) => key(x, y))),
-    );
-    const withoutWilderness = stepsFrom(
-      respawn,
-      (x, y) =>
-        blocks(x, y) || !!wildernessAt(x, y) || poolSpots.has(key(x, y)),
-    );
 
     it("keeps every Duskite vein spot on the hills, in one pool of Mining 30 veins", () => {
       expect(

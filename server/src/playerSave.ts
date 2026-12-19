@@ -191,6 +191,12 @@ export function loginSave(
   const respawn = respawnTile(tiles);
   if (!saved) return newSave(respawn);
   const tile = tiles[saved.y]?.[saved.x];
+  // A save from before the arena was built may be inside a fenced pen.
+  if (tile?.duelPen !== undefined) {
+    const y = tiles.findIndex((row) => row.some((tile) => tile.arenaGate));
+    if (y >= 0)
+      return { ...saved, x: tiles[y]!.findIndex((tile) => tile.arenaGate), y };
+  }
   if (tile && !tile.blocks) return saved;
   // A pooled site may have come back on the spot they logged out on.
   const nearest = sites.has(siteId(saved))
