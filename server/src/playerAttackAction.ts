@@ -96,13 +96,7 @@ export class PlayerAttackAction {
   fightBack(id: string, target: AttackTarget) {
     const player = this.world.player(id);
     const unsynced = this.world.unsynced(id);
-    if (
-      player.action !== "" ||
-      unsynced.action?.kind === "fighting" ||
-      unsynced.path.length ||
-      unsynced.dropped ||
-      this.world.isBusy(id)
-    )
+    if (player.action !== "" || unsynced.dropped || this.world.isBusy(id))
       return;
     const ranDryAgainst = this.memory.get(unsynced)?.ranDryAgainst;
     if (

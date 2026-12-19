@@ -1,6 +1,7 @@
 import {
   COMBAT_LOCK_TICKS,
   FIGHT_BACK_DELAY_TICKS,
+  LIGHTING_TICKS,
   parseRegion,
   SWING_INTERVAL_TICKS,
   xpForLevel,
@@ -220,4 +221,26 @@ test("a killing hit frees the survivor to fight another player immediately", () 
       targetPlayer: "a",
     }),
   );
+});
+
+test("a player who starts lighting a fire on the hit tick keeps lighting it", () => {
+  const { sim, ticks } = wilderness();
+  const saved = sim.saveOf("b")!;
+  sim.removePlayer("b");
+  saved.inventory[0] = "birchLog";
+  saved.inventoryCounts![0] = 1;
+  sim.addPlayer("b", { ...saved, tools: ["tinderbox"] }, "Bob");
+
+  sim.queueLight("b", 0);
+  sim.queueAttackPlayer("a", "b");
+  expect(ticks()).toContainEqual(
+    expect.objectContaining({
+      type: "playerSwing",
+      player: "a",
+      targetPlayer: "b",
+    }),
+  );
+  expect(sim.state.players.get("b")!.action).toBe("lighting");
+  ticks(LIGHTING_TICKS);
+  expect(sim.state.fires.size).toBe(1);
 });

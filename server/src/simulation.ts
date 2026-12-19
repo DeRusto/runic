@@ -620,8 +620,9 @@ export class Simulation {
     this.trading.advance();
     this.thieving.advance();
     this.taking.advance();
-    this.attacks.advance();
+    // Retaliation reads the player's action after this tick's orders and movement.
     this.walking.syncActions();
+    this.attacks.advance();
     this.fighting.advanceEnemies();
     advancePlayerTimers(this.world, this.eating, this.quests);
     this.sites.advance();
