@@ -333,6 +333,13 @@ export type WorldEvent =
       yours: TradeOfferEntry[];
       theirs: TradeOfferEntry[];
     }
+  /** The recipient entered a pen to fight their named opponent under the agreed rules. */
+  | {
+      type: "duelStarted";
+      player: string;
+      opponent: string;
+      options: DuelOptions;
+    }
   /** The trade ended, so `player`'s window shuts; the reason comes as a told line. */
   | { type: "tradeClosed"; player: string }
   /** A failed pickpocket's hit, in hundredths of a Hitpoints level, and the stun that follows (#250). */

@@ -2,9 +2,13 @@ import {
   COINS,
   INVENTORY_SLOTS,
   loadRegion,
+  heldCount,
+  combatLevel,
+  MAX_XP,
   type WorldEvent,
 } from "@runic/shared";
 import { beforeEach, expect, test } from "vitest";
+import { newSave } from "./playerSave.ts";
 import { Simulation } from "./simulation.ts";
 
 const RESPAWN = { x: 3, y: 5 };
@@ -14,8 +18,16 @@ const PEN_FLOORS = [
   { x: 9, y: 1 },
 ];
 
-/** Two columns of open land west of the grounds, which hold two 3 by 3 pens, each with one floor tile. */
+/** Two columns of open land west of the grounds, which hold two pens with room for both players. */
 function arena() {
+  return arenaWith([
+    { type: "duelPen", x: 4, y: 0, width: 4, height: 3 },
+    { type: "duelPen", x: 8, y: 0, width: 4, height: 3 },
+  ]);
+}
+
+/** The arena's open land and grounds, holding `pens` and any other placements. */
+function arenaWith(pens: object[]) {
   const width = 14;
   const height = 7;
   const map = {
@@ -32,8 +44,7 @@ function arena() {
         objects: [
           { type: "respawn", ...RESPAWN },
           { type: "arenaGate", x: 2, y: 5, point: true },
-          { type: "duelPen", x: 4, y: 0, width: 3, height: 3 },
-          { type: "duelPen", x: 8, y: 0, width: 3, height: 3 },
+          ...pens,
           { type: "duelArena", x: 2, y: 0, width: 12, height: 7 },
         ],
       },
@@ -55,9 +66,17 @@ const ticks = (n = 1) => {
     sim.tick();
     for (const event of sim.events.splice(0))
       if (
-        ["told", "tradeOpened", "tradeClosed", "tradeOffers"].includes(
-          event.type,
-        )
+        [
+          "told",
+          "tradeOpened",
+          "tradeClosed",
+          "tradeOffers",
+          "duelStarted",
+          "playerSwing",
+          "enemySwing",
+          "bankOpened",
+          "bankClosed",
+        ].includes(event.type)
       )
         events.push(event);
   }
@@ -279,7 +298,7 @@ test("both screens carry the options, and the confirm screen lists both stakes",
   });
 });
 
-test("both players reach the final Accept with a full inventory and an empty stake, and nothing changes hands", () => {
+test("both players enter a pen after the final Accept, even with a full inventory and an empty stake", () => {
   const bob = sim.state.players.get("b")!;
   for (let i = 0; i < INVENTORY_SLOTS; i++) {
     bob.inventory[i] = "berry";
@@ -303,10 +322,25 @@ test("both players reach the final Accept with a full inventory and an empty sta
   sim.acceptTrade("a", 2);
   ticks();
   for (const id of ["a", "b"]) {
-    expect(told(id)).toContain("Duel accepted.");
     expect(closed(id)).toHaveLength(1);
   }
-  expect(ann.inventory[0]).toBe("herb");
+  expect(heldCount(ann.inventory, ann.inventoryCounts, "herb")).toBe(0);
+  expect([ann, bob].map(({ x, y }) => ({ x, y }))).toEqual([
+    { x: 5, y: 1 },
+    { x: 6, y: 1 },
+  ]);
+  expect(events).toContainEqual({
+    type: "duelStarted",
+    player: "a",
+    opponent: "Bob",
+    options: NO_OPTIONS,
+  });
+  expect(events).toContainEqual({
+    type: "duelStarted",
+    player: "b",
+    opponent: "Ann",
+    options: NO_OPTIONS,
+  });
   expect(bob.inventory.every((item) => item === "berry")).toBe(true);
 });
 
@@ -369,22 +403,164 @@ test("a missing stake cancels the duel at the final Accept", () => {
   );
 });
 
-test("the final Accept is refused when every pen has filled since the window opened", () => {
-  sim.addPlayer("c", undefined, "Cid");
-  sim.addPlayer("d", undefined, "Dee");
+test("the final Accept leaves the stake in place when other duels filled every pen", () => {
+  const ann = sim.state.players.get("a")!;
+  ann.inventory[0] = "berry";
+  ann.inventoryCounts[0] = 1;
   openDuel();
-  sim.acceptTrade("a", 0);
-  sim.acceptTrade("b", 0);
+  sim.offerTradeItem("a", 0, "berry", 1);
   sim.acceptTrade("a", 1);
-  ticks();
-  for (const [id, pen] of [
-    ["c", 0],
-    ["d", 1],
-  ] as const)
-    standAt(id, PEN_FLOORS[pen]!);
   sim.acceptTrade("b", 1);
+  sim.acceptTrade("a", 2);
+
+  for (const [one, two] of [
+    ["c", "d"],
+    ["e", "f"],
+  ] as const) {
+    sim.addPlayer(one);
+    sim.addPlayer(two);
+    sim.trade(one, two, "duel");
+    sim.trade(two, one, "duel");
+    for (const revision of [0, 1]) {
+      sim.acceptTrade(one, revision);
+      sim.acceptTrade(two, revision);
+    }
+  }
+  ticks();
+  expect(events.filter((e) => e.type === "duelStarted")).toHaveLength(4);
+  expect([sim.saveOf("d")?.x, sim.saveOf("f")?.x]).toEqual([5, 9]);
+
+  sim.acceptTrade("b", 2);
   ticks();
   expect(told("b").at(-1)).toBe("The arena is full.");
   expect(closed("b")).toEqual([]);
   expect(offers("b").at(-1)).toMatchObject({ accepted: false });
+  expect(ann.inventory[0]).toBe("berry");
+  expect(sim.saveOf("a")).toMatchObject(RESPAWN);
+});
+
+test("duellists can hit across a level gap above 15, but outsiders cannot hit either way", () => {
+  sim.addPlayer(
+    "a",
+    {
+      ...newSave(RESPAWN),
+      attackXp: MAX_XP,
+      strengthXp: MAX_XP,
+    },
+    "Ann",
+  );
+  sim.addPlayer("c", undefined, "Cid");
+  const ann = sim.state.players.get("a")!;
+  const bob = sim.state.players.get("b")!;
+  expect(combatLevel(ann.skills) - combatLevel(bob.skills)).toBeGreaterThan(15);
+
+  openDuel();
+  for (const revision of [0, 1]) {
+    sim.acceptTrade("a", revision);
+    sim.acceptTrade("b", revision);
+  }
+  ticks();
+  sim.queueAttackPlayer("a", "c");
+  sim.queueAttackPlayer("c", "b");
+  ticks();
+  expect(told("a")).toContain("You can only attack your duel opponent.");
+  expect(told("c")).toContain("That player is in a duel.");
+  expect(events.filter((e) => e.type === "playerSwing")).toEqual([]);
+
+  sim.queueAttackPlayer("a", "b");
+  ticks(5);
+  expect(events).toContainEqual(
+    expect.objectContaining({
+      type: "playerSwing",
+      player: "a",
+      targetPlayer: "b",
+      damage: expect.any(Number),
+    }),
+  );
+  expect(bob.health).toBeLessThan(bob.maxHealth);
+  ticks(100);
+  expect(bob.health).toBe(1);
+  expect(bob.dead).toBe(false);
+  expect(bob.equipment.body).toBe("leafTunic");
+});
+
+test("a shot that lands on a duellist held at 1 health is spent, never dropped as a miss", () => {
+  const ann = sim.state.players.get("a")!;
+  const bob = sim.state.players.get("b")!;
+  Object.assign(ann.equipment, {
+    weapon: "birchBow",
+    weaponCount: 1,
+    ammo: "copperArrow",
+    ammoCount: 5,
+  });
+  openDuel();
+  for (const revision of [0, 1]) {
+    sim.acceptTrade("a", revision);
+    sim.acceptTrade("b", revision);
+  }
+  ticks();
+  bob.health = 1;
+  sim.queueAttackPlayer("a", "b");
+  ticks(5);
+  expect(events).toContainEqual(
+    expect.objectContaining({ type: "playerSwing", player: "a", damage: 0 }),
+  );
+  expect(bob.health).toBe(1);
+  expect([...sim.state.groundItems.values()]).toEqual([]);
+});
+
+test("an enemy in the pen leaves both duellists alone but still fights an outsider beside them", () => {
+  const gorger = {
+    type: "enemyHome",
+    x: 12,
+    y: 6,
+    point: true,
+    properties: [{ name: "enemy", value: "gorger" }],
+  };
+  sim = new Simulation(
+    arenaWith([{ type: "duelPen", x: 4, y: 0, width: 7, height: 6 }, gorger]),
+    () => 0,
+  );
+  sim.addPlayer("a", undefined, "Ann");
+  sim.addPlayer("b", undefined, "Bob");
+  openDuel();
+  for (const revision of [0, 1]) {
+    sim.acceptTrade("a", revision);
+    sim.acceptTrade("b", revision);
+  }
+  // Inside the pen, beside the duellists, since a pen holds no enemy home.
+  Object.assign(sim.state.enemies.get("0")!, { x: 7, y: 3 });
+  ticks(40);
+  const enemySwings = () =>
+    events.filter((e) => e.type === "enemySwing").map((e) => e.player);
+  expect(sim.state.enemies.size).toBe(1);
+  expect(enemySwings()).toEqual([]);
+  for (const id of ["a", "b"]) {
+    const duellist = sim.state.players.get(id)!;
+    expect(duellist.health).toBe(duellist.maxHealth);
+  }
+
+  sim.addPlayer("c", undefined, "Cid");
+  standAt("c", { x: 7, y: 4 });
+  ticks(40);
+  expect(enemySwings()).not.toEqual([]);
+  expect(new Set(enemySwings())).toEqual(new Set(["c"]));
+});
+
+test("entering the pen closes a villager window", () => {
+  const tiles = arena();
+  tiles[RESPAWN.y]![RESPAWN.x + 1]!.villager = "aldous";
+  sim = new Simulation(tiles, () => 0);
+  sim.addPlayer("a");
+  sim.addPlayer("b");
+  sim.queueVisit("a", "aldous", "openBank");
+  ticks();
+  expect(events).toContainEqual({ type: "bankOpened", player: "a" });
+
+  openDuel();
+  for (const revision of [0, 1]) {
+    sim.acceptTrade("a", revision);
+    sim.acceptTrade("b", revision);
+  }
+  expect(sim.events).toContainEqual({ type: "bankClosed", player: "a" });
 });

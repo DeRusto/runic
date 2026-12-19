@@ -60,17 +60,17 @@ The most two players' combat levels may differ for them to fight in the Wilderne
 _Avoid_: Level range, PvP range
 
 **Duel**:
-A fight two players agree to in a Duel pen, for a stake and options they set in the Duel window. Either player asks from Duel on the player menu or with `/duel <name>`, and the other answers the same way within 100 ticks (30 seconds), under the trade request's rules. Both players must stand on the Duel Arena grounds ("You can only duel at the Duel Arena."), and a pen must be free ("The arena is full."). Losing a duel costs only the stake (#470).
+A fight two players agree to in a Duel pen, for a stake and options they set in the Duel window. Either player asks from Duel on the player menu or with `/duel <name>`, and the other answers the same way within 100 ticks (30 seconds), under the trade request's rules. Both players must stand on the Duel Arena grounds ("You can only duel at the Duel Arena."), and a pen must be free ("The arena is full."). When both players accept the confirm screen, the server holds their stakes and moves them to opposite sides of a free pen. Duellists can attack each other at any combat level and only their opponent can hit them (#477). Losing a duel costs only the stake (#470).
 _Avoid_: Challenge, PvP match
 
 **Duel window**:
-The trade window titled "Duel". Each player's offer is their stake, offered and withdrawn like a trade offer, with no cap, and an empty stake is allowed. An options row holds six duel options, all starting off: no food, no potions, no prayer, no magic, no ranged and no gear changes. Toggling one clears both acceptances and stays highlighted for the other player until the next change. Closing the window or its cancellation speaks of the duel. The confirm screen lists both stakes and the chosen options, and has no room check, since stakes leave and nothing arrives until the duel ends. The final Accept is refused with "The arena is full." when every pen has filled since the window opened (#476).
+The trade window titled "Duel". Each player's offer is their stake, offered and withdrawn like a trade offer, with no cap, and an empty stake is allowed. An options row holds six duel options, all starting off: no food, no potions, no prayer, no magic, no ranged and no gear changes. Toggling one clears both acceptances and stays highlighted for the other player until the next change. Closing the window or its cancellation speaks of the duel. The confirm screen lists both stakes and the chosen options, and has no room check, since stakes leave and nothing arrives until the duel ends. The final Accept is refused with "The arena is full." when every pen has filled since the window opened (#476). A stake held from an earlier duel prevents a new duel from starting. If the server cannot save the stakes, it cancels the duel with "The duel could not be saved. No stakes were taken." (#477).
 
 **Duel Arena**:
-The grounds between the Wilderness and the Grimfells, outside the Wilderness border, where duels are asked for and fought. Players can visit the gate and walk around four fenced pens (#475). A pen holds a duel while a player stands in it.
+The grounds between the Wilderness and the Grimfells, outside the Wilderness border, where duels are asked for and fought. Players can visit the gate and walk around four fenced pens (#475). A running duel occupies its pen.
 
 **Duel pen**:
-A fenced enclosure on the Duel Arena grounds. The fence blocks walking in both directions.
+A fenced enclosure on the Duel Arena grounds. The fence blocks walking in both directions. The pen has room for the duellists to start on separate tiles.
 
 **Arena gate**:
 The walkable tile at the entrance to the Duel Arena grounds.
@@ -676,7 +676,7 @@ An action started with `/follow <name>`: the player walks after another online p
 _Avoid_: Trail, shadow
 
 **Player menu**:
-What right-clicking another player opens at the cursor: Trade, Follow, Attack, Examine, Message and Duel, in that order. Trade sends `/trade <name>`, Follow sends `/follow <name>` and Duel sends `/duel <name>`, each with the same errors as its command. Message types `/pm <name> ` into the player's chat box and sends nothing. Examine prints the other player's name and combat level in the player's own chat box. Attack asks the server to attack them, and the server applies the Wilderness level gap: outside the Wilderness or outside the gap, the player is told why in their own chat box (#472). Right-clicking yourself opens nothing.
+What right-clicking another player opens at the cursor: Trade, Follow, Attack, Examine, Message and Duel, in that order. Trade sends `/trade <name>`, Follow sends `/follow <name>` and Duel sends `/duel <name>`, each with the same errors as its command. Message types `/pm <name> ` into the player's chat box and sends nothing. Examine prints the other player's name and combat level in the player's own chat box. Attack asks the server to attack them. The server allows attacks between duel opponents (#477) and between players within the Wilderness level gap (#472). A refusal appears in the player's chat box. Right-clicking yourself opens nothing.
 _Avoid_: Context menu, player options
 
 **Trade window**:

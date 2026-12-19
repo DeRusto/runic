@@ -11,7 +11,7 @@ import {
   type TradeOfferEntry,
   type WorldEvent,
 } from "@runic/shared";
-import type { DuelArena } from "./duelArena.ts";
+import type { Duels, SaveDuel } from "./duels.ts";
 import { TradeRequests } from "./tradeRequests.ts";
 import { isInventorySlot, type World } from "./worldContext.ts";
 
@@ -35,7 +35,7 @@ export type CompleteTrade = (
 /**
  * Trading between two players: the request, the answer that opens the window, and the window.
  * A duel's request and window are a trade's, with the arena's checks and an options row; its
- * final Accept moves nothing. Its state is unsynced, so the client learns of a trade only
+ * final Accept starts a duel. Its state is unsynced, so the client learns of a trade only
  * through world events and the `Player` schema gains no field.
  */
 export class Trading {
@@ -54,9 +54,13 @@ export class Trading {
 
   constructor(
     private readonly world: World,
-    private readonly arena: DuelArena,
+    private readonly duels: Duels,
   ) {
-    this.requests = new TradeRequests(world, arena, (id) => this.open.has(id));
+    this.requests = new TradeRequests(
+      world,
+      duels,
+      (id) => this.open.has(id) || duels.inDuel(id),
+    );
   }
 
   /**
@@ -147,7 +151,12 @@ export class Trading {
     this.show(id, otherTrim, ownChange);
   }
 
-  accept(id: string, revision: number, complete?: CompleteTrade) {
+  accept(
+    id: string,
+    revision: number,
+    complete?: CompleteTrade,
+    saveDuel?: SaveDuel,
+  ) {
     const side = this.open.get(id);
     if (
       !side ||
@@ -159,24 +168,42 @@ export class Trading {
     const partner = this.open.get(side.other)!;
     const { deal } = side;
     if (deal.screen === "confirm") {
+      const mine = this.inventoryAfterOffer(id);
+      const theirs = this.inventoryAfterOffer(side.other);
+      if (!mine || !theirs) return this.missing(id);
       // Stakes leave and nothing arrives until a duel ends, so a duel has no room to check.
-      const receiving = deal.kind === "trade";
-      const mine = this.preview(id, receiving);
-      const theirs = this.preview(side.other, receiving);
-      if (mine === "missing" || theirs === "missing") return this.missing(id);
       if (deal.kind === "duel") {
         if (partner.accepted) {
-          const refusal = this.arena.refusal([id, side.other]);
-          if (refusal) return this.world.tell(id, refusal);
-          return this.finish(id, "Duel accepted.", "Duel accepted.");
+          const result = this.duels.start(
+            [
+              { id, stake: this.entries(id), inventory: mine },
+              {
+                id: side.other,
+                stake: this.entries(side.other),
+                inventory: theirs,
+              },
+            ],
+            deal.options,
+            saveDuel,
+          );
+          if (result === "refused") return;
+          if (result === "unsettledStake") {
+            const line = "A stake from an earlier duel is still being held.";
+            return this.finish(id, line, line);
+          }
+          if (result === "unsaved") {
+            const line = "The duel could not be saved. No stakes were taken.";
+            return this.finish(id, line, line);
+          }
+          return this.finish(id, "The duel begins.", "The duel begins.");
         }
         side.accepted = true;
         return this.show(id);
       }
-      if (mine === "full")
+      if (!this.addOffer(mine, side.other))
         return this.world.tell(id, "You don't have room for that trade");
       if (partner.accepted) {
-        if (theirs === "full") {
+        if (!this.addOffer(theirs, id)) {
           partner.accepted = false;
           this.world.tell(side.other, "You don't have room for that trade");
           return this.show(id);
@@ -226,20 +253,24 @@ export class Trading {
     this.finish(id, line, line);
   }
 
-  /** Both inventories as the swap would leave them, or why it can't happen. Without `receiving`, only what leaves. */
-  private preview(id: string, receiving: boolean) {
+  /** The player's inventory after the offer leaves, or undefined if anything offered is missing. */
+  private inventoryAfterOffer(id: string) {
     const player = this.world.player(id);
     const items = [...player.inventory],
       counts = [...player.inventoryCounts];
     const side = this.open.get(id)!;
     for (const [item, count] of side.offer) {
-      if (heldCount(items, counts, item) < count) return "missing";
+      if (heldCount(items, counts, item) < count) return;
       removeItems(items, counts, item, count);
     }
-    if (receiving)
-      for (const [item, count] of this.open.get(side.other)!.offer)
-        if (addItems(items, counts, item, count)) return "full";
     return { items, counts };
+  }
+
+  /** Tries to fit the incoming offer into the proposed inventory. */
+  private addOffer({ items, counts }: Inventory, from: string) {
+    for (const [item, count] of this.open.get(from)!.offer)
+      if (addItems(items, counts, item, count)) return false;
+    return true;
   }
 
   /** Sends both players the window; `id` made the change, which the other sees highlighted. */
