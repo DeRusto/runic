@@ -1,7 +1,9 @@
 import {
+  DEEP_WILDERNESS_LEVEL_GAP,
   stationOf,
   tilesApart,
   WALK_TICKS_PER_TILE,
+  WILDERNESS_LEVEL_GAP,
   type Tile,
 } from "@runic/shared";
 import type { Agility } from "./agility.ts";
@@ -167,16 +169,17 @@ export class Walking {
       if (!unsynced.path.length || this.world.stopIfHeld(id)) continue;
       this.trading.cancel(id, "continued walking");
       const step = unsynced.path.shift()!;
-      const wasInWilderness =
-        !!this.world.tiles[player.y]?.[player.x]?.wilderness;
-      const isInWilderness = !!this.world.tiles[step.y]?.[step.x]?.wilderness;
+      const wasBand = this.world.tiles[player.y]?.[player.x]?.wilderness;
+      const isBand = this.world.tiles[step.y]?.[step.x]?.wilderness;
       Object.assign(player, step);
-      if (wasInWilderness !== isInWilderness)
+      if (wasBand !== isBand)
         this.world.tell(
           id,
-          isInWilderness
-            ? "You enter the Wilderness."
-            : "You leave the Wilderness.",
+          isBand === "deep"
+            ? `You enter the deep Wilderness. Players within ${DEEP_WILDERNESS_LEVEL_GAP} combat levels may attack you.`
+            : isBand === "shallow"
+              ? `You enter the Wilderness. Players within ${WILDERNESS_LEVEL_GAP} combat levels may attack you.`
+              : "You leave the Wilderness.",
         );
       unsynced.nextStepTick = this.world.state.tick + WALK_TICKS_PER_TILE;
     }

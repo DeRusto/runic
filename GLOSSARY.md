@@ -53,7 +53,7 @@ The area along the region's south edge, south-west of the Grimfells, where playe
 _Avoid_: Wild, PvP zone, field
 
 **Wilderness border**:
-The closed line of standing stones around the Wilderness. Players walk between the stones and see a chat line each time they enter or leave (#392).
+The closed line of standing stones around the Wilderness. Players walk between the stones and see a chat line each time they cross the border or move between its bands: "You enter the Wilderness. Players within 8 combat levels may attack you." on entering the shallow band, "You enter the deep Wilderness. Players within 15 combat levels may attack you." on entering the deep band, the shallow line again on stepping back into the shallow band, and "You leave the Wilderness." on leaving (#392, #474).
 
 **Wilderness level gap**:
 The most two players' combat levels may differ for them to fight in the Wilderness: 8, or 15 when both stand in the deep band. It is checked on every hit, so a player who steps out of range ends the fight (#451).
