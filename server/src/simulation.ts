@@ -47,7 +47,7 @@ import type { PlayerSave } from "./saves.ts";
 import { applySlotIntents } from "./slotIntents.ts";
 import { Taking } from "./taking.ts";
 import { Trading, type CompleteTrade } from "./trading.ts";
-import { DuelArena } from "./duelArena.ts";
+import { Duels, type SaveDuel } from "./duels.ts";
 import { castIntent } from "./utilitySpells.ts";
 import { ThievingTargets } from "./thievingTargets.ts";
 import { VillagerWindows } from "./villagerWindows.ts";
@@ -95,6 +95,7 @@ export class Simulation {
   private readonly taking: Taking;
   private readonly logouts: Logouts;
   private readonly trading: Trading;
+  private readonly duels: Duels;
   /** Players whose log out intent was accepted, for the room to disconnect. */
   readonly loggedOut: string[];
 
@@ -108,10 +109,11 @@ export class Simulation {
     this.state = this.world.state;
     this.events = this.world.events;
     this.logouts = new Logouts(this.world);
-    this.trading = new Trading(this.world, new DuelArena(this.world));
     this.loggedOut = this.logouts.loggedOut;
     this.quests = new Quests(this.world);
     this.windows = new VillagerWindows(this.world, this.quests);
+    this.duels = new Duels(this.world, this.windows);
+    this.trading = new Trading(this.world, this.duels);
     this.bank = new Bank(this.world, this.windows);
     this.store = new GeneralStore(this.world, this.windows);
     this.jory = new JoryRound(this.world, this.windows);
@@ -131,6 +133,7 @@ export class Simulation {
       this.world,
       this.enemies,
       this.quests,
+      this.duels,
     );
     this.gear = new Gear(this.world, this.attacks);
     this.eating = new Eating(this.world, this.attacks);
@@ -140,6 +143,7 @@ export class Simulation {
       this.windows,
       this.trading,
       this.attacks,
+      this.duels,
     );
     this.thieving = new ThievingTargets(this.world, this.attacks);
     this.agility = new Agility(this.world);
@@ -202,6 +206,7 @@ export class Simulation {
       this.timersOfLeavers.set(username, { nextAttemptTick, nextEatTick });
     }
     this.state.players.delete(id);
+    this.duels.forgetIfEmpty(id);
     this.world.unsyncedPlayers.delete(id);
     this.queuedActions.delete(id);
     this.world.queuedEats.delete(id);
@@ -330,8 +335,13 @@ export class Simulation {
     this.trading.withdraw(id, index, item, amount);
   }
 
-  acceptTrade(id: string, revision: number, complete?: CompleteTrade) {
-    this.trading.accept(id, revision, complete);
+  acceptTrade(
+    id: string,
+    revision: number,
+    complete?: CompleteTrade,
+    saveDuel?: SaveDuel,
+  ) {
+    this.trading.accept(id, revision, complete, saveDuel);
   }
   closeTrade(id: string) {
     this.trading.close(id);
@@ -556,7 +566,14 @@ export class Simulation {
 
   /** Comes straight off the network; see `castIntent`. */
   queueCast(id: string, intent: unknown) {
-    this.queue(id, () => castIntent(intent));
+    this.queue(id, () => {
+      const cast = castIntent(intent);
+      if (cast && cast.spell !== "coinTurn" && this.duels.inDuel(id)) {
+        this.world.tell(id, "You can't teleport out of a duel.");
+        return;
+      }
+      return cast;
+    });
   }
 
   /** `prayer` comes straight off the network; see `togglePrayer`. */

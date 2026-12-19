@@ -6,7 +6,7 @@ import {
   type TradeKind,
   type TradeSide,
 } from "@runic/shared";
-import type { DuelArena } from "./duelArena.ts";
+import type { Duels } from "./duels.ts";
 import type { World } from "./worldContext.ts";
 
 /**
@@ -22,8 +22,8 @@ export class TradeRequests {
 
   constructor(
     private readonly world: World,
-    private readonly arena: DuelArena,
-    /** Whether the player has a trade or Duel window open. */
+    private readonly arena: Duels,
+    /** Whether the player has an open window or a running duel. */
     private readonly trading: (id: string) => boolean,
   ) {}
 

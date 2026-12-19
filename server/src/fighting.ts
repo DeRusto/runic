@@ -1,6 +1,7 @@
 import { ENEMIES, enemyHit, flatPlayerOf } from "@runic/shared";
 import { avoidanceBoostOf } from "./boosts.ts";
 import { canBeHit } from "./busy.ts";
+import type { Duels } from "./duels.ts";
 import { die } from "./death.ts";
 import type { Enemies } from "./enemies.ts";
 import type { PlayerAttackAction } from "./playerAttackAction.ts";
@@ -17,6 +18,7 @@ export class Fighting {
     private readonly windows: VillagerWindows,
     private readonly trading: Trading,
     private readonly attacks: PlayerAttackAction,
+    private readonly duels: Duels,
   ) {}
 
   /** Every enemy's moves and swings; a busy player who can't be hit is left alone (#236). */
@@ -29,11 +31,14 @@ export class Fighting {
           id,
           player: this.world.player(id),
           dropped: !!dropped,
-          hittable: canBeHit(busy, tick),
+          hittable: !this.duels.inDuel(id) && canBeHit(busy, tick),
         })),
       player: (id) => this.world.state.players.get(id),
       swing: (enemyId, playerId) => {
-        if (canBeHit(this.world.unsyncedPlayers.get(playerId)?.busy, tick))
+        if (
+          !this.duels.inDuel(playerId) &&
+          canBeHit(this.world.unsyncedPlayers.get(playerId)?.busy, tick)
+        )
           this.enemySwing(enemyId, playerId);
       },
     });

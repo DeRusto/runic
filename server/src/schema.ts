@@ -214,3 +214,14 @@ export const trades = sqliteTable(
     ),
   ],
 );
+
+/** One held stake per entrant, including an empty stake. */
+export const duelStakes = sqliteTable("duel_stakes", {
+  accountId: integer("account_id")
+    .primaryKey()
+    .references(() => accounts.id),
+  opponentAccountId: integer("opponent_account_id")
+    .notNull()
+    .references(() => accounts.id),
+  stake: text({ mode: "json" }).notNull().$type<TradeOfferEntry[]>(),
+});

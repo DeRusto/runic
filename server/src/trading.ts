@@ -11,7 +11,7 @@ import {
   type TradeOfferEntry,
   type WorldEvent,
 } from "@runic/shared";
-import type { DuelArena } from "./duelArena.ts";
+import type { Duels, SaveDuel } from "./duels.ts";
 import { TradeRequests } from "./tradeRequests.ts";
 import { isInventorySlot, type World } from "./worldContext.ts";
 
@@ -35,7 +35,7 @@ export type CompleteTrade = (
 /**
  * Trading between two players: the request, the answer that opens the window, and the window.
  * A duel's request and window are a trade's, with the arena's checks and an options row; its
- * final Accept moves nothing. Its state is unsynced, so the client learns of a trade only
+ * final Accept starts a duel. Its state is unsynced, so the client learns of a trade only
  * through world events and the `Player` schema gains no field.
  */
 export class Trading {
@@ -54,9 +54,13 @@ export class Trading {
 
   constructor(
     private readonly world: World,
-    private readonly arena: DuelArena,
+    private readonly duels: Duels,
   ) {
-    this.requests = new TradeRequests(world, arena, (id) => this.open.has(id));
+    this.requests = new TradeRequests(
+      world,
+      duels,
+      (id) => this.open.has(id) || duels.inDuel(id),
+    );
   }
 
   /**
@@ -147,7 +151,12 @@ export class Trading {
     this.show(id, otherTrim, ownChange);
   }
 
-  accept(id: string, revision: number, complete?: CompleteTrade) {
+  accept(
+    id: string,
+    revision: number,
+    complete?: CompleteTrade,
+    saveDuel?: SaveDuel,
+  ) {
     const side = this.open.get(id);
     if (
       !side ||
@@ -166,9 +175,25 @@ export class Trading {
       if (mine === "missing" || theirs === "missing") return this.missing(id);
       if (deal.kind === "duel") {
         if (partner.accepted) {
-          const refusal = this.arena.refusal([id, side.other]);
-          if (refusal) return this.world.tell(id, refusal);
-          return this.finish(id, "Duel accepted.", "Duel accepted.");
+          if (mine === "full" || theirs === "full") return;
+          const result = this.duels.start(
+            [
+              { id, stake: this.entries(id), inventory: mine },
+              {
+                id: side.other,
+                stake: this.entries(side.other),
+                inventory: theirs,
+              },
+            ],
+            deal.options,
+            saveDuel,
+          );
+          if (result === "refused") return;
+          if (result === "unsaved") {
+            const line = "The duel could not be saved. No stakes were taken.";
+            return this.finish(id, line, line);
+          }
+          return this.finish(id, "The duel begins.", "The duel begins.");
         }
         side.accepted = true;
         return this.show(id);
