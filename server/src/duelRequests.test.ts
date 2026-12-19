@@ -309,3 +309,62 @@ test("both players reach the final Accept with a full inventory and an empty sta
   expect(ann.inventory[0]).toBe("herb");
   expect(bob.inventory.every((item) => item === "berry")).toBe(true);
 });
+
+test("a toggled option stays highlighted for the other player after the toggler accepts, until the next change", () => {
+  const bob = sim.state.players.get("b")!;
+  bob.inventory[0] = "berry";
+  bob.inventoryCounts[0] = 2;
+  openDuel();
+  sim.toggleDuelOption("a", "noPrayer");
+  sim.acceptTrade("a", 1);
+  ticks();
+  expect(offers("b").at(-1)).toMatchObject({
+    theyAccepted: true,
+    duel: { changed: "noPrayer" },
+  });
+  sim.offerTradeItem("b", 0, "berry", 1);
+  ticks();
+  expect(offers("b").at(-1)?.duel?.changed).toBeUndefined();
+});
+
+test.each([
+  [
+    "closing the window",
+    () => sim.closeTrade("a"),
+    "You cancel the duel.",
+    "Ann cancels the duel.",
+  ],
+  [
+    "walking",
+    () => sim.queueWalk("a", RESPAWN),
+    "You tried to walk, so the duel is cancelled.",
+    "Ann tried to walk, so the duel is cancelled.",
+  ],
+])(
+  "%s ends a Duel window with lines about the duel",
+  (_how, end, mine, theirs) => {
+    openDuel();
+    end();
+    ticks();
+    expect(told("a")).toContain(mine);
+    expect(told("b")).toContain(theirs);
+  },
+);
+
+test("a missing stake cancels the duel at the final Accept", () => {
+  const ann = sim.state.players.get("a")!;
+  ann.inventory[0] = "berry";
+  ann.inventoryCounts[0] = 1;
+  openDuel();
+  sim.offerTradeItem("a", 0, "berry", 1);
+  sim.acceptTrade("a", 1);
+  sim.acceptTrade("b", 1);
+  ticks();
+  ann.inventory[0] = "";
+  ann.inventoryCounts[0] = 0;
+  sim.acceptTrade("b", 2);
+  ticks();
+  expect(told("b")).toContain(
+    "An offered item is missing, so the duel is cancelled.",
+  );
+});

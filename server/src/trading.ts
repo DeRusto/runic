@@ -22,6 +22,8 @@ type WindowDeal = {
   screen: "offer" | "confirm";
   revision: number;
   options: DuelOptions;
+  /** The latest change to the options, highlighted for the other player until the next change. */
+  toggled?: { by: string; option: DuelOption };
 };
 /** The room commits both proposed inventories before the swap. False cancels the trade. */
 export type CompleteTrade = (
@@ -80,9 +82,10 @@ export class Trading {
       return;
     const { deal } = side;
     deal.options[option] = !deal.options[option];
+    deal.toggled = { by: id, option };
     side.accepted = this.open.get(side.other)!.accepted = false;
     deal.revision++;
-    this.show(id, undefined, undefined, option);
+    this.show(id);
   }
 
   /** Adds to the offer from the live inventory, leaving the items in place. */
@@ -140,6 +143,7 @@ export class Trading {
 
     side.accepted = this.open.get(other)!.accepted = false;
     side.deal.revision++;
+    side.deal.toggled = undefined;
     this.show(id, otherTrim, ownChange);
   }
 
@@ -213,7 +217,8 @@ export class Trading {
   }
 
   private missing(id: string) {
-    const line = "An offered item is missing, so the trade is cancelled.";
+    const { kind } = this.open.get(id)!.deal;
+    const line = `An offered item is missing, so the ${kind} is cancelled.`;
     this.finish(id, line, line);
   }
 
@@ -236,14 +241,14 @@ export class Trading {
     id: string,
     otherTrim?: TradeOfferEntry,
     ownChange?: TradeOfferEntry,
-    toggled?: DuelOption,
   ) {
     const { other, deal } = this.open.get(id)!;
-    const { kind, screen, revision, options } = deal;
+    const { kind, screen, revision, options, toggled } = deal;
     for (const player of [id, other]) {
       const side = this.open.get(player)!;
       const partner = this.open.get(side.other)!;
-      const changedOption = player === id ? undefined : toggled;
+      const changedOption =
+        toggled?.by === player ? undefined : toggled?.option;
       this.world.events.push({
         type: "tradeOffers",
         player,
@@ -290,17 +295,20 @@ export class Trading {
     const other = this.open.get(id)?.other;
     if (!other) return;
     const name = this.world.player(id).username;
-    this.finish(id, "You cancel the trade.", `${name} cancels the trade.`);
+    const { kind } = this.open.get(id)!.deal;
+    this.finish(id, `You cancel the ${kind}.`, `${name} cancels the ${kind}.`);
   }
 
   /** Cancels both sides of the trade. Call when accepting a non-trade gameplay intent, before it can change the inventory. */
   cancel(id: string, reason = "took another action") {
-    if (!this.open.has(id)) return;
+    const side = this.open.get(id);
+    if (!side) return;
     const name = this.world.player(id).username;
+    const { kind } = side.deal;
     this.finish(
       id,
-      `You ${reason}, so the trade is cancelled.`,
-      `${name} ${reason}, so the trade is cancelled.`,
+      `You ${reason}, so the ${kind} is cancelled.`,
+      `${name} ${reason}, so the ${kind} is cancelled.`,
     );
   }
 

@@ -1,7 +1,6 @@
 import {
   ACCEPT_TRADE_INTENT,
   CLOSE_TRADE_INTENT,
-  DUEL_OPTIONS,
   heldCount,
   itemName,
   noDuelOptions,
@@ -12,6 +11,11 @@ import {
   type TradeOfferEntry,
   type WorldEvent,
 } from "@runic/shared";
+import {
+  drawDuelOptions,
+  offerChangeLine,
+  tradeWindowTitle,
+} from "./duelWindow.ts";
 import { iconUrl } from "./itemIcons.ts";
 import { amountChoices } from "./movingItems.ts";
 import { shortCount } from "./numberText.ts";
@@ -34,40 +38,6 @@ function showEntry({ item, count }: TradeOfferEntry, changed: boolean) {
   slot.setAttribute("role", "img");
   slot.ariaLabel = slot.title;
   return slot;
-}
-
-type DuelState = NonNullable<
-  Extract<WorldEvent, { type: "tradeOffers" }>["duel"]
->;
-
-/** The options row of a Duel window: toggles on the offer screen, a plain list on the confirm screen. */
-function drawDuelOptions(
-  row: HTMLElement,
-  { options, changed }: DuelState,
-  confirming: boolean,
-  toggle: (option: DuelOption) => void,
-) {
-  const keys = Object.keys(DUEL_OPTIONS) as DuelOption[];
-  if (confirming) {
-    const chosen = keys.filter((key) => options[key]);
-    row.textContent = `Options: ${chosen.map((key) => DUEL_OPTIONS[key]).join(", ") || "none"}`;
-    return;
-  }
-  const focused = row.contains(document.activeElement)
-    ? (document.activeElement as HTMLElement).dataset.option
-    : undefined;
-  const buttons = keys.map((key) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.dataset.option = key;
-    button.textContent = DUEL_OPTIONS[key];
-    button.setAttribute("aria-pressed", String(options[key]));
-    button.classList.toggle("changed", changed === key);
-    button.onclick = () => toggle(key);
-    return button;
-  });
-  row.replaceChildren(...buttons);
-  buttons.find((button) => button.dataset.option === focused)?.focus();
 }
 
 /** Draws the trade window from server events and routes inventory clicks into the player's offer. */
@@ -103,13 +73,11 @@ export function showTradeWindow(
     if (!confirming && screen === "confirm") inventoryClicks.invalidateMenu();
     confirming = screen === "confirm";
     panel.classList.toggle("confirm", confirming);
-    title.textContent = duel
-      ? confirming
-        ? `Confirm duel with ${name}`
-        : `Duel with ${name}`
-      : confirming
-        ? `Confirm trade with ${name}`
-        : `Trading with ${name}`;
+    title.textContent = tradeWindowTitle(
+      duel ? "duel" : "trade",
+      confirming,
+      name,
+    );
     status.textContent = `You ${accepted ? "accepted" : "haven't accepted"}\n${name} ${theyAccepted ? "accepted" : "hasn't accepted"}`;
     accept.disabled = accepted;
   }
@@ -225,14 +193,7 @@ export function showTradeWindow(
       );
       if (changed?.count === 0) entries.push(showEntry(changed, true));
       theirs.replaceChildren(...entries);
-      const toggled = event.duel?.changed;
-      changedLine.textContent = toggled
-        ? `${DUEL_OPTIONS[toggled]} turned ${event.duel!.options[toggled] ? "on" : "off"}`
-        : changed
-          ? changed.count === 0
-            ? `${itemName(changed.item)} withdrawn`
-            : `${changed.count.toLocaleString("en")} × ${itemName(changed.item)} now offered`
-          : "";
+      changedLine.textContent = offerChangeLine(event);
     },
     shut,
   };
