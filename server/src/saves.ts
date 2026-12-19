@@ -38,7 +38,7 @@ export function writeTrade(
   });
 }
 
-type DuelStakeSave = { held: typeof duelStakes.$inferInsert; save: PlayerSave };
+type DuelStakeSave = { held: typeof duelStakes.$inferSelect; save: PlayerSave };
 
 /** Writes the two inventories and pen positions together with both held stakes. */
 export function writeDuelStakes(entrants: [DuelStakeSave, DuelStakeSave]) {
