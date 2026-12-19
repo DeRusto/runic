@@ -325,7 +325,7 @@ function paintDuelArena(
     }
   });
   const { x, y } = gates[0]!;
-  if (!tiles[y / map.tileheight]![x / map.tilewidth]!.duelArena)
+  if (!tiles[y / map.tileheight]?.[x / map.tilewidth]?.duelArena)
     fail("the arena gate is outside the Duel Arena");
 }
 
@@ -462,6 +462,8 @@ export function loadRegion(
     const landing = tiles[y]?.[x];
     if (landing?.blocks !== false || poolSpots.has(`${x},${y}`))
       fail(`${name} needs a clear landing at ${x},${y}`);
+    if (landing.duelPen !== undefined)
+      fail(`${name} lands inside a duel pen at ${x},${y}`);
     // A shortcut is crossed back from its far end, so that end must belong to it alone.
     if (!OBSTACLES[name].shortcut) continue;
     if (landing.obstacle || landing.obstacleEnd)

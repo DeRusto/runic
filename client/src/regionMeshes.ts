@@ -482,21 +482,22 @@ export async function addRegionMeshes(scene: THREE.Scene, tiles: TileKind[][]) {
   };
 
   const arenaBox = new THREE.BoxGeometry(1, 1, 1);
+  ownMaterials.set(arenaBox, new THREE.MeshLambertMaterial());
   function placeArenaTile(x: number, y: number, top: number, tile: TileKind) {
     const box = (
       dx: number,
-      height: number,
+      dyUp: number,
       dy: number,
       width: number,
-      thickness: number,
+      height: number,
       depth: number,
       color: THREE.Color,
     ) =>
       place(
         arenaBox,
         new THREE.Matrix4()
-          .makeScale(width, thickness, depth)
-          .setPosition(x + dx, top + height, y + dy),
+          .makeScale(width, height, depth)
+          .setPosition(x + dx, top + dyUp, y + dy),
         color,
       );
 
@@ -515,10 +516,10 @@ export async function addRegionMeshes(scene: THREE.Scene, tiles: TileKind[][]) {
       for (const { dx, dy } of FACING) {
         const next = tiles[y + dy]?.[x + dx];
         if (!next?.duelFence || next.duelPen !== tile.duelPen) continue;
-        for (const height of [0.32, 0.65])
+        for (const railY of [0.32, 0.65])
           box(
             dx / 4,
-            height,
+            railY,
             dy / 4,
             dx ? 0.5 : 0.09,
             0.11,

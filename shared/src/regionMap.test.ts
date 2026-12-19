@@ -142,6 +142,16 @@ describe("Duel Arena placements", () => {
     );
   });
 
+  it.each(["ridgeStile", "balanceBeam"])(
+    "refuses a %s landing inside a duel pen",
+    (name) => {
+      const obstacle = { type: "obstacle", name, ...at(0, 2) };
+      expect(() => load(arena([grounds, pen, gate, obstacle]))).toThrow(
+        "lands inside a duel pen",
+      );
+    },
+  );
+
   it("requires exactly one gate on the grounds", () => {
     expect(() => load(arena([grounds, pen]))).toThrow("exactly one arena gate");
     expect(() =>
