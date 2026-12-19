@@ -14,6 +14,9 @@ const TILES = parseRegion(
     "TTTTTTTTTTTTTTTTTTTTTTTT",
     "TR.....................T",
     "T......................T",
+    "T......................T",
+    "T......................T",
+    "T......................T",
     "TTTTTTTTTTTTTTTTTTTTTTTT",
   ].join("\n"),
 );
@@ -135,8 +138,9 @@ test("a player more than 4 tiles away is refused, with a line to the asker", () 
 });
 
 test("exactly 4 tiles away counts as near, a diagonal counting one", () => {
-  sim.queueWalk("b", { x: 5, y: 1 });
+  sim.queueWalk("b", { x: 5, y: 5 });
   ticks(30);
+  expect(sim.state.players.get("b")).toMatchObject({ x: 5, y: 5 });
   events = [];
   sim.trade("a", "b");
   ticks(1);
@@ -171,7 +175,7 @@ test("a busy player on either side refuses the request", () => {
   sim.makeBusy("b", 20, { hittable: true });
   sim.trade("a", "b");
   ticks(1);
-  expect(told("a")).toEqual(["Bob is busy."]);
+  expect(told("a")).toEqual(["Bob can't trade right now."]);
   events = [];
   sim.trade("b", "a");
   ticks(1);
