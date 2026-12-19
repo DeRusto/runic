@@ -168,14 +168,12 @@ export class Trading {
     const partner = this.open.get(side.other)!;
     const { deal } = side;
     if (deal.screen === "confirm") {
+      const mine = this.inventoryAfterOffer(id);
+      const theirs = this.inventoryAfterOffer(side.other);
+      if (!mine || !theirs) return this.missing(id);
       // Stakes leave and nothing arrives until a duel ends, so a duel has no room to check.
-      const receiving = deal.kind === "trade";
-      const mine = this.preview(id, receiving);
-      const theirs = this.preview(side.other, receiving);
-      if (mine === "missing" || theirs === "missing") return this.missing(id);
       if (deal.kind === "duel") {
         if (partner.accepted) {
-          if (mine === "full" || theirs === "full") return;
           const result = this.duels.start(
             [
               { id, stake: this.entries(id), inventory: mine },
@@ -198,10 +196,10 @@ export class Trading {
         side.accepted = true;
         return this.show(id);
       }
-      if (mine === "full")
+      if (!this.addOffer(mine, side.other))
         return this.world.tell(id, "You don't have room for that trade");
       if (partner.accepted) {
-        if (theirs === "full") {
+        if (!this.addOffer(theirs, id)) {
           partner.accepted = false;
           this.world.tell(side.other, "You don't have room for that trade");
           return this.show(id);
@@ -251,20 +249,24 @@ export class Trading {
     this.finish(id, line, line);
   }
 
-  /** Both inventories as the swap would leave them, or why it can't happen. Without `receiving`, only what leaves. */
-  private preview(id: string, receiving: boolean) {
+  /** The player's inventory after the offer leaves, or undefined if anything offered is missing. */
+  private inventoryAfterOffer(id: string) {
     const player = this.world.player(id);
     const items = [...player.inventory],
       counts = [...player.inventoryCounts];
     const side = this.open.get(id)!;
     for (const [item, count] of side.offer) {
-      if (heldCount(items, counts, item) < count) return "missing";
+      if (heldCount(items, counts, item) < count) return;
       removeItems(items, counts, item, count);
     }
-    if (receiving)
-      for (const [item, count] of this.open.get(side.other)!.offer)
-        if (addItems(items, counts, item, count)) return "full";
     return { items, counts };
+  }
+
+  /** Tries to fit the incoming offer into the proposed inventory. */
+  private addOffer({ items, counts }: Inventory, from: string) {
+    for (const [item, count] of this.open.get(from)!.offer)
+      if (addItems(items, counts, item, count)) return false;
+    return true;
   }
 
   /** Sends both players the window; `id` made the change, which the other sees highlighted. */
