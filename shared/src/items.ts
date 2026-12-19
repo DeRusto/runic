@@ -283,6 +283,17 @@ export const ITEMS = {
 } as const;
 export type ItemId = keyof typeof ITEMS;
 
+/** Items that cannot be traded or turned by Coin-turn: Odo's proof essences, the Hollow essence, the bone sigil (Magic spec §9), the cairnstone fragment and Marta's parcel. */
+export const QUEST_ITEMS: ReadonlySet<string> = new Set<ItemId>([
+  "copperEssence",
+  "ironEssence",
+  "emberiteEssence",
+  "hollowEssence",
+  "boneSigil",
+  "cairnstoneFragment",
+  "parcel",
+]);
+
 /** The id of coins, which the general store pays in (village spec §3). */
 export const COINS = "coins";
 

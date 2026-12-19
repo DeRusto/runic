@@ -80,9 +80,9 @@ export function showInventory(
     };
     // Not the slot's text, which shows coins in short form.
     const count = () => shown?.inventoryCounts[i] ?? 1;
-    slot.onclick = () => {
+    slot.onclick = (event) => {
       const item = slot.dataset.item ?? "";
-      inventoryClicks.click(i, item, () => {
+      inventoryClicks.click(event, i, item, () => {
         if (FOOD_HEALS.has(itemParts(item).base) || potionOf(item)) eat();
         if (gearOf(item)) equip();
         if (burialXp(item) !== undefined) bury();

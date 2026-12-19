@@ -5,14 +5,12 @@ import {
   maxHealthOf,
   SKILLS,
   type InspectedSlot,
-  type PlayerInspection,
+  type InspectedTrade,
+  type Inspection,
 } from "@runic/shared";
 import { el } from "./adminPage.ts";
 import { iconUrl } from "./itemIcons.ts";
 import { shortCount, xpTip } from "./numberText.ts";
-
-/** What `/api/admin/inspect` returns: `player` is null for an account that never played. */
-export type Inspection = { live: boolean; player: PlayerInspection | null };
 
 /** One slot as the game draws it: the item's icon, its count over it, its name on hover. */
 function slotBox(slot: InspectedSlot, label = "Empty") {
@@ -35,10 +33,51 @@ function slotBox(slot: InspectedSlot, label = "Empty") {
 const section = (title: string, ...body: Node[]) =>
   el("section", {}, el("h3", { textContent: title }), ...body);
 
+const tradeDate = new Intl.DateTimeFormat(undefined, {
+  dateStyle: "medium",
+  timeStyle: "medium",
+});
+
+function recentTradesSection(trades: InspectedTrade[]) {
+  const offerText = (offer: InspectedTrade["gave"]) =>
+    offer
+      .map(
+        ({ item, count }) =>
+          `${count.toLocaleString("en")} × ${itemName(item)}`,
+      )
+      .join(", ") || "Nothing";
+
+  const rows = trades.map(({ tradedAt, partner, gave, received }) =>
+    el(
+      "li",
+      {},
+      el("strong", { textContent: partner }),
+      el("time", {
+        dateTime: tradedAt,
+        title: tradedAt,
+        textContent: tradeDate.format(new Date(tradedAt)),
+      }),
+      el("div", { textContent: `Gave: ${offerText(gave)}` }),
+      el("div", { textContent: `Received: ${offerText(received)}` }),
+    ),
+  );
+  return section(
+    "Recent Trades",
+    rows.length
+      ? el("ol", { className: "recent-trades" }, ...rows)
+      : el("p", { className: "dim", textContent: "No completed trades." }),
+  );
+}
+
 /** The read-only block under the drawer's actions, laid out like the game's own windows. */
-export function inspectionBlock({ live, player }: Inspection) {
+export function inspectionBlock({ live, player, recentTrades }: Inspection) {
   if (!player)
-    return el("p", { className: "dim", textContent: "Never played" });
+    return el(
+      "div",
+      { className: "inspection" },
+      el("p", { className: "dim", textContent: "Never played" }),
+      recentTradesSection(recentTrades),
+    );
   const worn = Object.fromEntries(
     GEAR_SLOTS.map((slot) => [slot, player.gear[slot]?.item ?? ""]),
   );
@@ -85,5 +124,6 @@ export function inspectionBlock({ live, player }: Inspection) {
         ...player.bank.map((slot) => slotBox(slot)),
       ),
     ),
+    recentTradesSection(recentTrades),
   );
 }

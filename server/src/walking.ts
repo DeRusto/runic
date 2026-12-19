@@ -18,6 +18,7 @@ import type { PlayerAttackAction } from "./playerAttackAction.ts";
 import { startBurial } from "./prayer.ts";
 import { castUtility } from "./utilitySpells.ts";
 import type { ThievingTargets } from "./thievingTargets.ts";
+import type { Trading } from "./trading.ts";
 import type { World } from "./worldContext.ts";
 
 /** Starting each player's action from their click, walking them toward its target a step at a time, and showing what they are doing. */
@@ -29,6 +30,7 @@ export class Walking {
     private readonly firemaking: Firemaking,
     private readonly agility: Agility,
     private readonly attacks: PlayerAttackAction,
+    private readonly trading: Trading,
   ) {}
 
   /** Starts the action a queued click asks for, and the walk toward its target. */
@@ -163,6 +165,7 @@ export class Walking {
           : findPath(this.world.tiles, player, unsynced.path.at(-1)!);
       }
       if (!unsynced.path.length || this.world.stopIfHeld(id)) continue;
+      this.trading.cancel(id, "continued walking");
       const step = unsynced.path.shift()!;
       const wasInWilderness =
         !!this.world.tiles[player.y]?.[player.x]?.wilderness;

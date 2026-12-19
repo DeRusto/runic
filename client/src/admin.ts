@@ -235,9 +235,14 @@ async function listFrom(res: Response | null) {
 const accountsMatching = (text: string) =>
   adminGet(`accounts?search=${encodeURIComponent(text)}`).then(listFrom);
 
+let latestRefresh = 0;
+
 /** Loads what the page shows; false once the dashboard has been refused. */
 async function refresh() {
+  const refreshId = ++latestRefresh;
+  const inspectedName = openName;
   const res = await adminGet("online");
+  if (refreshId !== latestRefresh) return true;
   if (res?.status === 401) {
     showRefusal("Log in to the game first, then come back.");
     return false;
@@ -249,16 +254,18 @@ async function refresh() {
   const [players, accounts, opened, status, inspection] = await Promise.all([
     listFrom(res),
     tab === "accounts" ? accountsMatching(search.value) : null,
-    openName ? accountsMatching(openName) : null,
+    inspectedName ? accountsMatching(inspectedName) : null,
     tab === "server"
       ? adminGet("status").then((reply) => (reply?.ok ? reply.json() : null))
       : null,
-    openName
-      ? adminGet(`inspect?username=${encodeURIComponent(openName)}`).then(
+    inspectedName
+      ? adminGet(`inspect?username=${encodeURIComponent(inspectedName)}`).then(
           (reply) => (reply?.ok ? reply.json() : undefined),
         )
       : undefined,
   ]);
+  // A previous refresh can belong to an earlier opening of the same drawer.
+  if (refreshId !== latestRefresh) return true;
   if (!players) {
     refreshed.textContent = "Can't reach the server; retrying";
     return true;
@@ -267,8 +274,9 @@ async function refresh() {
   showOnline(players);
   if (accounts) showAccounts(accounts);
   if (status) await serverTab.show(status);
-  if (openName) {
-    const lower = openName.toLowerCase();
+  if (refreshId !== latestRefresh) return true;
+  if (inspectedName && inspectedName === openName) {
+    const lower = inspectedName.toLowerCase();
     const row = (opened as AccountRow[] | null)?.find(
       (account) => account.username.toLowerCase() === lower,
     );
@@ -278,7 +286,7 @@ async function refresh() {
     );
     showDrawer(opened ? (row ? { ...row, dropped } : null) : undefined);
     showInspection(inspection);
-  } else showDrawer(undefined);
+  } else if (!openName) showDrawer(undefined);
   refreshed.textContent = `Refreshed ${new Date().toLocaleTimeString()}`;
   return true;
 }

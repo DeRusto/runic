@@ -1,4 +1,5 @@
 import type { GearSlot } from "./gear.ts";
+import type { TradeOfferEntry } from "./trade.ts";
 
 /** One filled slot as the admin dashboard shows it, or null for an empty one. */
 export type InspectedSlot = { item: string; count: number } | null;
@@ -15,4 +16,20 @@ export type PlayerInspection = {
   gear: Record<GearSlot, InspectedSlot>;
   inventory: InspectedSlot[];
   bank: InspectedSlot[];
+};
+
+/** A completed trade as seen from the inspected player's side. */
+export type InspectedTrade = {
+  /** When the trade completed, as an ISO timestamp. */
+  tradedAt: string;
+  partner: string;
+  gave: TradeOfferEntry[];
+  received: TradeOfferEntry[];
+};
+
+/** What the inspection route returns. Accounts that have never played have no player state. */
+export type Inspection = {
+  live: boolean;
+  player: PlayerInspection | null;
+  recentTrades: InspectedTrade[];
 };

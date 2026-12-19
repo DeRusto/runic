@@ -9,6 +9,7 @@ import {
   listRefusal,
   pmRefusal,
   replyRefusal,
+  tradeNameRefusal,
   unfollowRefusal,
   type Friend,
   type SocialList,
@@ -202,6 +203,22 @@ export const SOCIAL_COMMANDS: Record<string, Command> = {
       if (refusal) return tell(client, refusal);
       if (!target) return;
       world.sim.follow(client.sessionId, target.sessionId);
+    },
+  },
+  trade: {
+    usage: "/trade <name>",
+    description: "Ask an online player to trade, or answer their request.",
+    // The simulation decides the rest: range, combat, Busy and an open window.
+    run: (world, client, name) => {
+      const account = named(client, name);
+      const target = account && onlineNamed(world, name);
+      const refusal = tradeNameRefusal(
+        name,
+        account && { ...account, online: !!target },
+      );
+      if (refusal) return tell(client, refusal);
+      if (!target) return;
+      world.sim.trade(client.sessionId, target.sessionId);
     },
   },
   unfollow: {

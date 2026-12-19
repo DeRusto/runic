@@ -18,7 +18,7 @@ export function playerMenuChoices(room: WorldConnection, id: string) {
   };
   // In PLAYER_OPTIONS order, which is the menu's.
   const choices: Record<PlayerOption, () => void> = {
-    Trade: refuse("Trade"),
+    Trade: () => room.send(CHAT, `/trade ${username}`),
     Follow: () => room.send(CHAT, `/follow ${username}`),
     Attack: refuse("Attack"),
     Examine: () =>
