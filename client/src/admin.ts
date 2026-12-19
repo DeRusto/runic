@@ -242,6 +242,7 @@ async function refresh() {
   const refreshId = ++latestRefresh;
   const inspectedName = openName;
   const res = await adminGet("online");
+  if (refreshId !== latestRefresh) return true;
   if (res?.status === 401) {
     showRefusal("Log in to the game first, then come back.");
     return false;
@@ -263,12 +264,12 @@ async function refresh() {
         )
       : undefined,
   ]);
+  // A previous refresh can belong to an earlier opening of the same drawer.
+  if (refreshId !== latestRefresh) return true;
   if (!players) {
     refreshed.textContent = "Can't reach the server; retrying";
     return true;
   }
-  // A previous refresh can belong to an earlier opening of the same drawer.
-  if (refreshId !== latestRefresh) return true;
   if (!tabs.isConnected) buildShell();
   showOnline(players);
   if (accounts) showAccounts(accounts);
