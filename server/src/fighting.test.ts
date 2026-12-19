@@ -8,6 +8,7 @@ import {
 import { describe, expect, test } from "vitest";
 import type { PlayerSave } from "./saves.ts";
 import { Simulation } from "./simulation.ts";
+import { arenaWith, startDuel } from "./testArena.ts";
 
 const MISS = 0.99;
 /** As a damage roll, the top of the range. */
@@ -35,6 +36,10 @@ const SAVE: PlayerSave = {
   health: 1000,
   inventory: [],
 };
+
+/** Puts a player straight onto a tile. */
+const standAt = (s: Simulation, id: string, tile: { x: number; y: number }) =>
+  Object.assign(s.state.players.get(id)!, tile);
 
 const spider = (s: Simulation) => s.state.enemies.get("0")!;
 const player = (s: Simulation, id = "a") => s.state.players.get(id)!;
@@ -1102,4 +1107,48 @@ test("a swing's event says who, at whom, and the damage; a miss is 0", () => {
       tick: 5,
     },
   ]);
+});
+
+describe("duellists", () => {
+  /** Ann and Bob duel in one wide pen; a Gorger whose home is outside is moved in beside them. */
+  function penWithGorger() {
+    const s = new Simulation(
+      arenaWith([
+        { type: "duelPen", x: 4, y: 0, width: 7, height: 6 },
+        {
+          type: "enemyHome",
+          x: 12,
+          y: 6,
+          point: true,
+          properties: [{ name: "enemy", value: "gorger" }],
+        },
+      ]),
+      () => MISS,
+    );
+    s.addPlayer("a", undefined, "Ann");
+    s.addPlayer("b", undefined, "Bob");
+    startDuel(s, "a", "b");
+    // A pen holds no enemy home, so it starts outside and is put inside.
+    Object.assign(s.state.enemies.get("0")!, { x: 7, y: 3 });
+    return s;
+  }
+  const swungAt = (events: ReturnType<typeof run>) =>
+    events.flatMap((e) => (e.type === "enemySwing" ? [e.player] : []));
+
+  test("an enemy beside a duellist never notices or swings at them", () => {
+    const s = penWithGorger();
+    standAt(s, "a", { x: 7, y: 4 });
+    const events = run(s, 40);
+    expect(swungAt(events)).toEqual([]);
+    expect(s.state.enemies.get("0")!.state).toBe("idle");
+  });
+
+  test("a player who is not duelling, in the same enemy's range, is still hit", () => {
+    const s = penWithGorger();
+    s.addPlayer("c", undefined, "Cid");
+    standAt(s, "c", { x: 7, y: 4 });
+    const events = run(s, 40);
+    expect(swungAt(events).length).toBeGreaterThan(0);
+    expect(new Set(swungAt(events))).toEqual(new Set(["c"]));
+  });
 });

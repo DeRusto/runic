@@ -1,7 +1,6 @@
 import {
   COINS,
   INVENTORY_SLOTS,
-  loadRegion,
   heldCount,
   combatLevel,
   MAX_XP,
@@ -10,8 +9,9 @@ import {
 import { beforeEach, expect, test } from "vitest";
 import { newSave } from "./playerSave.ts";
 import { Simulation } from "./simulation.ts";
+import { ARENA_RESPAWN, arenaWith } from "./testArena.ts";
 
-const RESPAWN = { x: 3, y: 5 };
+const RESPAWN = ARENA_RESPAWN;
 const OFF_GROUNDS = { x: 0, y: 5 };
 const PEN_FLOORS = [
   { x: 5, y: 1 },
@@ -26,35 +26,6 @@ function arena() {
   ]);
 }
 
-/** The arena's open land and grounds, holding `pens` and any other placements. */
-function arenaWith(pens: object[]) {
-  const width = 14;
-  const height = 7;
-  const map = {
-    width,
-    height,
-    tilewidth: 1,
-    tileheight: 1,
-    tilesets: [{ firstgid: 1 }],
-    layers: [
-      { name: "ground", data: Array(width * height).fill(1) },
-      { name: "features", data: Array(width * height).fill(0) },
-      {
-        name: "placements",
-        objects: [
-          { type: "respawn", ...RESPAWN },
-          { type: "arenaGate", x: 2, y: 5, point: true },
-          ...pens,
-          { type: "duelArena", x: 2, y: 0, width: 12, height: 7 },
-        ],
-      },
-    ],
-  };
-  const tileset = {
-    tiles: [{ id: 0, properties: [{ name: "ground", value: "grass" }] }],
-  };
-  return loadRegion(JSON.stringify(map), JSON.stringify(tileset)).tiles;
-}
 const TILES = arena();
 
 let sim: Simulation;
@@ -73,7 +44,6 @@ const ticks = (n = 1) => {
           "tradeOffers",
           "duelStarted",
           "playerSwing",
-          "enemySwing",
           "bankOpened",
           "bankClosed",
         ].includes(event.type)
@@ -506,45 +476,8 @@ test("a shot that lands on a duellist held at 1 health is spent, never dropped a
     expect.objectContaining({ type: "playerSwing", player: "a", damage: 0 }),
   );
   expect(bob.health).toBe(1);
+  expect(ann.equipment.ammoCount).toBe(4);
   expect([...sim.state.groundItems.values()]).toEqual([]);
-});
-
-test("an enemy in the pen leaves both duellists alone but still fights an outsider beside them", () => {
-  const gorger = {
-    type: "enemyHome",
-    x: 12,
-    y: 6,
-    point: true,
-    properties: [{ name: "enemy", value: "gorger" }],
-  };
-  sim = new Simulation(
-    arenaWith([{ type: "duelPen", x: 4, y: 0, width: 7, height: 6 }, gorger]),
-    () => 0,
-  );
-  sim.addPlayer("a", undefined, "Ann");
-  sim.addPlayer("b", undefined, "Bob");
-  openDuel();
-  for (const revision of [0, 1]) {
-    sim.acceptTrade("a", revision);
-    sim.acceptTrade("b", revision);
-  }
-  // Inside the pen, beside the duellists, since a pen holds no enemy home.
-  Object.assign(sim.state.enemies.get("0")!, { x: 7, y: 3 });
-  ticks(40);
-  const enemySwings = () =>
-    events.filter((e) => e.type === "enemySwing").map((e) => e.player);
-  expect(sim.state.enemies.size).toBe(1);
-  expect(enemySwings()).toEqual([]);
-  for (const id of ["a", "b"]) {
-    const duellist = sim.state.players.get(id)!;
-    expect(duellist.health).toBe(duellist.maxHealth);
-  }
-
-  sim.addPlayer("c", undefined, "Cid");
-  standAt("c", { x: 7, y: 4 });
-  ticks(40);
-  expect(enemySwings()).not.toEqual([]);
-  expect(new Set(enemySwings())).toEqual(new Set(["c"]));
 });
 
 test("entering the pen closes a villager window", () => {
