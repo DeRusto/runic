@@ -416,15 +416,14 @@ export class PlayerAttackAction {
   endAttacksOn(target: AttackTarget) {
     const isTarget = (aimed?: AttackTarget) =>
       aimed?.kind === target.kind && aimed.id === target.id;
-    for (const unsynced of this.world.unsyncedPlayers.values()) {
+    for (const [id, unsynced] of this.world.unsyncedPlayers) {
       const memory = this.memory.get(unsynced);
       if (memory && isTarget(memory.ranDryAgainst))
         memory.ranDryAgainst = undefined;
       const { action } = unsynced;
-      if (action?.kind !== "fighting" || !isTarget(action.target)) continue;
-      // The tick's action sync publishes these changes after all player attacks.
-      unsynced.action = undefined;
-      unsynced.path = [];
+      // Synced at once too, since an enemy's killing blow lands after the tick's action sync.
+      if (action?.kind === "fighting" && isTarget(action.target))
+        this.world.clearAction(id);
     }
   }
 }

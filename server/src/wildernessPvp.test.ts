@@ -399,3 +399,21 @@ test("a kill ends every attack aimed at the dead player on the killing tick", ()
       target: "",
     });
 });
+
+test("an enemy's killing blow also ends a player's attack on the dead player at once", () => {
+  const tiles = strip();
+  tiles[0]![11] = { ...tiles[0]![11]!, enemy: "outlaw" };
+  const sim = new Simulation(tiles, () => 0.3);
+  sim.addPlayer("a", fighter(2, MAXED_MELEE), "Ada");
+  sim.addPlayer("b", fighter(10, { ...MAXED_MELEE, health: 100 }), "Bo");
+  sim.queueAttackPlayer("a", "b");
+  let killed = false;
+  for (let tick = 0; tick < 20 && !killed; tick++) {
+    sim.tick();
+    killed = sim.events
+      .splice(0)
+      .some((event) => event.type === "playerDied" && event.player === "b");
+  }
+  expect(killed).toBe(true);
+  expect(sim.state.players.get("a")).toMatchObject({ action: "", target: "" });
+});
