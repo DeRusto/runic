@@ -374,6 +374,7 @@ export * from "./stances.ts";
 export * from "./appearance.ts";
 export * from "./stats.ts";
 export * from "./playerMenu.ts";
+export * from "./wildernessGap.ts";
 export * from "./quests.ts";
 export * from "./ranged.ts";
 export * from "./magic.ts";
