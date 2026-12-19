@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { db } from "./db.ts";
 import { duelStakes, players, trades } from "./schema.ts";
 
@@ -40,12 +40,20 @@ export function writeTrade(
 
 type DuelStakeSave = { held: typeof duelStakes.$inferSelect; save: PlayerSave };
 
-/** Writes the two inventories and pen positions together with both held stakes. */
+/** Writes both saves and stakes in one transaction. False means an entrant already has a held stake. */
 export function writeDuelStakes(entrants: [DuelStakeSave, DuelStakeSave]) {
-  db.transaction((tx) => {
+  return db.transaction((tx) => {
+    const accounts = entrants.map(({ held }) => held.accountId);
+    const unsettled = tx
+      .select({ accountId: duelStakes.accountId })
+      .from(duelStakes)
+      .where(inArray(duelStakes.accountId, accounts))
+      .get();
+    if (unsettled) return false;
     for (const { held, save } of entrants) writeSave(held.accountId, save, tx);
     tx.insert(duelStakes)
       .values(entrants.map(({ held }) => held))
       .run();
+    return true;
   });
 }

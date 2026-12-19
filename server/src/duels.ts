@@ -17,7 +17,9 @@ type DuelEntry = Stake & {
 type DuelPlacement = DuelEntry & { at: Tile };
 
 /** Saves both entrants in their pen and holds both stakes before the duel starts. */
-export type SaveDuel = (entrants: [DuelPlacement, DuelPlacement]) => boolean;
+export type SaveDuel = (
+  entrants: [DuelPlacement, DuelPlacement],
+) => "saved" | "unsettledStake" | "unsaved";
 
 /** The pens and running duels. The players learn of a duel through events. */
 export class Duels {
@@ -95,14 +97,11 @@ export class Duels {
       this.world.tell(one.id, pen);
       return "refused";
     }
-    if (
-      save &&
-      !save([
-        { ...one, at: pen.starts[0] },
-        { ...two, at: pen.starts[1] },
-      ])
-    )
-      return "unsaved";
+    const result = save?.([
+      { ...one, at: pen.starts[0] },
+      { ...two, at: pen.starts[1] },
+    ]);
+    if (result && result !== "saved") return result;
 
     const duel: Duel = {
       pen,

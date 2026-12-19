@@ -511,10 +511,10 @@ export class WorldRoom extends Room {
     const opponent = this.clients.getById(two.id);
     const mySave = this.sim.saveOf(one.id);
     const theirSave = this.sim.saveOf(two.id);
-    if (!client || !opponent || !mySave || !theirSave) return false;
+    if (!client || !opponent || !mySave || !theirSave) return "unsaved";
 
     try {
-      writeDuelStakes([
+      const saved = writeDuelStakes([
         {
           held: {
             accountId: client.auth.id,
@@ -542,10 +542,10 @@ export class WorldRoom extends Room {
           },
         },
       ]);
-      return true;
+      return saved ? "saved" : "unsettledStake";
     } catch (error) {
       logger.error("Could not save the duel", error);
-      return false;
+      return "unsaved";
     }
   };
 

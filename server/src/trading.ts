@@ -187,6 +187,10 @@ export class Trading {
             saveDuel,
           );
           if (result === "refused") return;
+          if (result === "unsettledStake") {
+            const line = "A stake from an earlier duel is still being held.";
+            return this.finish(id, line, line);
+          }
           if (result === "unsaved") {
             const line = "The duel could not be saved. No stakes were taken.";
             return this.finish(id, line, line);
