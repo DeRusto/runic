@@ -417,3 +417,12 @@ test("an enemy's killing blow also ends a player's attack on the dead player at 
   expect(killed).toBe(true);
   expect(sim.state.players.get("a")).toMatchObject({ action: "", target: "" });
 });
+
+test("the Wilderness rule is told before a weapon that can't attack", () => {
+  const sim = duo(
+    fighter(1, { ...MAXED_MELEE, weapon: "birchBow" }),
+    fighter(2, MAXED_MELEE),
+  );
+  sim.queueAttackPlayer("a", "b");
+  expect(toldA(run(sim, 2))).toEqual(["You can't attack here."]);
+});

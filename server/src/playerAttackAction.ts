@@ -75,18 +75,19 @@ export class PlayerAttackAction {
   /** Applies a queued target order. Retargeting carries over the previous attack's wait. */
   start(id: string, target: AttackTarget) {
     const player = this.world.player(id);
-    if (this.stopForRefusal(id, player)) return;
     // The target may have left or died since the order was queued.
     if (!this.resolveTarget(target)) {
       this.world.clearAction(id);
       return;
     }
+    // Where and whom first: no weapon makes an attack allowed there.
     const pvp =
       target.kind === "player" && pvpRefusal(this.world, id, target.id);
     if (pvp) {
       this.stop(id, pvp);
       return;
     }
+    if (this.stopForRefusal(id, player)) return;
     this.begin(id, player, target);
   }
 
@@ -218,8 +219,6 @@ export class PlayerAttackAction {
         this.world.clearAction(id);
         continue;
       }
-      // Before reach and sight, so arrows or runes taken off on the way stop the attack once an attack falls due.
-      if (this.stopForRefusal(id, player)) continue;
       // Checked again on every due attack, so a target who leaves the Wilderness can't be chased out of it.
       const pvp =
         target.kind === "player" && pvpRefusal(this.world, id, target.id);
@@ -227,6 +226,8 @@ export class PlayerAttackAction {
         this.stop(id, pvp);
         continue;
       }
+      // Before reach and sight, so arrows or runes taken off on the way stop the attack once an attack falls due.
+      if (this.stopForRefusal(id, player)) continue;
       const atRange = atRangeOf(flatPlayerOf(player));
       if (
         atRange
