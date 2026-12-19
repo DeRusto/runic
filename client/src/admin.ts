@@ -267,11 +267,12 @@ async function refresh() {
     refreshed.textContent = "Can't reach the server; retrying";
     return true;
   }
+  // A previous refresh can belong to an earlier opening of the same drawer.
+  if (refreshId !== latestRefresh) return true;
   if (!tabs.isConnected) buildShell();
   showOnline(players);
   if (accounts) showAccounts(accounts);
   if (status) await serverTab.show(status);
-  // A previous refresh can belong to an earlier opening of the same drawer.
   if (refreshId !== latestRefresh) return true;
   if (inspectedName && inspectedName === openName) {
     const lower = inspectedName.toLowerCase();
