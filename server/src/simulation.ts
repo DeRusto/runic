@@ -37,6 +37,7 @@ import { Mounds } from "./mounds.ts";
 import { mixPotion } from "./mixing.ts";
 import { pinSkill } from "./pinning.ts";
 import type { QueuedAction } from "./playerActions.ts";
+import { endPlayerPairing } from "./pvpSwing.ts";
 import { PlayerAttackAction } from "./playerAttackAction.ts";
 import { advancePlayerTimers } from "./advancePlayerTimers.ts";
 import { loginSave, playerFromSave, saveOf } from "./playerSave.ts";
@@ -127,19 +128,23 @@ export class Simulation {
       this.state.enemies,
       this.random,
     );
+    const onPlayerHit = (id: string) => {
+      this.windows.hit(id);
+      this.trading.cancel(id, "took a hit");
+    };
     this.attacks = new PlayerAttackAction(
       this.world,
       this.enemies,
       this.quests,
+      onPlayerHit,
     );
     this.gear = new Gear(this.world, this.attacks);
     this.eating = new Eating(this.world, this.attacks);
     this.fighting = new Fighting(
       this.world,
       this.enemies,
-      this.windows,
-      this.trading,
       this.attacks,
+      onPlayerHit,
     );
     this.thieving = new ThievingTargets(this.world, this.attacks);
     this.agility = new Agility(this.world);
@@ -201,6 +206,7 @@ export class Simulation {
       const { nextAttemptTick, nextEatTick } = unsynced;
       this.timersOfLeavers.set(username, { nextAttemptTick, nextEatTick });
     }
+    endPlayerPairing(this.world, id);
     this.state.players.delete(id);
     this.world.unsyncedPlayers.delete(id);
     this.queuedActions.delete(id);

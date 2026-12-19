@@ -70,6 +70,7 @@ export class PlayerAttackAction {
     private readonly world: World,
     private readonly enemies: Enemies,
     private readonly quests: Quests,
+    private readonly onPlayerHit: (id: string) => void,
   ) {}
 
   /** Applies a queued target order. Retargeting carries over the previous attack's wait. */
@@ -95,7 +96,13 @@ export class PlayerAttackAction {
   fightBack(id: string, target: AttackTarget) {
     const player = this.world.player(id);
     const unsynced = this.world.unsynced(id);
-    if (player.action !== "" || unsynced.dropped || this.world.isBusy(id))
+    if (
+      player.action !== "" ||
+      unsynced.action?.kind === "fighting" ||
+      unsynced.path.length ||
+      unsynced.dropped ||
+      this.world.isBusy(id)
+    )
       return;
     const ranDryAgainst = this.memory.get(unsynced)?.ranDryAgainst;
     if (
@@ -360,7 +367,14 @@ export class PlayerAttackAction {
       ranged,
       style,
     );
+    if (damage > 0 || blocked) {
+      const lastHitTick = this.world.state.tick;
+      this.world.unsynced(id).playerOpponent = { id: targetId, lastHitTick };
+      this.world.unsynced(targetId).playerOpponent = { id, lastHitTick };
+      this.onPlayerHit(targetId);
+    }
     if (target.health === 0) die(this.world, this, targetId, target);
+    else this.fightBack(targetId, { kind: "player", id });
   }
 
   /** A missed arrow or knife may land under the target, for the shooter to pick up (Ranged spec §7). A landed shot deals positive damage. */

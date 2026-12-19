@@ -1,5 +1,6 @@
 import {
   combatLevel,
+  COMBAT_LOCK_TICKS,
   flatPlayerOf,
   pvpHit,
   wildernessAttackRefusal,
@@ -9,7 +10,17 @@ import { attackBoostsOf, avoidanceBoostOf } from "./boosts.ts";
 import { isWardedAgainst } from "./prayers.ts";
 import type { SyncedPlayer, World } from "./worldContext.ts";
 
-/** Why one player may not attack another where both stand now, or undefined when they may (#472). */
+/** Clears both sides of a pairing when one player dies, returns or leaves. */
+export function endPlayerPairing(world: World, id: string) {
+  const player = world.unsyncedPlayers.get(id);
+  const opponent = player?.playerOpponent;
+  if (!player || !opponent) return;
+  player.playerOpponent = undefined;
+  const other = world.unsyncedPlayers.get(opponent.id);
+  if (other?.playerOpponent?.id === id) other.playerOpponent = undefined;
+}
+
+/** Why one player may not attack another now, or undefined when they may. */
 export function pvpRefusal(world: World, attackerId: string, targetId: string) {
   const fighter = (id: string) => {
     const player = world.player(id);
@@ -18,7 +29,24 @@ export function pvpRefusal(world: World, attackerId: string, targetId: string) {
       band: world.tiles[player.y]?.[player.x]?.wilderness,
     };
   };
-  return wildernessAttackRefusal(fighter(attackerId), fighter(targetId));
+  const refusal = wildernessAttackRefusal(
+    fighter(attackerId),
+    fighter(targetId),
+  );
+  if (refusal) return refusal;
+  const opponentOf = (id: string) => {
+    const opponent = world.unsynced(id).playerOpponent;
+    if (!opponent) return;
+    if (world.state.tick < opponent.lastHitTick + COMBAT_LOCK_TICKS)
+      return opponent.id;
+    endPlayerPairing(world, id);
+  };
+  const attackerOpponent = opponentOf(attackerId);
+  if (attackerOpponent && attackerOpponent !== targetId)
+    return "You're already fighting someone else.";
+  const targetOpponent = opponentOf(targetId);
+  if (targetOpponent && targetOpponent !== attackerId)
+    return "They're already fighting someone else.";
 }
 
 /**

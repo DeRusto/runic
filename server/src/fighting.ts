@@ -5,8 +5,6 @@ import { die } from "./death.ts";
 import type { Enemies } from "./enemies.ts";
 import type { PlayerAttackAction } from "./playerAttackAction.ts";
 import { isWardedAgainst } from "./prayers.ts";
-import type { Trading } from "./trading.ts";
-import type { VillagerWindows } from "./villagerWindows.ts";
 import type { World } from "./worldContext.ts";
 
 /** Advances enemy movement and applies the swings enemies decide to take. */
@@ -14,9 +12,8 @@ export class Fighting {
   constructor(
     private readonly world: World,
     private readonly enemies: Enemies,
-    private readonly windows: VillagerWindows,
-    private readonly trading: Trading,
     private readonly attacks: PlayerAttackAction,
+    private readonly onPlayerHit: (id: string) => void,
   ) {}
 
   /** Every enemy's moves and swings; a busy player who can't be hit is left alone (#236). */
@@ -67,10 +64,7 @@ export class Fighting {
       blocked,
       critical,
     });
-    if (hit) {
-      this.windows.hit(playerId);
-      this.trading.cancel(playerId, "took a hit");
-    }
+    if (hit) this.onPlayerHit(playerId);
     if (player.health === 0) die(this.world, this.attacks, playerId, player);
     else this.attacks.fightBack(playerId, { kind: "enemy", id: enemyId });
   }
