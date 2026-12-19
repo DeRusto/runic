@@ -43,12 +43,11 @@ const hitOnB = (event: WorldEvent) =>
 const swingByB = (event: WorldEvent) =>
   event.type === "playerSwing" && event.player === "b";
 
-/** Ticks until the first hit on "b", and returns every event up to and including it. */
+/** Ticks until the first hit on "b", and returns how many ticks that took. */
 function untilHit(ticks: (count?: number) => WorldEvent[]) {
-  const events: WorldEvent[] = [];
-  for (let i = 0; i < 20 && !events.some(hitOnB); i++) events.push(...ticks());
-  expect(events.some(hitOnB)).toBe(true);
-  return events;
+  for (let count = 1; count <= 20; count++)
+    if (ticks().some(hitOnB)) return count;
+  throw new Error("b was never hit");
 }
 
 /** Ticks until "b" arrives, checking they keep walking and never swing on the way. */
@@ -77,10 +76,15 @@ describe.each(["player", "enemy"] as const)("hit by an %s", (attacker) => {
   });
 
   test("a walk queued on the hit's tick keeps going", () => {
+    const dryRun = strip(attacker);
+    dryRun.attack();
+    const hitTick = untilHit(dryRun.ticks);
+
     const { sim, ticks, attack, walker } = strip(attacker);
-    sim.queueWalk("b", DESTINATION);
     attack();
-    untilHit(ticks);
+    expect(ticks(hitTick - 1).some(hitOnB)).toBe(false);
+    sim.queueWalk("b", DESTINATION);
+    expect(ticks().some(hitOnB)).toBe(true);
     expect(walker.action).toBe("walking");
     walksAllTheWay(ticks, walker);
   });
