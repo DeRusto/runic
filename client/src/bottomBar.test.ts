@@ -102,6 +102,13 @@ const fakeDocument = {
 };
 vi.stubGlobal("document", fakeDocument);
 vi.stubGlobal("HTMLInputElement", class {});
+class FakeHTMLElement {
+  getBoundingClientRect() {
+    return { left: 120, top: 650 };
+  }
+}
+vi.stubGlobal("HTMLElement", FakeHTMLElement);
+vi.stubGlobal("HTMLButtonElement", FakeHTMLElement);
 vi.stubGlobal("innerHeight", 700);
 vi.stubGlobal("innerWidth", 1000);
 let frames: (() => void)[] = [];
@@ -558,6 +565,33 @@ describe("the right-click menu", () => {
     rightClick(1);
     expect(menu.hidden).toBe(false);
     expect(menuChoices()[0]).toBe("Drop 1");
+  });
+
+  test("opens at the pointer, upwards from it", () => {
+    rightClick(0);
+    expect(menu.style.left).toBe("50px");
+    expect(menu.style.bottom).toBe("100px");
+  });
+
+  test("keeps the menu inside the right edge of the window", () => {
+    slot(0).oncontextmenu!({
+      preventDefault() {},
+      clientX: 990,
+      clientY: 600,
+    });
+    expect(menu.style.left).toBe("900px");
+  });
+
+  test("anchors a keyboard-opened menu to the slot's corner", () => {
+    slot(0).oncontextmenu!({
+      preventDefault() {},
+      detail: 0,
+      clientX: 0,
+      clientY: 0,
+      currentTarget: new FakeHTMLElement(),
+    });
+    expect(menu.style.left).toBe("120px");
+    expect(menu.style.bottom).toBe("50px");
   });
 
   test("opens nothing on an empty slot", () => {
