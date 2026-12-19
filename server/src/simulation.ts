@@ -12,6 +12,7 @@ import {
   type SitePool,
   type Tile,
   type TileKind,
+  type TradeKind,
   type WorldEvent,
 } from "@runic/shared";
 import { editAbilityBar } from "./abilityBar.ts";
@@ -46,6 +47,7 @@ import type { PlayerSave } from "./saves.ts";
 import { applySlotIntents } from "./slotIntents.ts";
 import { Taking } from "./taking.ts";
 import { Trading, type CompleteTrade } from "./trading.ts";
+import { DuelArena } from "./duelArena.ts";
 import { castIntent } from "./utilitySpells.ts";
 import { ThievingTargets } from "./thievingTargets.ts";
 import { VillagerWindows } from "./villagerWindows.ts";
@@ -106,7 +108,7 @@ export class Simulation {
     this.state = this.world.state;
     this.events = this.world.events;
     this.logouts = new Logouts(this.world);
-    this.trading = new Trading(this.world);
+    this.trading = new Trading(this.world, new DuelArena(this.world));
     this.loggedOut = this.logouts.loggedOut;
     this.quests = new Quests(this.world);
     this.windows = new VillagerWindows(this.world, this.quests);
@@ -285,9 +287,9 @@ export class Simulation {
     this.world.clearAction(id);
   }
 
-  /** `target` is a player's session id, found by the room's /trade command. Asks them to trade, or answers their request and opens the window; see `Trading.trade`. */
-  trade(id: string, target: string) {
-    if (!this.trading.trade(id, target)) return;
+  /** `target` is a player's session id, found by the room's /trade or /duel command. Asks them, or answers their request and opens the window; see `Trading.trade`. */
+  trade(id: string, target: string, kind: TradeKind = "trade") {
+    if (!this.trading.trade(id, target, kind)) return;
     // An intent may have arrived before the answer and still be waiting for the tick.
     for (const player of [id, target]) {
       const action = this.queuedActions.get(player);
@@ -300,6 +302,16 @@ export class Simulation {
       )
         this.trading.cancel(player);
     }
+  }
+
+  /** Asks another player to duel, or answers their request and opens the Duel window. */
+  duel(id: string, target: string) {
+    this.trade(id, target, "duel");
+  }
+
+  /** `option` comes straight off the network; see `Trading.toggleOption`. */
+  toggleDuelOption(id: string, option: unknown) {
+    this.trading.toggleOption(id, option);
   }
 
   offerTradeItem(id: string, slot: number, item: string, amount: number) {

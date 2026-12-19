@@ -131,6 +131,7 @@ test("a dead player can still send a private message", async () => {
 
 /** Spec §2's `/help` lines, in order. */
 const HELP = [
+  "/duel <name>: Ask an online player to duel, or answer their request.",
   "/e <text>: Act something out, shown in bold to everyone as your name then the text.",
   "/follow <name>: Walk after an online player.",
   "/friend <name>: Add an account to your friends list.",

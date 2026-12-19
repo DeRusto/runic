@@ -65,6 +65,29 @@ beforeEach(() => {
   }
 });
 
+test("/duel gives the same name refusals as /trade, speaking of duelling", async () => {
+  me.room.send(CHAT, "/duel");
+  me.room.send(CHAT, "/duel Nobody99");
+  me.room.send(CHAT, "/duel TrAway");
+  me.room.send(CHAT, "/duel TrMe");
+  await vi.waitFor(() =>
+    expect(me.lines).toEqual([
+      "Usage: /duel <name>",
+      "There is no account named Nobody99.",
+      "TrAway is not online.",
+      "You can't duel with yourself.",
+    ]),
+  );
+});
+
+test("/duel away from the Duel Arena asks nobody", async () => {
+  me.room.send(CHAT, "/duel trthem");
+  await vi.waitFor(() =>
+    expect(me.lines).toEqual(["You can only duel at the Duel Arena."]),
+  );
+  expect(them.lines).toEqual([]);
+});
+
 const windowOpenFor = (player: Player) =>
   player.events.some(
     (e) => e.type === "tradeOpened" && e.player === player.room.sessionId,

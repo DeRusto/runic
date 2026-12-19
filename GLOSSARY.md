@@ -59,8 +59,15 @@ The closed line of standing stones around the Wilderness. Players walk between t
 The most two players' combat levels may differ for them to fight in the Wilderness: 8, or 15 when both stand in the deep band. It is checked on every hit, so a player who steps out of range ends the fight (#451).
 _Avoid_: Level range, PvP range
 
+**Duel**:
+A fight two players agree to in a Duel pen, for a stake and options they set in the Duel window. Either player asks from Duel on the player menu or with `/duel <name>`, and the other answers the same way within 100 ticks (30 seconds), under the trade request's rules. Both players must stand on the Duel Arena grounds ("You can only duel at the Duel Arena."), and a pen must be free ("The arena is full."). Losing a duel costs only the stake (#470).
+_Avoid_: Challenge, PvP match
+
+**Duel window**:
+The trade window titled "Duel". Each player's offer is their stake, offered and withdrawn like a trade offer, with no cap, and an empty stake is allowed. An options row holds six duel options, all starting off: no food, no potions, no prayer, no magic, no ranged and no gear changes. Toggling one clears both acceptances and is highlighted for the other player. The confirm screen lists both stakes and the chosen options, and has no room check, since stakes leave and nothing arrives until the duel ends (#476).
+
 **Duel Arena**:
-The grounds between the Wilderness and the Grimfells, outside the Wilderness border. Players can visit the gate and walk around four fenced pens (#475).
+The grounds between the Wilderness and the Grimfells, outside the Wilderness border, where duels are asked for and fought. Players can visit the gate and walk around four fenced pens (#475). A pen holds a duel while a player stands in it.
 
 **Duel pen**:
 A fenced enclosure on the Duel Arena grounds. The fence blocks walking in both directions.
@@ -669,7 +676,7 @@ An action started with `/follow <name>`: the player walks after another online p
 _Avoid_: Trail, shadow
 
 **Player menu**:
-What right-clicking another player opens at the cursor: Trade, Follow, Attack, Examine, Message and Duel, in that order. Trade sends `/trade <name>` and Follow sends `/follow <name>`, each with the same errors as its command. Message types `/pm <name> ` into the player's chat box and sends nothing. Examine prints the other player's name and combat level in the player's own chat box. Attack and Duel answer with a refusal in the player's own chat box until Phase 12 lifts it where its rules allow. Right-clicking yourself opens nothing.
+What right-clicking another player opens at the cursor: Trade, Follow, Attack, Examine, Message and Duel, in that order. Trade sends `/trade <name>`, Follow sends `/follow <name>` and Duel sends `/duel <name>`, each with the same errors as its command. Message types `/pm <name> ` into the player's chat box and sends nothing. Examine prints the other player's name and combat level in the player's own chat box. Attack answers with a refusal in the player's own chat box until Phase 12 lifts it where its rules allow. Right-clicking yourself opens nothing.
 _Avoid_: Context menu, player options
 
 **Trade window**:
@@ -689,7 +696,7 @@ The trade log entries in an admin's player drawer. It shows up to 20 completed t
 Ending a trade without exchanging items. Closing the trade window, asking to walk or take another action, taking a hit, losing connection or logging out cancels the trade for both players. Both windows close and the server sends each player a chat line with the reason. Chat leaves the trade open.
 
 **Trade request**:
-An ask to trade, made from Trade on the player menu or with `/trade <name>`, and answered the same way by the asked player within 100 ticks (30 seconds). The asker and the asked must be within 4 tiles of each other, a diagonal step counting one, and neither may be in a combat lock, Busy or already trading. Answering opens the trade window at once when the two are still within 4 tiles, and nobody is walked anywhere; from farther away the answer is refused with "You need to be closer to trade."
+An ask to trade, made from Trade on the player menu or with `/trade <name>`, and answered the same way by the asked player within 100 ticks (30 seconds). The asker and the asked must be within 4 tiles of each other, a diagonal step counting one, and neither may be in a combat lock, Busy or already trading. Answering opens the trade window at once when the two are still within 4 tiles, and nobody is walked anywhere; from farther away the answer is refused with "You need to be closer to trade." A trade request is answered only by asking to trade, so asking to duel never answers it.
 _Avoid_: Trade invite, trade offer (an offer is what a player puts in the window)
 
 **Drop**:

@@ -1,6 +1,7 @@
 /**
  * What right-clicking another player offers, in menu order, with each option's refusal. Attack
- * and Duel are refused everywhere until Phase 12 lifts each where its rules allow (Phase 4 map).
+ * is refused everywhere until Phase 12 lifts it where its rules allow (Phase 4 map); Duel's
+ * rules are its command's (#476).
  */
 export const PLAYER_OPTIONS = {
   Trade: undefined,
@@ -8,7 +9,7 @@ export const PLAYER_OPTIONS = {
   Attack: "You can't attack here.",
   Examine: undefined,
   Message: undefined,
-  Duel: "Duelling isn't here yet.",
+  Duel: undefined,
 } as const;
 export type PlayerOption = keyof typeof PLAYER_OPTIONS;
 

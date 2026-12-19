@@ -1,10 +1,14 @@
 import {
   ACCEPT_TRADE_INTENT,
   CLOSE_TRADE_INTENT,
+  DUEL_OPTIONS,
   heldCount,
   itemName,
+  noDuelOptions,
   OFFER_TRADE_ITEM_INTENT,
+  TOGGLE_DUEL_OPTION_INTENT,
   WITHDRAW_TRADE_ITEM_INTENT,
+  type DuelOption,
   type TradeOfferEntry,
   type WorldEvent,
 } from "@runic/shared";
@@ -32,6 +36,40 @@ function showEntry({ item, count }: TradeOfferEntry, changed: boolean) {
   return slot;
 }
 
+type DuelState = NonNullable<
+  Extract<WorldEvent, { type: "tradeOffers" }>["duel"]
+>;
+
+/** The options row of a Duel window: toggles on the offer screen, a plain list on the confirm screen. */
+function drawDuelOptions(
+  row: HTMLElement,
+  { options, changed }: DuelState,
+  confirming: boolean,
+  toggle: (option: DuelOption) => void,
+) {
+  const keys = Object.keys(DUEL_OPTIONS) as DuelOption[];
+  if (confirming) {
+    const chosen = keys.filter((key) => options[key]);
+    row.textContent = `Options: ${chosen.map((key) => DUEL_OPTIONS[key]).join(", ") || "none"}`;
+    return;
+  }
+  const focused = row.contains(document.activeElement)
+    ? (document.activeElement as HTMLElement).dataset.option
+    : undefined;
+  const buttons = keys.map((key) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.option = key;
+    button.textContent = DUEL_OPTIONS[key];
+    button.setAttribute("aria-pressed", String(options[key]));
+    button.classList.toggle("changed", changed === key);
+    button.onclick = () => toggle(key);
+    return button;
+  });
+  row.replaceChildren(...buttons);
+  buttons.find((button) => button.dataset.option === focused)?.focus();
+}
+
 /** Draws the trade window from server events and routes inventory clicks into the player's offer. */
 export function showTradeWindow(
   room: WorldConnection,
@@ -39,7 +77,9 @@ export function showTradeWindow(
 ) {
   const panel = document.getElementById("trade")!;
   const title = document.getElementById("trade-title")!;
+  const yourTitle = document.getElementById("trade-your-offer")!;
   const theirTitle = document.getElementById("trade-their-offer")!;
+  const optionsRow = document.getElementById("trade-options")!;
   const yours = document.getElementById("trade-yours")!;
   const theirs = document.getElementById("trade-theirs")!;
   const changedLine = document.getElementById("trade-change")!;
@@ -51,7 +91,10 @@ export function showTradeWindow(
   let name = "";
   let revision = 0;
   let confirming = false;
+  let duel = false;
   accept.onclick = () => room.send(ACCEPT_TRADE_INTENT, revision);
+  const toggle = (option: DuelOption) =>
+    room.send(TOGGLE_DUEL_OPTION_INTENT, option);
   function update(
     screen: "offer" | "confirm",
     accepted: boolean,
@@ -60,9 +103,13 @@ export function showTradeWindow(
     if (!confirming && screen === "confirm") inventoryClicks.invalidateMenu();
     confirming = screen === "confirm";
     panel.classList.toggle("confirm", confirming);
-    title.textContent = confirming
-      ? `Confirm trade with ${name}`
-      : `Trading with ${name}`;
+    title.textContent = duel
+      ? confirming
+        ? `Confirm duel with ${name}`
+        : `Duel with ${name}`
+      : confirming
+        ? `Confirm trade with ${name}`
+        : `Trading with ${name}`;
     status.textContent = `You ${accepted ? "accepted" : "haven't accepted"}\n${name} ${theyAccepted ? "accepted" : "hasn't accepted"}`;
     accept.disabled = accepted;
   }
@@ -105,12 +152,26 @@ export function showTradeWindow(
   closeButton.onclick = close;
 
   return {
-    open(withName: string) {
+    open(withName: string, isDuel = false) {
       if (!panel.hidden) return;
       name = withName;
       revision = 0;
+      duel = isDuel;
       update("offer", false, false);
-      theirTitle.textContent = `${withName}'s offer`;
+      const offerWord = duel ? "stake" : "offer";
+      yourTitle.textContent = `Your ${offerWord}`;
+      yourTitle.parentElement!.ariaLabel = yourTitle.textContent;
+      theirTitle.textContent = `${withName}'s ${offerWord}`;
+      theirTitle.parentElement!.ariaLabel = theirTitle.textContent;
+      optionsRow.hidden = !duel;
+      optionsRow.replaceChildren();
+      if (duel)
+        drawDuelOptions(
+          optionsRow,
+          { options: noDuelOptions() },
+          false,
+          toggle,
+        );
       displayed = [];
       yours.replaceChildren();
       theirs.replaceChildren();
@@ -123,6 +184,8 @@ export function showTradeWindow(
       if (panel.hidden) return;
       revision = event.revision;
       update(event.screen, event.accepted, event.theyAccepted);
+      if (event.duel)
+        drawDuelOptions(optionsRow, event.duel, confirming, toggle);
       if (confirming) {
         yours.textContent = describe(event.yours);
         theirs.textContent = describe(event.theirs);
@@ -162,11 +225,14 @@ export function showTradeWindow(
       );
       if (changed?.count === 0) entries.push(showEntry(changed, true));
       theirs.replaceChildren(...entries);
-      changedLine.textContent = changed
-        ? changed.count === 0
-          ? `${itemName(changed.item)} withdrawn`
-          : `${changed.count.toLocaleString("en")} × ${itemName(changed.item)} now offered`
-        : "";
+      const toggled = event.duel?.changed;
+      changedLine.textContent = toggled
+        ? `${DUEL_OPTIONS[toggled]} turned ${event.duel!.options[toggled] ? "on" : "off"}`
+        : changed
+          ? changed.count === 0
+            ? `${itemName(changed.item)} withdrawn`
+            : `${changed.count.toLocaleString("en")} × ${itemName(changed.item)} now offered`
+          : "";
     },
     shut,
   };

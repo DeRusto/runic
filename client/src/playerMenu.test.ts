@@ -71,13 +71,14 @@ test("Trade sends the same /trade as typing it, so the server decides", () => {
   expect(send).toHaveBeenCalledWith(CHAT, "/trade Ada");
 });
 
-test("Attack and Duel each refuse with a private line and send nothing", () => {
-  choose("Attack");
+test("Duel sends the same /duel as typing it, so the server decides", () => {
   choose("Duel");
-  expect(printed()).toEqual([
-    "You can't attack here.",
-    "Duelling isn't here yet.",
-  ]);
+  expect(send).toHaveBeenCalledWith(CHAT, "/duel Ada");
+});
+
+test("Attack refuses with a private line and sends nothing", () => {
+  choose("Attack");
+  expect(printed()).toEqual(["You can't attack here."]);
   expect(send).not.toHaveBeenCalled();
 });
 

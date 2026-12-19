@@ -160,7 +160,7 @@ export function showBottomBar(
       if (event.type === "bankClosed") bank.shut();
       if (event.type === "barterOpened") barter.open();
       if (event.type === "barterClosed") barter.shut();
-      if (event.type === "tradeOpened") trade.open(event.with);
+      if (event.type === "tradeOpened") trade.open(event.with, event.duel);
       if (event.type === "tradeOffers") trade.draw(event);
       if (event.type === "tradeClosed") trade.shut();
       if (event.type === "dealAnswered") store.answer(event.done);

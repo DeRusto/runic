@@ -12,6 +12,7 @@ import {
   CHAT,
   CLOSE_BANK_INTENT,
   CLOSE_TRADE_INTENT,
+  TOGGLE_DUEL_OPTION_INTENT,
   ACCEPT_TRADE_INTENT,
   OFFER_TRADE_ITEM_INTENT,
   WITHDRAW_TRADE_ITEM_INTENT,
@@ -198,6 +199,8 @@ export class WorldRoom extends Room {
       this.sim.acceptTrade(client.sessionId, revision, this.saveTrade),
     [CLOSE_TRADE_INTENT]: (client: Client) =>
       this.sim.closeTrade(client.sessionId),
+    [TOGGLE_DUEL_OPTION_INTENT]: (client: Client, option: unknown) =>
+      this.sim.toggleDuelOption(client.sessionId, option),
     [TAKE_INTENT]: (client: Client, groundItem: string) =>
       this.sim.queueTake(client.sessionId, groundItem),
     [EQUIP_INTENT]: (client: Client, slot: number) =>
