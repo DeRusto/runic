@@ -54,7 +54,7 @@ export class Trading {
 
   constructor(
     private readonly world: World,
-    arena: DuelArena,
+    private readonly arena: DuelArena,
   ) {
     this.requests = new TradeRequests(world, arena, (id) => this.open.has(id));
   }
@@ -159,13 +159,17 @@ export class Trading {
     const partner = this.open.get(side.other)!;
     const { deal } = side;
     if (deal.screen === "confirm") {
-      const mine = this.preview(id);
-      const theirs = this.preview(side.other);
+      // Stakes leave and nothing arrives until a duel ends, so a duel has no room to check.
+      const receiving = deal.kind === "trade";
+      const mine = this.preview(id, receiving);
+      const theirs = this.preview(side.other, receiving);
       if (mine === "missing" || theirs === "missing") return this.missing(id);
-      // Stakes leave and nothing arrives until the duel ends, so there is no room to check.
       if (deal.kind === "duel") {
-        if (partner.accepted)
+        if (partner.accepted) {
+          const refusal = this.arena.refusal([id, side.other]);
+          if (refusal) return this.world.tell(id, refusal);
           return this.finish(id, "Duel accepted.", "Duel accepted.");
+        }
         side.accepted = true;
         return this.show(id);
       }
@@ -222,7 +226,8 @@ export class Trading {
     this.finish(id, line, line);
   }
 
-  private preview(id: string) {
+  /** Both inventories as the swap would leave them, or why it can't happen. Without `receiving`, only what leaves. */
+  private preview(id: string, receiving: boolean) {
     const player = this.world.player(id);
     const items = [...player.inventory],
       counts = [...player.inventoryCounts];
@@ -231,8 +236,9 @@ export class Trading {
       if (heldCount(items, counts, item) < count) return "missing";
       removeItems(items, counts, item, count);
     }
-    for (const [item, count] of this.open.get(side.other)!.offer)
-      if (addItems(items, counts, item, count)) return "full";
+    if (receiving)
+      for (const [item, count] of this.open.get(side.other)!.offer)
+        if (addItems(items, counts, item, count)) return "full";
     return { items, counts };
   }
 

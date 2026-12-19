@@ -81,8 +81,8 @@ const standAt = (id: string, tile: { x: number; y: number }) =>
 
 /** Asks and answers, so the duel window opens for Ann and Bob. */
 const openDuel = () => {
-  sim.duel("a", "b");
-  sim.duel("b", "a");
+  sim.trade("a", "b", "duel");
+  sim.trade("b", "a", "duel");
   ticks();
 };
 
@@ -103,7 +103,7 @@ beforeEach(() => {
 });
 
 test("a request on the grounds tells the asked player who wishes to duel", () => {
-  sim.duel("a", "b");
+  sim.trade("a", "b", "duel");
   ticks();
   expect(told("b")).toEqual(["Ann wishes to duel with you."]);
   expect(opened("b")).toEqual([]);
@@ -121,7 +121,7 @@ test("answering opens the Duel window for both at once", () => {
 
 test("a trade request is not answered by asking to duel, nor a duel request by asking to trade", () => {
   sim.trade("a", "b");
-  sim.duel("b", "a");
+  sim.trade("b", "a", "duel");
   ticks();
   expect(opened("a")).toEqual([]);
   expect(told("a")).toEqual(["Bob wishes to duel with you."]);
@@ -137,7 +137,7 @@ test.each([
   "a request is refused when %s stands off the arena grounds",
   (_who, offGrounds) => {
     standAt(offGrounds, OFF_GROUNDS);
-    sim.duel("a", "b");
+    sim.trade("a", "b", "duel");
     ticks();
     expect(told("a")).toEqual(["You can only duel at the Duel Arena."]);
     expect(told("b")).toEqual([]);
@@ -145,9 +145,9 @@ test.each([
 );
 
 test("an answer is refused once the asker has left the grounds", () => {
-  sim.duel("a", "b");
+  sim.trade("a", "b", "duel");
   standAt("a", OFF_GROUNDS);
-  sim.duel("b", "a");
+  sim.trade("b", "a", "duel");
   ticks();
   expect(told("b").at(-1)).toBe("You can only duel at the Duel Arena.");
   expect(opened("b")).toEqual([]);
@@ -157,12 +157,12 @@ test("a request is refused when every pen holds a duel, and allowed while one is
   sim.addPlayer("c", undefined, "Cid");
   sim.addPlayer("d", undefined, "Dee");
   standAt("c", PEN_FLOORS[0]!);
-  sim.duel("a", "b");
+  sim.trade("a", "b", "duel");
   ticks();
   expect(told("b")).toEqual(["Ann wishes to duel with you."]);
 
   standAt("d", PEN_FLOORS[1]!);
-  sim.duel("b", "a");
+  sim.trade("b", "a", "duel");
   ticks();
   expect(told("b")).toEqual([
     "Ann wishes to duel with you.",
@@ -172,9 +172,9 @@ test("a request is refused when every pen holds a duel, and allowed while one is
 });
 
 test("the trade request's refusals speak of duelling", () => {
-  sim.duel("a", "a");
+  sim.trade("a", "a", "duel");
   sim.lock("b");
-  sim.duel("a", "b");
+  sim.trade("a", "b", "duel");
   ticks();
   expect(told("a")).toEqual([
     "You can't duel with yourself.",
@@ -367,4 +367,24 @@ test("a missing stake cancels the duel at the final Accept", () => {
   expect(told("b")).toContain(
     "An offered item is missing, so the duel is cancelled.",
   );
+});
+
+test("the final Accept is refused when every pen has filled since the window opened", () => {
+  sim.addPlayer("c", undefined, "Cid");
+  sim.addPlayer("d", undefined, "Dee");
+  openDuel();
+  sim.acceptTrade("a", 0);
+  sim.acceptTrade("b", 0);
+  sim.acceptTrade("a", 1);
+  ticks();
+  for (const [id, pen] of [
+    ["c", 0],
+    ["d", 1],
+  ] as const)
+    standAt(id, PEN_FLOORS[pen]!);
+  sim.acceptTrade("b", 1);
+  ticks();
+  expect(told("b").at(-1)).toBe("The arena is full.");
+  expect(closed("b")).toEqual([]);
+  expect(offers("b").at(-1)).toMatchObject({ accepted: false });
 });

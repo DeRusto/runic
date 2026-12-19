@@ -64,7 +64,7 @@ A fight two players agree to in a Duel pen, for a stake and options they set in 
 _Avoid_: Challenge, PvP match
 
 **Duel window**:
-The trade window titled "Duel". Each player's offer is their stake, offered and withdrawn like a trade offer, with no cap, and an empty stake is allowed. An options row holds six duel options, all starting off: no food, no potions, no prayer, no magic, no ranged and no gear changes. Toggling one clears both acceptances and stays highlighted for the other player until the next change. Closing the window or its cancellation speaks of the duel. The confirm screen lists both stakes and the chosen options, and has no room check, since stakes leave and nothing arrives until the duel ends (#476).
+The trade window titled "Duel". Each player's offer is their stake, offered and withdrawn like a trade offer, with no cap, and an empty stake is allowed. An options row holds six duel options, all starting off: no food, no potions, no prayer, no magic, no ranged and no gear changes. Toggling one clears both acceptances and stays highlighted for the other player until the next change. Closing the window or its cancellation speaks of the duel. The confirm screen lists both stakes and the chosen options, and has no room check, since stakes leave and nothing arrives until the duel ends. The final Accept is refused with "The arena is full." when every pen has filled since the window opened (#476).
 
 **Duel Arena**:
 The grounds between the Wilderness and the Grimfells, outside the Wilderness border, where duels are asked for and fought. Players can visit the gate and walk around four fenced pens (#475). A pen holds a duel while a player stands in it.

@@ -304,11 +304,6 @@ export class Simulation {
     }
   }
 
-  /** Asks another player to duel, or answers their request and opens the Duel window. */
-  duel(id: string, target: string) {
-    this.trade(id, target, "duel");
-  }
-
   /** `option` comes straight off the network; see `Trading.toggleOption`. */
   toggleDuelOption(id: string, option: unknown) {
     this.trading.toggleOption(id, option);
