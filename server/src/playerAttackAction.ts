@@ -304,7 +304,7 @@ export class PlayerAttackAction {
     // read now, picks the shot or the swing and so the player's side (#271).
     const against = ENEMIES[enemy.kind].style;
     const { random } = this.world;
-    const { damage, critical, xp } =
+    const { damage, landed, critical, xp } =
       style === "magic"
         ? magicHit(flat, against, might, enemy.health, random, accuracy)
         : ranged
@@ -327,7 +327,7 @@ export class PlayerAttackAction {
       critical,
       ...(ranged?.thrown ? { weapon: player.equipment.weapon } : {}),
     });
-    this.recoverMissedAmmo(player, ranged, damage === 0, enemy);
+    this.recoverMissedAmmo(player, ranged, landed === 0, enemy);
     this.spendAttackSupplies(
       id,
       player,
