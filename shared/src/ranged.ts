@@ -1,4 +1,4 @@
-import { rollPlayerHit } from "./combat.ts";
+import { rollPlayerHit, type PlayerDefence } from "./combat.ts";
 import { gearOf, type GearSlot } from "./gear.ts";
 import { tilesApart, type Tile, type TileKind } from "./region.ts";
 import { inSight } from "./sight.ts";
@@ -98,8 +98,9 @@ export function rangedHit(
   enemyHealth: number,
   random: () => number,
   accuracyBonus = 0,
+  defence?: PlayerDefence,
 ) {
-  const { damage, critical, xp } = rollPlayerHit(
+  const { xp, ...roll } = rollPlayerHit(
     rangedHitOf(player),
     { style: "ranged", against: targetStyle },
     player.agilityXp,
@@ -107,14 +108,14 @@ export function rangedHit(
     enemyHealth,
     random,
     accuracyBonus,
+    defence,
   );
   const { rangedXp, defenseXp } = rangedXpOf(
     player.rangedStance ?? STARTING_RANGED_STANCE,
     xp,
   );
   return {
-    damage,
-    critical,
+    ...roll,
     xp: [
       ["rangedXp", rangedXp],
       ["defenseXp", defenseXp],

@@ -27,10 +27,13 @@ import type { Enemies } from "./enemies.ts";
 import type { EnemyDefeat } from "./enemyHealth.ts";
 import { finishEnemyDeath } from "./enemyDeath.ts";
 import type { SyncedEnemy } from "./enemyState.ts";
+import { canBeHit } from "./busy.ts";
+import { die } from "./death.ts";
 import { advanceBurns } from "./fireBurn.ts";
 import { spendArrow, spendKnife } from "./gear.ts";
 import { nextTo } from "./pathfinding.ts";
 import type { UnsyncedPlayer } from "./playerActions.ts";
+import { pvpRefusal, swingAtPlayer } from "./pvpSwing.ts";
 import type { Quests } from "./quests.ts";
 import type { SyncedPlayer, World } from "./worldContext.ts";
 
@@ -72,6 +75,18 @@ export class PlayerAttackAction {
   /** Applies a queued target order. Retargeting carries over the previous attack's wait. */
   start(id: string, target: AttackTarget) {
     const player = this.world.player(id);
+    // The target may have left or died since the order was queued.
+    if (!this.resolveTarget(target)) {
+      this.world.clearAction(id);
+      return;
+    }
+    // Where and whom first: no weapon makes an attack allowed there.
+    const pvp =
+      target.kind === "player" && pvpRefusal(this.world, id, target.id);
+    if (pvp) {
+      this.stop(id, pvp);
+      return;
+    }
     if (this.stopForRefusal(id, player)) return;
     this.begin(id, player, target);
   }
@@ -204,6 +219,13 @@ export class PlayerAttackAction {
         this.world.clearAction(id);
         continue;
       }
+      // Checked again on every due attack, so a target who leaves the Wilderness can't be chased out of it.
+      const pvp =
+        target.kind === "player" && pvpRefusal(this.world, id, target.id);
+      if (pvp) {
+        this.stop(id, pvp);
+        continue;
+      }
       // Before reach and sight, so arrows or runes taken off on the way stop the attack once an attack falls due.
       if (this.stopForRefusal(id, player)) continue;
       const atRange = atRangeOf(flatPlayerOf(player));
@@ -218,12 +240,18 @@ export class PlayerAttackAction {
           : !nextTo(this.world.tiles, player, target.figure)
       )
         continue;
-      // Player hits are introduced by #472.
-      if (target.kind === "player") continue;
+      // Who can't be hit by enemies while busy can't be hit by players either (#236).
+      if (
+        target.kind === "player" &&
+        !canBeHit(this.world.unsynced(target.id).busy, this.world.state.tick)
+      )
+        continue;
       memory.nextSwingTick =
         this.world.state.tick +
         (atRange?.intervalTicks ?? SWING_INTERVAL_TICKS);
-      this.swingAtEnemy(id, player, target.id, target.figure, style);
+      if (target.kind === "player")
+        this.swingAtPlayer(id, player, target.id, target.figure, style);
+      else this.swingAtEnemy(id, player, target.id, target.figure, style);
     }
   }
 
@@ -279,15 +307,7 @@ export class PlayerAttackAction {
       critical,
       ...(ranged?.thrown ? { weapon: player.equipment.weapon } : {}),
     });
-    // A landed shot against a living enemy deals positive damage.
-    if (ranged && damage === 0 && this.world.random() < AMMO_RECOVERY_CHANCE) {
-      this.world.groundItems.recoverAmmo(
-        enemy,
-        ranged.thrown ? player.equipment.weapon : player.equipment.ammo,
-        player.username,
-        this.world.state.tick,
-      );
-    }
+    this.recoverMissedAmmo(player, ranged, damage, enemy);
     this.spendAttackSupplies(
       id,
       player,
@@ -304,6 +324,60 @@ export class PlayerAttackAction {
       style === "magic" ? pickedSpellOf(player) : undefined,
     );
     if (defeat) this.finishEnemyDeath(enemyId, enemy, defeat);
+  }
+
+  /** One swing, shot or cast at another player, which may kill them (#472). */
+  private swingAtPlayer(
+    id: string,
+    player: SyncedPlayer,
+    targetId: string,
+    target: SyncedPlayer,
+    style: Style,
+  ) {
+    const ranged = rangedWeaponOf(flatPlayerOf(player));
+    const { damage, blocked, critical } = swingAtPlayer(
+      this.world,
+      id,
+      player,
+      targetId,
+      target,
+      style,
+    );
+    this.world.events.push({
+      type: "playerSwing",
+      player: id,
+      targetPlayer: targetId,
+      damage,
+      blocked,
+      critical,
+      ...(ranged?.thrown ? { weapon: player.equipment.weapon } : {}),
+    });
+    this.recoverMissedAmmo(player, ranged, damage, target);
+    this.spendAttackSupplies(
+      id,
+      player,
+      { kind: "player", id: targetId },
+      ranged,
+      style,
+    );
+    if (target.health === 0) die(this.world, this, targetId, target);
+  }
+
+  /** A missed arrow or knife may land under the target, for the shooter to pick up (Ranged spec §7). A landed shot deals positive damage. */
+  private recoverMissedAmmo(
+    player: SyncedPlayer,
+    ranged: ReturnType<typeof rangedWeaponOf>,
+    damage: number,
+    at: Tile,
+  ) {
+    if (!ranged || damage !== 0 || this.world.random() >= AMMO_RECOVERY_CHANCE)
+      return;
+    this.world.groundItems.recoverAmmo(
+      at,
+      ranged.thrown ? player.equipment.weapon : player.equipment.ammo,
+      player.username,
+      this.world.state.tick,
+    );
   }
 
   private spendAttackSupplies(
@@ -336,23 +410,21 @@ export class PlayerAttackAction {
     defeat: EnemyDefeat,
   ) {
     finishEnemyDeath(this.world, this.quests, enemyId, enemy, defeat);
-    for (const unsynced of this.world.unsyncedPlayers.values()) {
+    this.endAttacksOn({ kind: "enemy", id: enemyId });
+  }
+
+  /** Ends every attack aimed at a target that just died, and forgets it as a last knife's target. */
+  endAttacksOn(target: AttackTarget) {
+    const isTarget = (aimed?: AttackTarget) =>
+      aimed?.kind === target.kind && aimed.id === target.id;
+    for (const [id, unsynced] of this.world.unsyncedPlayers) {
       const memory = this.memory.get(unsynced);
-      if (
-        memory?.ranDryAgainst?.kind === "enemy" &&
-        memory.ranDryAgainst.id === enemyId
-      )
+      if (memory && isTarget(memory.ranDryAgainst))
         memory.ranDryAgainst = undefined;
       const { action } = unsynced;
-      if (
-        action?.kind !== "fighting" ||
-        action.target.kind !== "enemy" ||
-        action.target.id !== enemyId
-      )
-        continue;
-      // The tick's action sync publishes these changes after all player attacks.
-      unsynced.action = undefined;
-      unsynced.path = [];
+      // Synced at once too, since an enemy's killing blow lands after the tick's action sync.
+      if (action?.kind === "fighting" && isTarget(action.target))
+        this.world.clearAction(id);
     }
   }
 }

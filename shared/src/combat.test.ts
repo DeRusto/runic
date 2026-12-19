@@ -49,6 +49,8 @@ describe("playerHit", () => {
     expect(playerHit(fresh, "balanced", "melee", 0, 800, rolls(0.99))).toEqual({
       damage: 0,
       critical: false,
+      blocked: false,
+      landed: 0,
       xp: [
         ["attackXp", 0],
         ["strengthXp", 0],
@@ -78,6 +80,8 @@ describe("playerHit", () => {
     ).toEqual({
       damage: 50,
       critical: false,
+      blocked: false,
+      landed: 100,
       xp: [
         ["attackXp", 2],
         ["strengthXp", 1],

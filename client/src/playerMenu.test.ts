@@ -1,4 +1,5 @@
 import {
+  ATTACK_PLAYER_INTENT,
   CHAT,
   MAX_CHAT_LINE_LENGTH,
   STARTING_HITPOINTS_XP,
@@ -76,10 +77,10 @@ test("Duel sends the same /duel as typing it, so the server decides", () => {
   expect(send).toHaveBeenCalledWith(CHAT, "/duel Ada");
 });
 
-test("Attack refuses with a private line and sends nothing", () => {
+test("Attack sends the attack player intent with their id, so the server decides", () => {
   choose("Attack");
-  expect(printed()).toEqual(["You can't attack here."]);
-  expect(send).not.toHaveBeenCalled();
+  expect(send).toHaveBeenCalledWith(ATTACK_PLAYER_INTENT, "ada");
+  expect(printed()).toEqual([]);
 });
 
 test("Examine prints the player's name and combat level", () => {

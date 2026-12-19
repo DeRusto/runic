@@ -1,8 +1,8 @@
 import {
+  ATTACK_PLAYER_INTENT,
   CHAT,
   combatLevel,
   MAX_CHAT_LINE_LENGTH,
-  playerOptionRefusal,
   type PlayerOption,
 } from "@runic/shared";
 import { printChatLine } from "./bottomBar.ts";
@@ -12,15 +12,11 @@ import type { WorldConnection } from "./players.ts";
 export function playerMenuChoices(room: WorldConnection, id: string) {
   const player = room.state.players.get(id)!;
   const { username } = player;
-  const refuse = (option: PlayerOption) => () => {
-    const refusal = playerOptionRefusal(option);
-    if (refusal) printChatLine(refusal);
-  };
   // In PLAYER_OPTIONS order, which is the menu's.
   const choices: Record<PlayerOption, () => void> = {
     Trade: () => room.send(CHAT, `/trade ${username}`),
     Follow: () => room.send(CHAT, `/follow ${username}`),
-    Attack: refuse("Attack"),
+    Attack: () => room.send(ATTACK_PLAYER_INTENT, id),
     Examine: () =>
       printChatLine(`${username}, combat level ${combatLevel(player.skills)}`),
     Message: () => {

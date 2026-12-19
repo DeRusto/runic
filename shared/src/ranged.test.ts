@@ -57,6 +57,8 @@ describe("rangedHit", () => {
     expect(rangedHit(archer, "ranged", 0, 800, rolls(0.99))).toEqual({
       damage: 0,
       critical: false,
+      blocked: false,
+      landed: 0,
       xp: [
         ["rangedXp", 0],
         ["defenseXp", 0],
@@ -141,6 +143,8 @@ describe("rangedHit", () => {
     expect(rangedHit(archer, "ranged", 0, 900, rolls(0, 0.5, 0.99))).toEqual({
       damage: 250,
       critical: false,
+      blocked: false,
+      landed: 250,
       xp: [
         ["rangedXp", 15],
         ["defenseXp", 0],
@@ -150,6 +154,8 @@ describe("rangedHit", () => {
     expect(rangedHit(archer, "ranged", 0, 50, rolls(0, 0, 0.99))).toEqual({
       damage: 50,
       critical: false,
+      blocked: false,
+      landed: 200,
       xp: [
         ["rangedXp", 3],
         ["defenseXp", 0],

@@ -1,12 +1,12 @@
 /**
  * What right-clicking another player offers, in menu order, with each option's refusal. Attack
- * is refused everywhere until Phase 12 lifts it where its rules allow (Phase 4 map); Duel's
- * rules are its command's (#476).
+ * goes to the server, which applies the Wilderness level gap (#472); Duel's rules are its
+ * command's (#476).
  */
 export const PLAYER_OPTIONS = {
   Trade: undefined,
   Follow: undefined,
-  Attack: "You can't attack here.",
+  Attack: undefined,
   Examine: undefined,
   Message: undefined,
   Duel: undefined,

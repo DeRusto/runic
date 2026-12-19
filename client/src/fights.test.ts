@@ -576,6 +576,61 @@ describe("the enemySwing event", () => {
   });
 });
 
+describe("a player's swing at another player", () => {
+  const holdBlow = vi.fn();
+  const showBlow = vi.fn();
+  const send = (damage: number, blocked: boolean, critical = false) => {
+    const onMessage = vi.fn();
+    showFights({
+      onReconnect: vi.fn(),
+      onMessage,
+      state: {
+        tick: 0,
+        enemies: new Map(),
+        players: new Map([
+          ["a", { x: 3, y: 2, equipment: { weapon: "" } }],
+          ["b", { x: 4, y: 2, equipment: { weapon: "" } }],
+        ]),
+      },
+    } as unknown as WorldConnection);
+    const swing: WorldEvent = {
+      type: "playerSwing",
+      player: "b",
+      targetPlayer: "a",
+      damage,
+      blocked,
+      critical,
+    };
+    onMessage.mock.calls[0]![1]([swing]);
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.clearAllMocks();
+    Object.assign(figure, { playingOnce: false, downed: false });
+    Object.assign(overhead, { holdBlow, showBlow });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  test("shows the hit splat and Hit_A on the target at the punch's contact", () => {
+    send(150, false, true);
+    expect(holdBlow).toHaveBeenCalledWith(150);
+    vi.advanceTimersByTime(549);
+    expect(showBlow).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(showBlow).toHaveBeenCalledWith(150, true);
+    expect(figure.once).toHaveBeenCalledWith("Hit_A");
+  });
+
+  test("a block shows Blocked on the target at contact", () => {
+    send(0, true);
+    vi.advanceTimersByTime(550);
+    expect(overhead.pop).toHaveBeenCalledWith("Blocked", "blocked");
+    expect(figure.once).toHaveBeenCalledWith("Melee_Block_Hit");
+    expect(showBlow).not.toHaveBeenCalled();
+  });
+});
+
 describe("a block during the player's own swing", () => {
   const enemy = { flash: vi.fn(), nudgeFrom: vi.fn(), once: vi.fn() };
   const playerSwing: WorldEvent = {

@@ -15,6 +15,8 @@ export const WORLD_ROOM = "world";
 export const WALK_INTENT = "walk";
 /** The target intent's message type; its payload is the clicked enemy's id in state. */
 export const TARGET_INTENT = "target";
+/** The attack player intent's message type, for Attack on the player menu; its payload is the other player's session id (#472). */
+export const ATTACK_PLAYER_INTENT = "attackPlayer";
 /** The make intent's message type; its payload is `{ item, all }`, with `all` false for Make 1. */
 export const MAKE_INTENT = "make";
 /**
@@ -235,6 +237,17 @@ export type WorldEvent =
       /** The thrown weapon, which may have left the weapon slot in the preceding patch. */
       weapon?: string;
     }
+  /** A player's swing, shot or cast at another player (#472). */
+  | {
+      type: "playerSwing";
+      player: string;
+      targetPlayer: string;
+      damage: number;
+      blocked: boolean;
+      critical: boolean;
+      /** The thrown weapon, which may have left the weapon slot in the preceding patch. */
+      weapon?: string;
+    }
   | {
       type: "enemySwing";
       enemy: string;
@@ -374,6 +387,8 @@ export * from "./stances.ts";
 export * from "./appearance.ts";
 export * from "./stats.ts";
 export * from "./playerMenu.ts";
+export * from "./wildernessGap.ts";
+export * from "./pvpHit.ts";
 export * from "./quests.ts";
 export * from "./ranged.ts";
 export * from "./magic.ts";

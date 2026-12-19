@@ -63,7 +63,10 @@ export function showPlayers(
     for (const [id, figure] of figures) {
       const player = room.state.players.get(id);
       const target = player?.target;
-      figure.fightTile = target ? room.state.enemies.get(target) : undefined;
+      // The synced target is an enemy's id or another player's session id, which never collide.
+      figure.fightTile = target
+        ? (room.state.enemies.get(target) ?? room.state.players.get(target))
+        : undefined;
       // The worn look is the common form's, improved or not (spec §2).
       figure.weapon = itemParts(player?.equipment.weapon ?? "").base;
       figure.shield = itemParts(player?.equipment.shield ?? "").base;
