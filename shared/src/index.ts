@@ -1,3 +1,4 @@
+import type { DuelOption, DuelOptions } from "./duel.ts";
 import type { TradeOfferEntry } from "./trade.ts";
 import type { GatheringSkill, GatheringVerb } from "./gathering.ts";
 import type { VillagerId } from "./dialogue.ts";
@@ -78,6 +79,8 @@ export const WITHDRAW_TRADE_ITEM_INTENT = "withdrawTradeItem";
 export const CLOSE_TRADE_INTENT = "closeTrade";
 /** Payload is the revision of the offers and screen the player saw. */
 export const ACCEPT_TRADE_INTENT = "acceptTrade";
+/** Turns one duel option on or off in an open Duel window; its payload is the option's key, a `DuelOption`. */
+export const TOGGLE_DUEL_OPTION_INTENT = "toggleDuelOption";
 /** The take intent's message type; its payload is the ground item's id. */
 export const TAKE_INTENT = "take";
 /** The equip intent's message type; its payload is the inventory slot's index. */
@@ -294,8 +297,8 @@ export type WorldEvent =
   | { type: "bankOpened"; player: string }
   /** The server shut the bank window, on a walk away or a hit. */
   | { type: "bankClosed"; player: string }
-  /** The trade window opens for `player`, with `with` the other player's name. */
-  | { type: "tradeOpened"; player: string; with: string }
+  /** The trade window opens for `player`, with `with` the other player's name; titled "Duel" when `duel` is set. */
+  | { type: "tradeOpened"; player: string; with: string; duel?: true }
   /** Both offers from the recipient's side, with the latest change to the other offer, if any. */
   | {
       type: "tradeOffers";
@@ -307,6 +310,8 @@ export type WorldEvent =
       yours: TradeOfferEntry[];
       theirs: TradeOfferEntry[];
       changed?: TradeOfferEntry;
+      /** A Duel window's options, with the option the other player last toggled, if any. */
+      duel?: { options: DuelOptions; changed?: DuelOption };
     }
   | {
       type: "tradeCompleted";
@@ -335,6 +340,7 @@ export type WorldEvent =
 
 export * from "./bank.ts";
 export * from "./trade.ts";
+export * from "./duel.ts";
 export * from "./barter.ts";
 export * from "./combat.ts";
 export * from "./dialogue.ts";

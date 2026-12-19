@@ -13,6 +13,7 @@ import {
   unfollowRefusal,
   type Friend,
   type SocialList,
+  type TradeKind,
 } from "@runic/shared";
 import { accountNamed } from "./accounts.ts";
 import type { Command, World } from "./chatCommands.ts";
@@ -102,6 +103,21 @@ function sendPm(world: World, client: Client, name: string, message: string) {
   }
   tell(client, `To ${to.auth.username}: ${message}`);
 }
+
+/** `/trade` and `/duel`: asks the named online player, or answers their request. The simulation decides the rest: range, combat, Busy, an open window and the arena. */
+const askCommand =
+  (kind: TradeKind) => (world: World, client: Client, name: string) => {
+    const account = named(client, name);
+    const target = account && onlineNamed(world, name);
+    const refusal = tradeNameRefusal(
+      name,
+      account && { ...account, online: !!target },
+      kind,
+    );
+    if (refusal) return tell(client, refusal);
+    if (!target) return;
+    world.sim.trade(client.sessionId, target.sessionId, kind);
+  };
 
 /** What a list change means beyond the list itself. */
 const AFTER_LIST_CHANGE: Record<
@@ -208,18 +224,12 @@ export const SOCIAL_COMMANDS: Record<string, Command> = {
   trade: {
     usage: "/trade <name>",
     description: "Ask an online player to trade, or answer their request.",
-    // The simulation decides the rest: range, combat, Busy and an open window.
-    run: (world, client, name) => {
-      const account = named(client, name);
-      const target = account && onlineNamed(world, name);
-      const refusal = tradeNameRefusal(
-        name,
-        account && { ...account, online: !!target },
-      );
-      if (refusal) return tell(client, refusal);
-      if (!target) return;
-      world.sim.trade(client.sessionId, target.sessionId);
-    },
+    run: askCommand("trade"),
+  },
+  duel: {
+    usage: "/duel <name>",
+    description: "Ask an online player to duel, or answer their request.",
+    run: askCommand("duel"),
   },
   unfollow: {
     usage: "/unfollow",

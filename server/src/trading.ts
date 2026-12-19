@@ -1,19 +1,30 @@
 import {
   heldCount,
   addItems,
+  isDuelOption,
+  noDuelOptions,
   removeItems,
-  TRADE_RANGE_TILES,
-  TRADE_REQUEST_TICKS,
-  tilesApart,
-  tradeRefusal,
   tradeItemRefusal,
+  type DuelOption,
+  type DuelOptions,
+  type TradeKind,
   type TradeOfferEntry,
   type WorldEvent,
-  type TradeSide,
 } from "@runic/shared";
+import type { DuelArena } from "./duelArena.ts";
+import { TradeRequests } from "./tradeRequests.ts";
 import { isInventorySlot, type World } from "./worldContext.ts";
 
 type Inventory = { items: string[]; counts: number[] };
+/** What both sides of one window share. A trade's `options` stay off and unused. */
+type WindowDeal = {
+  kind: TradeKind;
+  screen: "offer" | "confirm";
+  revision: number;
+  options: DuelOptions;
+  /** The latest change to the options, highlighted for the other player until the next change. */
+  toggled?: { by: string; option: DuelOption };
+};
 /** The room commits both proposed inventories before the swap. False cancels the trade. */
 export type CompleteTrade = (
   event: Extract<WorldEvent, { type: "tradeCompleted" }>,
@@ -23,57 +34,58 @@ export type CompleteTrade = (
 
 /**
  * Trading between two players: the request, the answer that opens the window, and the window.
- * Its state is unsynced, so the client learns of a trade only through world events and the
- * `Player` schema gains no field.
+ * A duel's request and window are a trade's, with the arena's checks and an options row; its
+ * final Accept moves nothing. Its state is unsynced, so the client learns of a trade only
+ * through world events and the `Player` schema gains no field.
  */
 export class Trading {
-  /** Each asker's one outstanding request, until the answer or the lapse. */
-  private requests = new Map<string, { to: string; expireTick: number }>();
   /** Each player in an open window, and who they trade with: both directions of every pair. */
   private open = new Map<
     string,
     {
       other: string;
       accepted: boolean;
-      deal: { screen: "offer" | "confirm"; revision: number };
+      deal: WindowDeal;
       offer: Map<string, number>;
     }
   >();
 
-  constructor(private readonly world: World) {}
+  private readonly requests: TradeRequests;
+
+  constructor(
+    private readonly world: World,
+    private readonly arena: DuelArena,
+  ) {
+    this.requests = new TradeRequests(world, arena, (id) => this.open.has(id));
+  }
 
   /**
-   * `id` asks `targetId` to trade, or answers their request, which opens the window at once
-   * when the two are still within range. Returns true when the window opens.
+   * `id` asks `targetId` to trade or duel, or answers their request of the same kind, which
+   * opens the window at once when the two are still within range. Returns true when it opens.
    */
-  trade(id: string, targetId: string) {
-    const { world } = this;
-    const me = world.state.players.get(id);
-    const them = world.state.players.get(targetId);
-    if (!me) return;
-    if (id === targetId)
-      return world.tell(id, "You can't trade with yourself.");
-    if (!them) return world.tell(id, "That player is not online.");
-    const asked = this.requests.get(targetId);
-    const answering = asked?.to === id && world.state.tick < asked.expireTick;
-    const distance = tilesApart(me, them);
-    if (answering && distance > TRADE_RANGE_TILES)
-      return world.tell(id, "You need to be closer to trade.");
-    const refusal = tradeRefusal(
-      this.sideOf(id),
-      { ...this.sideOf(targetId), username: them.username },
-      distance,
-    );
-    if (refusal) return world.tell(id, refusal);
-    if (answering) {
-      this.openWindow(id, targetId);
-      return true;
-    }
-    this.requests.set(id, {
-      to: targetId,
-      expireTick: world.state.tick + TRADE_REQUEST_TICKS,
-    });
-    world.tell(targetId, `${me.username} wishes to trade with you.`);
+  trade(id: string, targetId: string, kind: TradeKind = "trade") {
+    if (!this.requests.ask(id, targetId, kind)) return false;
+    this.openWindow(id, targetId, kind);
+    return true;
+  }
+
+  /** Turns one option of an open Duel window on or off, clearing both acceptances. */
+  toggleOption(id: string, option: unknown) {
+    const side = this.open.get(id);
+    if (
+      !side ||
+      side.deal.kind !== "duel" ||
+      side.deal.screen !== "offer" ||
+      !isDuelOption(option) ||
+      !this.world.canAct(id)
+    )
+      return;
+    const { deal } = side;
+    deal.options[option] = !deal.options[option];
+    deal.toggled = { by: id, option };
+    side.accepted = this.open.get(side.other)!.accepted = false;
+    deal.revision++;
+    this.show(id);
   }
 
   /** Adds to the offer from the live inventory, leaving the items in place. */
@@ -131,6 +143,7 @@ export class Trading {
 
     side.accepted = this.open.get(other)!.accepted = false;
     side.deal.revision++;
+    side.deal.toggled = undefined;
     this.show(id, otherTrim, ownChange);
   }
 
@@ -146,9 +159,20 @@ export class Trading {
     const partner = this.open.get(side.other)!;
     const { deal } = side;
     if (deal.screen === "confirm") {
-      const mine = this.preview(id);
-      const theirs = this.preview(side.other);
+      // Stakes leave and nothing arrives until a duel ends, so a duel has no room to check.
+      const receiving = deal.kind === "trade";
+      const mine = this.preview(id, receiving);
+      const theirs = this.preview(side.other, receiving);
       if (mine === "missing" || theirs === "missing") return this.missing(id);
+      if (deal.kind === "duel") {
+        if (partner.accepted) {
+          const refusal = this.arena.refusal([id, side.other]);
+          if (refusal) return this.world.tell(id, refusal);
+          return this.finish(id, "Duel accepted.", "Duel accepted.");
+        }
+        side.accepted = true;
+        return this.show(id);
+      }
       if (mine === "full")
         return this.world.tell(id, "You don't have room for that trade");
       if (partner.accepted) {
@@ -197,11 +221,13 @@ export class Trading {
   }
 
   private missing(id: string) {
-    const line = "An offered item is missing, so the trade is cancelled.";
+    const { kind } = this.open.get(id)!.deal;
+    const line = `An offered item is missing, so the ${kind} is cancelled.`;
     this.finish(id, line, line);
   }
 
-  private preview(id: string) {
+  /** Both inventories as the swap would leave them, or why it can't happen. Without `receiving`, only what leaves. */
+  private preview(id: string, receiving: boolean) {
     const player = this.world.player(id);
     const items = [...player.inventory],
       counts = [...player.inventoryCounts];
@@ -210,29 +236,41 @@ export class Trading {
       if (heldCount(items, counts, item) < count) return "missing";
       removeItems(items, counts, item, count);
     }
-    for (const [item, count] of this.open.get(side.other)!.offer)
-      if (addItems(items, counts, item, count)) return "full";
+    if (receiving)
+      for (const [item, count] of this.open.get(side.other)!.offer)
+        if (addItems(items, counts, item, count)) return "full";
     return { items, counts };
   }
 
+  /** Sends both players the window; `id` made the change, which the other sees highlighted. */
   private show(
     id: string,
     otherTrim?: TradeOfferEntry,
     ownChange?: TradeOfferEntry,
   ) {
-    const { other } = this.open.get(id)!;
+    const { other, deal } = this.open.get(id)!;
+    const { kind, screen, revision, options, toggled } = deal;
     for (const player of [id, other]) {
       const side = this.open.get(player)!;
       const partner = this.open.get(side.other)!;
+      const changedOption =
+        toggled?.by === player ? undefined : toggled?.option;
       this.world.events.push({
         type: "tradeOffers",
         player,
-        ...side.deal,
+        screen,
+        revision,
         accepted: side.accepted,
         theyAccepted: partner.accepted,
         yours: this.entries(player),
         theirs: this.entries(side.other),
         changed: player === id ? otherTrim : ownChange,
+        ...(kind === "duel" && {
+          duel: {
+            options: { ...options },
+            ...(changedOption && { changed: changedOption }),
+          },
+        }),
       });
     }
   }
@@ -263,38 +301,42 @@ export class Trading {
     const other = this.open.get(id)?.other;
     if (!other) return;
     const name = this.world.player(id).username;
-    this.finish(id, "You cancel the trade.", `${name} cancels the trade.`);
+    const { kind } = this.open.get(id)!.deal;
+    this.finish(id, `You cancel the ${kind}.`, `${name} cancels the ${kind}.`);
   }
 
   /** Cancels both sides of the trade. Call when accepting a non-trade gameplay intent, before it can change the inventory. */
   cancel(id: string, reason = "took another action") {
-    if (!this.open.has(id)) return;
+    const side = this.open.get(id);
+    if (!side) return;
     const name = this.world.player(id).username;
+    const { kind } = side.deal;
     this.finish(
       id,
-      `You ${reason}, so the trade is cancelled.`,
-      `${name} ${reason}, so the trade is cancelled.`,
+      `You ${reason}, so the ${kind} is cancelled.`,
+      `${name} ${reason}, so the ${kind} is cancelled.`,
     );
   }
 
   /** The player left or dropped, so their request and trade end. */
   forget(id: string) {
-    this.requests.delete(id);
+    this.requests.forget(id);
     this.cancel(id, "lost connection");
   }
 
   /** Lets requests that nobody answered in time lapse. */
   advance() {
-    for (const [id, request] of this.requests)
-      if (this.world.state.tick >= request.expireTick) this.requests.delete(id);
+    this.requests.lapse();
   }
 
   /** Opens one window for the pair, and drops every request that involved either, so none reopens it later. */
-  private openWindow(answererId: string, askerId: string) {
+  private openWindow(answererId: string, askerId: string, kind: TradeKind) {
     const { world } = this;
-    const deal: { screen: "offer" | "confirm"; revision: number } = {
+    const deal: WindowDeal = {
+      kind,
       screen: "offer",
       revision: 0,
+      options: noDuelOptions(),
     };
     this.open.set(answererId, {
       other: askerId,
@@ -308,29 +350,22 @@ export class Trading {
       deal,
       offer: new Map(),
     });
-    for (const [asker, { to }] of this.requests)
-      if ([asker, to].some((p) => p === answererId || p === askerId))
-        this.requests.delete(asker);
+    this.requests.forgetPair(answererId, askerId);
+    const duel = kind === "duel" && { duel: true as const };
     world.events.push(
       {
         type: "tradeOpened",
         player: answererId,
         with: world.player(askerId).username,
+        ...duel,
       },
       {
         type: "tradeOpened",
         player: askerId,
         with: world.player(answererId).username,
+        ...duel,
       },
     );
-  }
-
-  private sideOf(id: string): TradeSide {
-    return {
-      canAct: this.world.canAct(id),
-      inCombatLock: this.world.lockRunning(id),
-      trading: this.open.has(id),
-    };
   }
 
   /** Ends the open trade of `id` and the player they trade with, each told why. */

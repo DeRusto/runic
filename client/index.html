@@ -1299,6 +1299,34 @@
         opacity: 0.6;
         cursor: default;
       }
+      #trade-options {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        max-width: 316px;
+        padding: 0 8px 8px;
+        font: 12px system-ui;
+        color: #f6dfbc;
+      }
+      #trade-options[hidden] {
+        display: none;
+      }
+      #trade-options button {
+        padding: 3px 8px;
+        border: 1px solid #8a6a44;
+        border-radius: 3px;
+        background: #1d1610;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      #trade-options button[aria-pressed="true"] {
+        border-color: #85af76;
+        background: #34573b;
+      }
+      #trade-options button.changed {
+        box-shadow: 0 0 0 2px #f0c776;
+      }
       #trade-change {
         margin: 4px 0 0;
         color: #f0c776;
@@ -1899,7 +1927,7 @@
         </h2>
         <div id="trade-offers">
           <section aria-label="Your offer">
-            <h3>Your offer</h3>
+            <h3 id="trade-your-offer">Your offer</h3>
             <div id="trade-yours" class="trade-entries"></div>
           </section>
           <section aria-label="Their offer">
@@ -1908,6 +1936,7 @@
             <p id="trade-change" role="status"></p>
           </section>
         </div>
+        <div id="trade-options" role="group" aria-label="Duel options"></div>
         <footer>
           <span id="trade-status" role="status"></span
           ><button type="button" id="trade-accept">Accept</button>

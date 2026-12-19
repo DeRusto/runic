@@ -31,7 +31,7 @@ export function playerMenuChoices(room: WorldConnection, id: string) {
       input.value = `/pm ${username} `;
       input.focus();
     },
-    Duel: refuse("Duel"),
+    Duel: () => room.send(CHAT, `/duel ${username}`),
   };
   return Object.entries(choices);
 }

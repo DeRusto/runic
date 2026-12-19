@@ -1,0 +1,390 @@
+import {
+  COINS,
+  INVENTORY_SLOTS,
+  loadRegion,
+  type WorldEvent,
+} from "@runic/shared";
+import { beforeEach, expect, test } from "vitest";
+import { Simulation } from "./simulation.ts";
+
+const RESPAWN = { x: 3, y: 5 };
+const OFF_GROUNDS = { x: 0, y: 5 };
+const PEN_FLOORS = [
+  { x: 5, y: 1 },
+  { x: 9, y: 1 },
+];
+
+/** Two columns of open land west of the grounds, which hold two 3 by 3 pens, each with one floor tile. */
+function arena() {
+  const width = 14;
+  const height = 7;
+  const map = {
+    width,
+    height,
+    tilewidth: 1,
+    tileheight: 1,
+    tilesets: [{ firstgid: 1 }],
+    layers: [
+      { name: "ground", data: Array(width * height).fill(1) },
+      { name: "features", data: Array(width * height).fill(0) },
+      {
+        name: "placements",
+        objects: [
+          { type: "respawn", ...RESPAWN },
+          { type: "arenaGate", x: 2, y: 5, point: true },
+          { type: "duelPen", x: 4, y: 0, width: 3, height: 3 },
+          { type: "duelPen", x: 8, y: 0, width: 3, height: 3 },
+          { type: "duelArena", x: 2, y: 0, width: 12, height: 7 },
+        ],
+      },
+    ],
+  };
+  const tileset = {
+    tiles: [{ id: 0, properties: [{ name: "ground", value: "grass" }] }],
+  };
+  return loadRegion(JSON.stringify(map), JSON.stringify(tileset)).tiles;
+}
+const TILES = arena();
+
+let sim: Simulation;
+let events: WorldEvent[];
+
+/** Ticks `n` times, keeping the window's events and every told line. */
+const ticks = (n = 1) => {
+  for (let i = 0; i < n; i++) {
+    sim.tick();
+    for (const event of sim.events.splice(0))
+      if (
+        ["told", "tradeOpened", "tradeClosed", "tradeOffers"].includes(
+          event.type,
+        )
+      )
+        events.push(event);
+  }
+};
+const told = (player: string) =>
+  events.flatMap((e) =>
+    e.type === "told" && e.player === player ? [e.line] : [],
+  );
+const opened = (player: string) =>
+  events.filter((e) => e.type === "tradeOpened" && e.player === player);
+const closed = (player: string) =>
+  events.filter((e) => e.type === "tradeClosed" && e.player === player);
+const offers = (player: string) =>
+  events.flatMap((e) =>
+    e.type === "tradeOffers" && e.player === player ? [e] : [],
+  );
+
+/** Puts a player straight onto a tile, as a duel will put duellists into a pen. */
+const standAt = (id: string, tile: { x: number; y: number }) =>
+  Object.assign(sim.state.players.get(id)!, tile);
+
+/** Asks and answers, so the duel window opens for Ann and Bob. */
+const openDuel = () => {
+  sim.trade("a", "b", "duel");
+  sim.trade("b", "a", "duel");
+  ticks();
+};
+
+const NO_OPTIONS = {
+  noFood: false,
+  noPotions: false,
+  noPrayer: false,
+  noMagic: false,
+  noRanged: false,
+  noGearChanges: false,
+};
+
+beforeEach(() => {
+  events = [];
+  sim = new Simulation(TILES, () => 0);
+  sim.addPlayer("a", undefined, "Ann");
+  sim.addPlayer("b", undefined, "Bob");
+});
+
+test("a request on the grounds tells the asked player who wishes to duel", () => {
+  sim.trade("a", "b", "duel");
+  ticks();
+  expect(told("b")).toEqual(["Ann wishes to duel with you."]);
+  expect(opened("b")).toEqual([]);
+});
+
+test("answering opens the Duel window for both at once", () => {
+  openDuel();
+  expect(opened("a")).toEqual([
+    { type: "tradeOpened", player: "a", with: "Bob", duel: true },
+  ]);
+  expect(opened("b")).toEqual([
+    { type: "tradeOpened", player: "b", with: "Ann", duel: true },
+  ]);
+});
+
+test("a trade request is not answered by asking to duel, nor a duel request by asking to trade", () => {
+  sim.trade("a", "b");
+  sim.trade("b", "a", "duel");
+  ticks();
+  expect(opened("a")).toEqual([]);
+  expect(told("a")).toEqual(["Bob wishes to duel with you."]);
+  sim.trade("a", "b");
+  ticks();
+  expect(opened("a")).toEqual([]);
+});
+
+test.each([
+  ["the asker", "a"],
+  ["the asked player", "b"],
+])(
+  "a request is refused when %s stands off the arena grounds",
+  (_who, offGrounds) => {
+    standAt(offGrounds, OFF_GROUNDS);
+    sim.trade("a", "b", "duel");
+    ticks();
+    expect(told("a")).toEqual(["You can only duel at the Duel Arena."]);
+    expect(told("b")).toEqual([]);
+  },
+);
+
+test("an answer is refused once the asker has left the grounds", () => {
+  sim.trade("a", "b", "duel");
+  standAt("a", OFF_GROUNDS);
+  sim.trade("b", "a", "duel");
+  ticks();
+  expect(told("b").at(-1)).toBe("You can only duel at the Duel Arena.");
+  expect(opened("b")).toEqual([]);
+});
+
+test("a request is refused when every pen holds a duel, and allowed while one is free", () => {
+  sim.addPlayer("c", undefined, "Cid");
+  sim.addPlayer("d", undefined, "Dee");
+  standAt("c", PEN_FLOORS[0]!);
+  sim.trade("a", "b", "duel");
+  ticks();
+  expect(told("b")).toEqual(["Ann wishes to duel with you."]);
+
+  standAt("d", PEN_FLOORS[1]!);
+  sim.trade("b", "a", "duel");
+  ticks();
+  expect(told("b")).toEqual([
+    "Ann wishes to duel with you.",
+    "The arena is full.",
+  ]);
+  expect(opened("b")).toEqual([]);
+});
+
+test("the trade request's refusals speak of duelling", () => {
+  sim.trade("a", "a", "duel");
+  sim.lock("b");
+  sim.trade("a", "b", "duel");
+  ticks();
+  expect(told("a")).toEqual([
+    "You can't duel with yourself.",
+    "Bob is in combat.",
+  ]);
+});
+
+test("stakes are offered and withdrawn like trade offers, with no cap", () => {
+  const ann = sim.state.players.get("a")!;
+  ann.inventory[0] = COINS;
+  ann.inventoryCounts[0] = 5_000_000;
+  openDuel();
+  sim.offerTradeItem("a", 0, COINS, 5_000_000);
+  ticks();
+  expect(offers("b").at(-1)).toMatchObject({
+    theirs: [{ item: COINS, count: 5_000_000 }],
+    changed: { item: COINS, count: 5_000_000 },
+  });
+  sim.withdrawTradeItem("a", 0, COINS, 1_000_000);
+  ticks();
+  expect(offers("b").at(-1)?.theirs).toEqual([
+    { item: COINS, count: 4_000_000 },
+  ]);
+});
+
+test("every option starts off, and toggling one shows both players the new options, highlighted for the other", () => {
+  openDuel();
+  sim.toggleDuelOption("a", "noFood");
+  ticks();
+  expect(offers("a").at(-1)?.duel).toEqual({
+    options: { ...NO_OPTIONS, noFood: true },
+  });
+  expect(offers("b").at(-1)?.duel).toEqual({
+    options: { ...NO_OPTIONS, noFood: true },
+    changed: "noFood",
+  });
+  sim.toggleDuelOption("b", "noFood");
+  ticks();
+  expect(offers("a").at(-1)?.duel).toEqual({
+    options: NO_OPTIONS,
+    changed: "noFood",
+  });
+});
+
+test("toggling an option clears both acceptances", () => {
+  openDuel();
+  sim.acceptTrade("a", 0);
+  ticks();
+  expect(offers("b").at(-1)).toMatchObject({ theyAccepted: true });
+  sim.toggleDuelOption("b", "noMagic");
+  ticks();
+  for (const id of ["a", "b"])
+    expect(offers(id).at(-1)).toMatchObject({
+      screen: "offer",
+      accepted: false,
+      theyAccepted: false,
+      revision: 1,
+    });
+  sim.acceptTrade("b", 0);
+  ticks();
+  expect(offers("a").at(-1)?.theyAccepted).toBe(false);
+});
+
+test("options can't change in a trade window, on the confirm screen, or by an unknown name", () => {
+  sim.trade("a", "b");
+  sim.trade("b", "a");
+  sim.toggleDuelOption("a", "noFood");
+  ticks();
+  expect(offers("a")).toEqual([]);
+  sim.closeTrade("a");
+
+  openDuel();
+  sim.toggleDuelOption("a", "noMelee");
+  sim.toggleDuelOption("a", "toString");
+  ticks();
+  expect(offers("a")).toEqual([]);
+
+  sim.acceptTrade("a", 0);
+  sim.acceptTrade("b", 0);
+  ticks();
+  events = [];
+  sim.toggleDuelOption("a", "noFood");
+  ticks();
+  expect(offers("a")).toEqual([]);
+});
+
+test("both screens carry the options, and the confirm screen lists both stakes", () => {
+  const ann = sim.state.players.get("a")!;
+  ann.inventory[0] = "berry";
+  ann.inventoryCounts[0] = 3;
+  openDuel();
+  sim.offerTradeItem("a", 0, "berry", 2);
+  sim.toggleDuelOption("b", "noRanged");
+  sim.acceptTrade("a", 2);
+  sim.acceptTrade("b", 2);
+  ticks();
+  expect(offers("b").at(-1)).toMatchObject({
+    screen: "confirm",
+    theirs: [{ item: "berry", count: 2 }],
+    yours: [],
+    duel: { options: { ...NO_OPTIONS, noRanged: true } },
+  });
+});
+
+test("both players reach the final Accept with a full inventory and an empty stake, and nothing changes hands", () => {
+  const bob = sim.state.players.get("b")!;
+  for (let i = 0; i < INVENTORY_SLOTS; i++) {
+    bob.inventory[i] = "berry";
+    bob.inventoryCounts[i] = 1;
+  }
+  const ann = sim.state.players.get("a")!;
+  ann.inventory[0] = "herb";
+  ann.inventoryCounts[0] = 1;
+  openDuel();
+  sim.offerTradeItem("a", 0, "herb", 1);
+  sim.acceptTrade("a", 1);
+  sim.acceptTrade("b", 1);
+  sim.acceptTrade("b", 2);
+  ticks();
+  expect(told("b")).not.toContain("You don't have room for that trade");
+  expect(offers("a").at(-1)).toMatchObject({
+    screen: "confirm",
+    theyAccepted: true,
+  });
+
+  sim.acceptTrade("a", 2);
+  ticks();
+  for (const id of ["a", "b"]) {
+    expect(told(id)).toContain("Duel accepted.");
+    expect(closed(id)).toHaveLength(1);
+  }
+  expect(ann.inventory[0]).toBe("herb");
+  expect(bob.inventory.every((item) => item === "berry")).toBe(true);
+});
+
+test("a toggled option stays highlighted for the other player after the toggler accepts, until the next change", () => {
+  const bob = sim.state.players.get("b")!;
+  bob.inventory[0] = "berry";
+  bob.inventoryCounts[0] = 2;
+  openDuel();
+  sim.toggleDuelOption("a", "noPrayer");
+  sim.acceptTrade("a", 1);
+  ticks();
+  expect(offers("b").at(-1)).toMatchObject({
+    theyAccepted: true,
+    duel: { changed: "noPrayer" },
+  });
+  sim.offerTradeItem("b", 0, "berry", 1);
+  ticks();
+  expect(offers("b").at(-1)?.duel?.changed).toBeUndefined();
+});
+
+test.each([
+  [
+    "closing the window",
+    () => sim.closeTrade("a"),
+    "You cancel the duel.",
+    "Ann cancels the duel.",
+  ],
+  [
+    "walking",
+    () => sim.queueWalk("a", RESPAWN),
+    "You tried to walk, so the duel is cancelled.",
+    "Ann tried to walk, so the duel is cancelled.",
+  ],
+])(
+  "%s ends a Duel window with lines about the duel",
+  (_how, end, mine, theirs) => {
+    openDuel();
+    end();
+    ticks();
+    expect(told("a")).toContain(mine);
+    expect(told("b")).toContain(theirs);
+  },
+);
+
+test("a missing stake cancels the duel at the final Accept", () => {
+  const ann = sim.state.players.get("a")!;
+  ann.inventory[0] = "berry";
+  ann.inventoryCounts[0] = 1;
+  openDuel();
+  sim.offerTradeItem("a", 0, "berry", 1);
+  sim.acceptTrade("a", 1);
+  sim.acceptTrade("b", 1);
+  ticks();
+  ann.inventory[0] = "";
+  ann.inventoryCounts[0] = 0;
+  sim.acceptTrade("b", 2);
+  ticks();
+  expect(told("b")).toContain(
+    "An offered item is missing, so the duel is cancelled.",
+  );
+});
+
+test("the final Accept is refused when every pen has filled since the window opened", () => {
+  sim.addPlayer("c", undefined, "Cid");
+  sim.addPlayer("d", undefined, "Dee");
+  openDuel();
+  sim.acceptTrade("a", 0);
+  sim.acceptTrade("b", 0);
+  sim.acceptTrade("a", 1);
+  ticks();
+  for (const [id, pen] of [
+    ["c", 0],
+    ["d", 1],
+  ] as const)
+    standAt(id, PEN_FLOORS[pen]!);
+  sim.acceptTrade("b", 1);
+  ticks();
+  expect(told("b").at(-1)).toBe("The arena is full.");
+  expect(closed("b")).toEqual([]);
+  expect(offers("b").at(-1)).toMatchObject({ accepted: false });
+});

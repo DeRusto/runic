@@ -3,11 +3,19 @@ import {
   CLOSE_TRADE_INTENT,
   heldCount,
   itemName,
+  noDuelOptions,
   OFFER_TRADE_ITEM_INTENT,
+  TOGGLE_DUEL_OPTION_INTENT,
   WITHDRAW_TRADE_ITEM_INTENT,
+  type DuelOption,
   type TradeOfferEntry,
   type WorldEvent,
 } from "@runic/shared";
+import {
+  drawDuelOptions,
+  offerChangeLine,
+  tradeWindowTitle,
+} from "./duelWindow.ts";
 import { iconUrl } from "./itemIcons.ts";
 import { amountChoices } from "./movingItems.ts";
 import { shortCount } from "./numberText.ts";
@@ -39,7 +47,9 @@ export function showTradeWindow(
 ) {
   const panel = document.getElementById("trade")!;
   const title = document.getElementById("trade-title")!;
+  const yourTitle = document.getElementById("trade-your-offer")!;
   const theirTitle = document.getElementById("trade-their-offer")!;
+  const optionsRow = document.getElementById("trade-options")!;
   const yours = document.getElementById("trade-yours")!;
   const theirs = document.getElementById("trade-theirs")!;
   const changedLine = document.getElementById("trade-change")!;
@@ -51,7 +61,10 @@ export function showTradeWindow(
   let name = "";
   let revision = 0;
   let confirming = false;
+  let duel = false;
   accept.onclick = () => room.send(ACCEPT_TRADE_INTENT, revision);
+  const toggle = (option: DuelOption) =>
+    room.send(TOGGLE_DUEL_OPTION_INTENT, option);
   function update(
     screen: "offer" | "confirm",
     accepted: boolean,
@@ -60,9 +73,11 @@ export function showTradeWindow(
     if (!confirming && screen === "confirm") inventoryClicks.invalidateMenu();
     confirming = screen === "confirm";
     panel.classList.toggle("confirm", confirming);
-    title.textContent = confirming
-      ? `Confirm trade with ${name}`
-      : `Trading with ${name}`;
+    title.textContent = tradeWindowTitle(
+      duel ? "duel" : "trade",
+      confirming,
+      name,
+    );
     status.textContent = `You ${accepted ? "accepted" : "haven't accepted"}\n${name} ${theyAccepted ? "accepted" : "hasn't accepted"}`;
     accept.disabled = accepted;
   }
@@ -105,12 +120,26 @@ export function showTradeWindow(
   closeButton.onclick = close;
 
   return {
-    open(withName: string) {
+    open(withName: string, isDuel = false) {
       if (!panel.hidden) return;
       name = withName;
       revision = 0;
+      duel = isDuel;
       update("offer", false, false);
-      theirTitle.textContent = `${withName}'s offer`;
+      const offerWord = duel ? "stake" : "offer";
+      yourTitle.textContent = `Your ${offerWord}`;
+      yourTitle.parentElement!.ariaLabel = yourTitle.textContent;
+      theirTitle.textContent = `${withName}'s ${offerWord}`;
+      theirTitle.parentElement!.ariaLabel = theirTitle.textContent;
+      optionsRow.hidden = !duel;
+      optionsRow.replaceChildren();
+      if (duel)
+        drawDuelOptions(
+          optionsRow,
+          { options: noDuelOptions() },
+          false,
+          toggle,
+        );
       displayed = [];
       yours.replaceChildren();
       theirs.replaceChildren();
@@ -123,6 +152,8 @@ export function showTradeWindow(
       if (panel.hidden) return;
       revision = event.revision;
       update(event.screen, event.accepted, event.theyAccepted);
+      if (event.duel)
+        drawDuelOptions(optionsRow, event.duel, confirming, toggle);
       if (confirming) {
         yours.textContent = describe(event.yours);
         theirs.textContent = describe(event.theirs);
@@ -162,11 +193,7 @@ export function showTradeWindow(
       );
       if (changed?.count === 0) entries.push(showEntry(changed, true));
       theirs.replaceChildren(...entries);
-      changedLine.textContent = changed
-        ? changed.count === 0
-          ? `${itemName(changed.item)} withdrawn`
-          : `${changed.count.toLocaleString("en")} × ${itemName(changed.item)} now offered`
-        : "";
+      changedLine.textContent = offerChangeLine(event);
     },
     shut,
   };
