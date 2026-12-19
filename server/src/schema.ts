@@ -182,19 +182,35 @@ export const friends = socialList("friends", "friend_id");
 export const ignores = socialList("ignores", "ignored_id");
 
 /** One record per completed trade. The final confirmer goes in accountId. */
-export const trades = sqliteTable("trades", {
-  id: integer().primaryKey({ autoIncrement: true }),
-  tradedAt: integer("traded_at", { mode: "timestamp_ms" })
-    .notNull()
-    .$defaultFn(() => new Date()),
-  accountId: integer("account_id")
-    .notNull()
-    .references(() => accounts.id),
-  otherAccountId: integer("other_account_id")
-    .notNull()
-    .references(() => accounts.id),
-  offer: text({ mode: "json" }).notNull().$type<TradeOfferEntry[]>(),
-  otherOffer: text("other_offer", { mode: "json" })
-    .notNull()
-    .$type<TradeOfferEntry[]>(),
-});
+export const trades = sqliteTable(
+  "trades",
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    tradedAt: integer("traded_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    accountId: integer("account_id")
+      .notNull()
+      .references(() => accounts.id),
+    otherAccountId: integer("other_account_id")
+      .notNull()
+      .references(() => accounts.id),
+    offer: text({ mode: "json" }).notNull().$type<TradeOfferEntry[]>(),
+    otherOffer: text("other_offer", { mode: "json" })
+      .notNull()
+      .$type<TradeOfferEntry[]>(),
+  },
+  // Each side's newest-first lookup in the admin drawer reads one of these.
+  (table) => [
+    index("trades_account_id_idx").on(
+      table.accountId,
+      table.tradedAt,
+      table.id,
+    ),
+    index("trades_other_account_id_idx").on(
+      table.otherAccountId,
+      table.tradedAt,
+      table.id,
+    ),
+  ],
+);
