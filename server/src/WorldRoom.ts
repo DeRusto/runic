@@ -1,6 +1,7 @@
 import {
   ClientState,
   CloseCode,
+  logger,
   Room,
   type Client,
   type Deferred,
@@ -10,6 +11,10 @@ import {
   BANK_MOVE_INTENT,
   CHAT,
   CLOSE_BANK_INTENT,
+  CLOSE_TRADE_INTENT,
+  ACCEPT_TRADE_INTENT,
+  OFFER_TRADE_ITEM_INTENT,
+  WITHDRAW_TRADE_ITEM_INTENT,
   DEPOSIT_INTENT,
   DEPOSIT_INVENTORY_INTENT,
   WITHDRAW_INTENT,
@@ -67,10 +72,11 @@ import {
   type Tile,
 } from "@runic/shared";
 import { accountForToken, recordLastOnline } from "./accounts.ts";
-import { readSave, writeSave } from "./saves.ts";
+import { readSave, writeSave, writeTrade } from "./saves.ts";
 import { runCommand } from "./chatCommands.ts";
 import type { BarterIntent } from "./jory.ts";
 import { Simulation } from "./simulation.ts";
+import type { CompleteTrade } from "./trading.ts";
 import {
   ignoredBy,
   sendFriends,
@@ -168,6 +174,30 @@ export class WorldRoom extends Room {
       this.sim.moveBankItem(client.sessionId, move?.from, move?.to),
     [CLOSE_BANK_INTENT]: (client: Client) =>
       this.sim.closeBank(client.sessionId),
+    [OFFER_TRADE_ITEM_INTENT]: (
+      client: Client,
+      offer: { slot: number; item: string; amount: number },
+    ) =>
+      this.sim.offerTradeItem(
+        client.sessionId,
+        offer?.slot,
+        offer?.item,
+        offer?.amount,
+      ),
+    [WITHDRAW_TRADE_ITEM_INTENT]: (
+      client: Client,
+      withdraw: { index: number; item: string; amount: number },
+    ) =>
+      this.sim.withdrawTradeItem(
+        client.sessionId,
+        withdraw?.index,
+        withdraw?.item,
+        withdraw?.amount,
+      ),
+    [ACCEPT_TRADE_INTENT]: (client: Client, revision: number) =>
+      this.sim.acceptTrade(client.sessionId, revision, this.saveTrade),
+    [CLOSE_TRADE_INTENT]: (client: Client) =>
+      this.sim.closeTrade(client.sessionId),
     [TAKE_INTENT]: (client: Client, groundItem: string) =>
       this.sim.queueTake(client.sessionId, groundItem),
     [EQUIP_INTENT]: (client: Client, slot: number) =>
@@ -228,9 +258,6 @@ export class WorldRoom extends Room {
     this.setTimestep(
       tickStepper(() => {
         this.sim.tick();
-        for (const id of this.sim.loggedOut.splice(0)) {
-          this.clients.getById(id)?.leave(CloseCode.CONSENTED);
-        }
         for (const [id, { seat }] of this.dropped) {
           if (!this.sim.lockRunning(id)) seat.reject();
         }
@@ -239,7 +266,20 @@ export class WorldRoom extends Room {
         this.updateViews();
         this.broadcastPatch();
         const events = this.sim.events.splice(0);
-        if (events.length) this.broadcast(EVENTS, events);
+        if (events.some((event) => event.type === "tradeOffers")) {
+          for (const client of this.clients) {
+            const visible = events.filter(
+              (event) =>
+                event.type !== "tradeOffers" ||
+                event.player === client.sessionId,
+            );
+            if (visible.length) client.send(EVENTS, visible);
+          }
+        } else if (events.length) this.broadcast(EVENTS, events);
+        // Flush trade cancellation to both players before closing the connection.
+        for (const id of this.sim.loggedOut.splice(0)) {
+          this.clients.getById(id)?.leave(CloseCode.CONSENTED);
+        }
       }),
       TICK_DRIVER_MS,
     );
@@ -414,9 +454,39 @@ export class WorldRoom extends Room {
 
   /** Does nothing for a client who was already taken over. */
   private saveAndRemove(client: Client) {
-    this.save(client);
-    this.sim.removePlayer(client.sessionId);
+    this.sim.removePlayer(client.sessionId, (save) =>
+      writeSave(client.auth.id, save),
+    );
   }
+
+  private saveTrade: CompleteTrade = (event, mine, theirs) => {
+    const client = this.clients.getById(event.player);
+    const other = this.clients.getById(event.other);
+    const mySave = this.sim.saveOf(event.player);
+    const theirSave = this.sim.saveOf(event.other);
+    if (!client || !other || !mySave || !theirSave) return false;
+
+    try {
+      writeTrade(
+        {
+          accountId: client.auth.id,
+          otherAccountId: other.auth.id,
+          offer: event.yours,
+          otherOffer: event.theirs,
+        },
+        { ...mySave, inventory: mine.items, inventoryCounts: mine.counts },
+        {
+          ...theirSave,
+          inventory: theirs.items,
+          inventoryCounts: theirs.counts,
+        },
+      );
+      return true;
+    } catch (error) {
+      logger.error("Could not save the trade", error);
+      return false;
+    }
+  };
 
   /** Saves every online player now; returns how many had a character to save. */
   saveEveryone() {

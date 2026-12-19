@@ -657,8 +657,28 @@ An action started with `/follow <name>`: the player walks after another online p
 _Avoid_: Trail, shadow
 
 **Player menu**:
-What right-clicking another player opens at the cursor: Trade, Follow, Attack, Examine, Message and Duel, in that order. Follow sends `/follow <name>`, with the same errors. Message types `/pm <name> ` into the player's chat box and sends nothing. Examine prints the other player's name and combat level in the player's own chat box. Trade, Attack and Duel answer with a refusal in the player's own chat box until Phase 12 lifts it where its rules allow. Right-clicking yourself opens nothing.
+What right-clicking another player opens at the cursor: Trade, Follow, Attack, Examine, Message and Duel, in that order. Trade sends `/trade <name>` and Follow sends `/follow <name>`, each with the same errors as its command. Message types `/pm <name> ` into the player's chat box and sends nothing. Examine prints the other player's name and combat level in the player's own chat box. Attack and Duel answer with a refusal in the player's own chat box until Phase 12 lifts it where its rules allow. Right-clicking yourself opens nothing.
 _Avoid_: Context menu, player options
+
+**Trade window**:
+The two-screen offer and confirm window two players use to swap items and coins. It opens for both at once when a trade request is answered while the two are within 4 tiles of each other, and closing it, from either side, cancels the trade for both with a chat line each. The offer screen shows both offers and lets each player change their own. Changing either offer clears both acceptances. Once both players accept, they check both offers in plain text and accept again to swap.
+_Avoid_: Trade screen, exchange, Counter (that is the general store's)
+
+**Trade offer**:
+The non-quest items and coins a player puts forward in the trade window. Counts come from the player's inventory, where the items stay while offered. Each player can withdraw from their own offer. The other player sees the most recent change highlighted until the next change.
+
+**Trade log**:
+The record of completed trades. Each entry names both accounts, lists both trade offers and records when the players traded.
+
+**Recent trades**:
+The trade log entries in an admin's player drawer. It shows up to 20 completed trades for that player, newest first, with the time, the partner and what each side gave.
+
+**Trade cancellation**:
+Ending a trade without exchanging items. Closing the trade window, asking to walk or take another action, taking a hit, losing connection or logging out cancels the trade for both players. Both windows close and the server sends each player a chat line with the reason. Chat leaves the trade open.
+
+**Trade request**:
+An ask to trade, made from Trade on the player menu or with `/trade <name>`, and answered the same way by the asked player within 100 ticks (30 seconds). The asker and the asked must be within 4 tiles of each other, a diagonal step counting one, and neither may be in a combat lock, Busy or already trading. Answering opens the trade window at once when the two are still within 4 tiles, and nobody is walked anywhere; from farther away the answer is refused with "You need to be closer to trade."
+_Avoid_: Trade invite, trade offer (an offer is what a player puts in the window)
 
 **Drop**:
 Moving some or all of one inventory slot onto the tile the player stands on, where it becomes one ground item. The amount comes from the amount menu, and the rest stays in the slot.

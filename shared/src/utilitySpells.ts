@@ -1,6 +1,6 @@
 import { valueOf, sellRefusal, storePaysFor } from "./generalStore.ts";
 import { COMBAT_LOCK_SECONDS, EMPTY_SLOT } from "./index.ts";
-import { addItems, COINS, removeItems, type ItemId } from "./items.ts";
+import { addItems, COINS, removeItems, QUEST_ITEMS } from "./items.ts";
 import { questDoneOf } from "./quests.ts";
 import { respawnTile, type Tile, type TileKind } from "./region.ts";
 import { levelFor } from "./skills.ts";
@@ -101,17 +101,6 @@ export function utilitySpellRefusal(
 
 /** What Coin-turn says while it waits for an item, and to a click on an empty slot (Magic spec §9). */
 export const COIN_TURN_CHOOSE_LINE = "Choose an item to turn into coins.";
-
-/** Quest items, which Coin-turn never turns: Odo's proof essences, the Hollow essence, the bone sigil (Magic spec §9), the cairnstone fragment and Marta's parcel. */
-export const QUEST_ITEMS: ReadonlySet<string> = new Set<ItemId>([
-  "copperEssence",
-  "ironEssence",
-  "emberiteEssence",
-  "hollowEssence",
-  "boneSigil",
-  "cairnstoneFragment",
-  "parcel",
-]);
 
 /** What Coin-turn pays for one `item`: the general store's buy price, in coins (Magic spec §9). */
 export const coinTurnPrice = (item: string) => storePaysFor(valueOf(item));

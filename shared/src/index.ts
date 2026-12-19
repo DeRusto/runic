@@ -1,3 +1,4 @@
+import type { TradeOfferEntry } from "./trade.ts";
 import type { GatheringSkill, GatheringVerb } from "./gathering.ts";
 import type { VillagerId } from "./dialogue.ts";
 import type { ItemId } from "./items.ts";
@@ -69,6 +70,14 @@ export const DEPOSIT_INVENTORY_INTENT = "depositInventory";
 export const BANK_MOVE_INTENT = "bankMove";
 /** The close bank intent's message type; it has no payload. */
 export const CLOSE_BANK_INTENT = "closeBank";
+/** Adds an amount of the named item from inventory, with payload `{ slot, item, amount }`. */
+export const OFFER_TRADE_ITEM_INTENT = "offerTradeItem";
+/** Removes an amount from an offer, with payload `{ index, item, amount }` and the index in the player’s offer list. */
+export const WITHDRAW_TRADE_ITEM_INTENT = "withdrawTradeItem";
+/** The close trade intent's message type; it has no payload. */
+export const CLOSE_TRADE_INTENT = "closeTrade";
+/** Payload is the revision of the offers and screen the player saw. */
+export const ACCEPT_TRADE_INTENT = "acceptTrade";
 /** The take intent's message type; its payload is the ground item's id. */
 export const TAKE_INTENT = "take";
 /** The equip intent's message type; its payload is the inventory slot's index. */
@@ -285,6 +294,29 @@ export type WorldEvent =
   | { type: "bankOpened"; player: string }
   /** The server shut the bank window, on a walk away or a hit. */
   | { type: "bankClosed"; player: string }
+  /** The trade window opens for `player`, with `with` the other player's name. */
+  | { type: "tradeOpened"; player: string; with: string }
+  /** Both offers from the recipient's side, with the latest change to the other offer, if any. */
+  | {
+      type: "tradeOffers";
+      screen: "offer" | "confirm";
+      revision: number;
+      accepted: boolean;
+      theyAccepted: boolean;
+      player: string;
+      yours: TradeOfferEntry[];
+      theirs: TradeOfferEntry[];
+      changed?: TradeOfferEntry;
+    }
+  | {
+      type: "tradeCompleted";
+      player: string;
+      other: string;
+      yours: TradeOfferEntry[];
+      theirs: TradeOfferEntry[];
+    }
+  /** The trade ended, so `player`'s window shuts; the reason comes as a told line. */
+  | { type: "tradeClosed"; player: string }
   /** A failed pickpocket's hit, in hundredths of a Hitpoints level, and the stun that follows (#250). */
   | { type: "stunned"; player: string; damage: number }
   /** A theft emptied `stall` for `player` alone, for `ticks`: only their client shows it bare (#252). */
@@ -302,6 +334,7 @@ export type WorldEvent =
   | { type: "slipped"; player: string; damage: number };
 
 export * from "./bank.ts";
+export * from "./trade.ts";
 export * from "./barter.ts";
 export * from "./combat.ts";
 export * from "./dialogue.ts";

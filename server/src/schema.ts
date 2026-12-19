@@ -7,6 +7,7 @@ import {
   STARTING_SKIN_TONE,
   STARTING_RANGED_STANCE,
   STARTING_STANCE,
+  type TradeOfferEntry,
   type KnightColor,
   type QuestProgress,
   type RangedStance,
@@ -179,3 +180,21 @@ const socialList = (name: string, listedColumn: string) =>
 export const friends = socialList("friends", "friend_id");
 /** Ignoring is silent too: the ignored player is never told. */
 export const ignores = socialList("ignores", "ignored_id");
+
+/** One record per completed trade. The final confirmer goes in accountId. */
+export const trades = sqliteTable("trades", {
+  id: integer().primaryKey({ autoIncrement: true }),
+  tradedAt: integer("traded_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+  accountId: integer("account_id")
+    .notNull()
+    .references(() => accounts.id),
+  otherAccountId: integer("other_account_id")
+    .notNull()
+    .references(() => accounts.id),
+  offer: text({ mode: "json" }).notNull().$type<TradeOfferEntry[]>(),
+  otherOffer: text("other_offer", { mode: "json" })
+    .notNull()
+    .$type<TradeOfferEntry[]>(),
+});

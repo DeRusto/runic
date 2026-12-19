@@ -14,6 +14,8 @@ import {
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { accountNamed, setAdmin } from "./accounts.ts";
 import { logAdminCommand } from "./adminRoutes.ts";
+import { db } from "./db.ts";
+import { trades } from "./schema.ts";
 import { readSave } from "./saves.ts";
 import { startServer } from "./server.ts";
 import { freePort, testToken } from "./testToken.ts";
@@ -523,6 +525,7 @@ test("inspecting an online player reads their live state", async () => {
   expect(body.player.skills).toHaveProperty("Attack");
   expect(body.player.gear).toHaveProperty("weapon");
   expect(body.player.inventory).toHaveLength(INVENTORY_SLOTS);
+  expect(body.recentTrades).toEqual([]);
   await room.leave();
 });
 
@@ -537,12 +540,94 @@ test("inspecting an offline player reads their last save, in the same shape", as
   expect((await inspect(token, "Sleeper2")).body.player).toEqual(live);
 });
 
+test("inspection shows the newest twenty completed trades from the player's side", async () => {
+  const token = await adminToken("TradeAdmin");
+  const room = await joinAs("Trader");
+  const trader = accountNamed("Trader")!.id;
+  await testToken(PORT, "Partner");
+  const partner = accountNamed("Partner")!.id;
+  const inspector = accountNamed("TradeAdmin")!.id;
+  const offer = [{ item: "coins", count: 15 }];
+  const otherOffer = [{ item: "birchLog", count: 2 }];
+  const older = new Date("2026-12-15T12:00:00.000Z");
+  const newer = new Date("2026-12-16T12:00:00.000Z");
+  db.insert(trades)
+    .values([
+      {
+        accountId: trader,
+        otherAccountId: partner,
+        tradedAt: older,
+        offer: [],
+        otherOffer: [],
+      },
+      ...Array.from({ length: 18 }, () => ({
+        accountId: trader,
+        otherAccountId: partner,
+        tradedAt: older,
+        offer,
+        otherOffer,
+      })),
+      {
+        accountId: partner,
+        otherAccountId: trader,
+        tradedAt: newer,
+        offer,
+        otherOffer,
+      },
+      {
+        accountId: trader,
+        otherAccountId: partner,
+        tradedAt: older,
+        offer,
+        otherOffer: [],
+      },
+      {
+        accountId: inspector,
+        otherAccountId: partner,
+        tradedAt: newer,
+        offer,
+        otherOffer,
+      },
+    ])
+    .run();
+
+  const { status, body } = await inspect(token, "Trader");
+  expect(status).toBe(200);
+  expect(body.recentTrades).toEqual([
+    {
+      tradedAt: newer.toISOString(),
+      partner: "Partner",
+      gave: otherOffer,
+      received: offer,
+    },
+    {
+      tradedAt: older.toISOString(),
+      partner: "Partner",
+      gave: offer,
+      received: [],
+    },
+    ...Array.from({ length: 18 }, () => ({
+      tradedAt: older.toISOString(),
+      partner: "Partner",
+      gave: offer,
+      received: otherOffer,
+    })),
+  ]);
+  await room.leave();
+  await vi.waitFor(async () =>
+    expect((await inspect(token, "Trader")).body.live).toBe(false),
+  );
+  expect((await inspect(token, "Trader")).body.recentTrades).toEqual(
+    body.recentTrades,
+  );
+});
+
 test("an account that never played has no player to inspect, and an unknown one is refused", async () => {
   const token = await adminToken("Inspector3");
   await testToken(PORT, "Newcomer");
   expect(await inspect(token, "Newcomer")).toEqual({
     status: 200,
-    body: { live: false, player: null },
+    body: { live: false, player: null, recentTrades: [] },
   });
   expect((await inspect(token, "Nobody")).status).toBe(404);
 });
