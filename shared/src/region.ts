@@ -63,6 +63,11 @@ export type WildernessBand = "shallow" | "deep";
 export type TileKind = {
   ground: GroundKind;
   wilderness?: WildernessBand;
+  duelArena?: true;
+  /** The pen's number, starting at 1, on its floor and fence. */
+  duelPen?: number;
+  duelFence?: true;
+  arenaGate?: true;
   prop?: PropKind;
   bush?: BushKind;
   vein?: VeinKind;

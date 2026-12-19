@@ -59,6 +59,15 @@ The closed line of standing stones around the Wilderness. Players walk between t
 The most two players' combat levels may differ for them to fight in the Wilderness: 8, or 15 when both stand in the deep band. It is checked on every hit, so a player who steps out of range ends the fight (#451).
 _Avoid_: Level range, PvP range
 
+**Duel Arena**:
+The grounds between the Wilderness and the Grimfells, outside the Wilderness border. Players can visit the gate and walk around four fenced pens (#475).
+
+**Duel pen**:
+A fenced enclosure on the Duel Arena grounds. The fence blocks walking in both directions.
+
+**Arena gate**:
+The walkable tile at the entrance to the Duel Arena grounds.
+
 **Pickstead**:
 The small mining town in the Grimfells, with a furnace and an anvil but no bank. Brannoc and Wenna live there, and Jory visits on his rounds (#379).
 _Avoid_: Village (that is where players spawn), camp

@@ -84,6 +84,75 @@ const withLayer = (name: string, data: unknown, base = mapWith()) => ({
 const lake = (objects: object[], ground = [2, 1, 1, 1, 6, 1]) =>
   mapWith(withLayer("ground", ground, mapWith({}, objects)));
 
+describe("Duel Arena placements", () => {
+  const grounds = {
+    type: "duelArena",
+    ...at(0, 0),
+    width: 80,
+    height: 64,
+  };
+  const pen = { type: "duelPen", ...at(1, 1), width: 48, height: 48 };
+  const gate = { type: "arenaGate", ...at(2, 0), point: true };
+  const arena = (objects: object[], gateGround = 1) =>
+    mapWith({
+      width: 5,
+      height: 4,
+      layers: [
+        { name: "ground", data: [1, 1, gateGround, ...Array(17).fill(1)] },
+        { name: "features", data: Array(20).fill(0) },
+        { name: "placements", objects: [respawn, ...objects] },
+      ],
+    });
+
+  it("marks the grounds, pen floor and fences, and the walkable gate", () => {
+    const { tiles } = load(arena([pen, gate, grounds]));
+    expect(tiles[0]![2]).toMatchObject({
+      duelArena: true,
+      arenaGate: true,
+      blocks: false,
+    });
+    expect(tiles[2]![2]).toMatchObject({
+      duelArena: true,
+      duelPen: 1,
+      blocks: false,
+    });
+    expect(tiles[1]![1]).toMatchObject({
+      duelArena: true,
+      duelPen: 1,
+      duelFence: true,
+      blocks: true,
+    });
+  });
+
+  it("refuses a pen with only part of its rectangle inside the grounds", () => {
+    expect(() => load(arena([{ ...grounds, width: 48 }, pen, gate]))).toThrow(
+      "a duel pen is outside the Duel Arena",
+    );
+  });
+
+  it("refuses Wilderness anywhere on the grounds, even when the band comes last", () => {
+    expect(() =>
+      load(arena([grounds, pen, gate, wildernessBand("deep", 4, 3)])),
+    ).toThrow("the Duel Arena overlaps the Wilderness");
+  });
+
+  it("refuses a gate on unwalkable ground", () => {
+    expect(() => load(arena([grounds, pen, gate], 6))).toThrow(
+      '"arenaGate" stands on a blocking tile',
+    );
+  });
+
+  it("requires exactly one gate on the grounds", () => {
+    expect(() => load(arena([grounds, pen]))).toThrow("exactly one arena gate");
+    expect(() =>
+      load(arena([grounds, pen, gate, { ...gate, ...at(3, 0) }])),
+    ).toThrow("exactly one arena gate");
+    expect(() =>
+      load(arena([{ ...grounds, ...at(0, 1), height: 48 }, pen, gate])),
+    ).toThrow("the arena gate is outside the Duel Arena");
+  });
+});
+
 describe("loadRegion", () => {
   it.each([
     { pack: undefined, band: "shallow", message: "needs a pack name" },

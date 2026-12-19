@@ -53,7 +53,18 @@ type TiledTileset = {
   tiles?: { id: number; properties?: TiledProperty[] }[];
 };
 type TileProperties = Partial<
-  Omit<TileKind, "enemy" | "enemyPack" | "villager" | "obstacle" | "wilderness">
+  Omit<
+    TileKind,
+    | "enemy"
+    | "enemyPack"
+    | "villager"
+    | "obstacle"
+    | "wilderness"
+    | "duelArena"
+    | "duelPen"
+    | "duelFence"
+    | "arenaGate"
+  >
 >;
 
 const LAYERS = ["ground", "features", "placements"];
@@ -154,7 +165,11 @@ function readCells(map: TiledMap, name: string, tiles: Set<number>) {
 function place(tile: TileKind, object: TiledObject) {
   if (tile.blocks) fail(`"${object.type}" stands on a blocking tile`);
   if (object.type === "respawn") tile.respawn = true;
-  else if (object.type === "enemyHome") {
+  else if (object.type === "arenaGate") {
+    if (object.width || object.height || object.rotation || object.ellipse)
+      fail("the arena gate needs a point on the grid");
+    tile.arenaGate = true;
+  } else if (object.type === "enemyHome") {
     const { enemy, pack } = propertiesOf(object);
     if (typeof enemy !== "string" || !Object.hasOwn(ENEMIES, enemy))
       fail(`unknown enemy "${String(enemy)}"`);
@@ -217,6 +232,44 @@ function readPool(object: TiledObject): SitePool {
   return { skill, kind: String(kind), active: active as number, spots: [] };
 }
 
+/** All tiles in a grid-aligned rectangle. */
+function rectangleTiles(
+  map: TiledMap,
+  object: TiledObject,
+  label: string,
+  minimumSize = 1,
+) {
+  const left = object.x / map.tilewidth;
+  const top = object.y / map.tileheight;
+  const width = (object.width ?? 0) / map.tilewidth;
+  const height = (object.height ?? 0) / map.tileheight;
+  if (
+    object.rotation ||
+    object.ellipse ||
+    ![left, top, width, height].every(Number.isInteger) ||
+    width < minimumSize ||
+    height < minimumSize ||
+    left < 0 ||
+    top < 0 ||
+    left + width > map.width ||
+    top + height > map.height
+  )
+    return fail(`${label} needs a rectangle on the grid`);
+  const spots: (Tile & { edge: boolean })[] = [];
+  for (let y = top; y < top + height; y++)
+    for (let x = left; x < left + width; x++)
+      spots.push({
+        x,
+        y,
+        edge:
+          x === left ||
+          x === left + width - 1 ||
+          y === top ||
+          y === top + height - 1,
+      });
+  return spots;
+}
+
 /** Applies one named Wilderness band without changing the ground or what stands on it. */
 function paintWilderness(
   map: TiledMap,
@@ -226,28 +279,54 @@ function paintWilderness(
   const band = object.name;
   if (band !== "shallow" && band !== "deep")
     return fail(`unknown Wilderness band "${String(band)}"`);
-  const left = object.x / map.tilewidth;
-  const top = object.y / map.tileheight;
-  const width = (object.width ?? 0) / map.tilewidth;
-  const height = (object.height ?? 0) / map.tileheight;
-  if (
-    object.rotation ||
-    object.ellipse ||
-    ![left, top, width, height].every(Number.isInteger) ||
-    width < 1 ||
-    height < 1 ||
-    left < 0 ||
-    top < 0 ||
-    left + width > map.width ||
-    top + height > map.height
-  )
-    return fail(`the ${band} Wilderness band needs a rectangle on the grid`);
-  for (let y = top; y < top + height; y++)
-    for (let x = left; x < left + width; x++) {
+  for (const { x, y } of rectangleTiles(
+    map,
+    object,
+    `the ${band} Wilderness band`,
+  )) {
+    const tile = tiles[y]![x]!;
+    if (tile.wilderness) fail(`Wilderness bands overlap at ${x},${y}`);
+    tile.wilderness = band;
+  }
+}
+
+/** Paints the grounds and the blocking perimeter of each pen after the other placements. */
+function paintDuelArena(
+  map: TiledMap,
+  tiles: TileKind[][],
+  objects: TiledObject[],
+  occupied: Set<string>,
+) {
+  const grounds = objects.filter((o) => o.type === "duelArena");
+  const pens = objects.filter((o) => o.type === "duelPen");
+  const gates = objects.filter((o) => o.type === "arenaGate");
+  if (!grounds.length && !pens.length && !gates.length) return;
+  if (grounds.length !== 1) return fail("needs exactly one Duel Arena");
+  if (gates.length !== 1) return fail("needs exactly one arena gate");
+  for (const { x, y } of rectangleTiles(map, grounds[0]!, "the Duel Arena")) {
+    const tile = tiles[y]![x]!;
+    if (tile.wilderness)
+      fail(`the Duel Arena overlaps the Wilderness at ${x},${y}`);
+    tile.duelArena = true;
+  }
+  pens.forEach((pen, index) => {
+    for (const { x, y, edge } of rectangleTiles(map, pen, "a duel pen", 3)) {
       const tile = tiles[y]![x]!;
-      if (tile.wilderness) fail(`Wilderness bands overlap at ${x},${y}`);
-      tile.wilderness = band;
+      if (!tile.duelArena)
+        fail(`a duel pen is outside the Duel Arena at ${x},${y}`);
+      if (tile.duelPen) fail(`duel pens overlap at ${x},${y}`);
+      if (tile.blocks || occupied.has(`${x},${y}`))
+        fail(`a duel pen needs clear tiles at ${x},${y}`);
+      tile.duelPen = index + 1;
+      if (edge) {
+        tile.duelFence = true;
+        tile.blocks = true;
+      }
     }
+  });
+  const { x, y } = gates[0]!;
+  if (!tiles[y / map.tileheight]![x / map.tilewidth]!.duelArena)
+    fail("the arena gate is outside the Duel Arena");
 }
 
 /** The region from a Tiled map and its tileset: its tiles, indexed [y][x], and its site pools. Throws on anything the game couldn't use. */
@@ -299,7 +378,7 @@ export function loadRegion(
   const stops = new Set<string>();
   const obstacles = new Map<ObstacleKind, Tile>();
   for (const object of placements.objects) {
-    if (object.type === "sitePool") continue;
+    if (["sitePool", "duelArena", "duelPen"].includes(object.type)) continue;
     if (object.type === "wildernessBand") {
       paintWilderness(map, tiles, object);
       continue;
@@ -347,6 +426,7 @@ export function loadRegion(
       fail(`a spot stands on a blocking tile at ${x},${y}`);
     inside[0]!.spots.push({ x, y });
   }
+  paintDuelArena(map, tiles, placements.objects, taken);
   for (const { kind, active, spots } of pools)
     if (spots.length < active)
       fail(`a ${kind} pool has fewer spots than its ${active} active`);
