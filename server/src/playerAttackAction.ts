@@ -327,7 +327,7 @@ export class PlayerAttackAction {
       critical,
       ...(ranged?.thrown ? { weapon: player.equipment.weapon } : {}),
     });
-    this.recoverMissedAmmo(player, ranged, damage, enemy);
+    this.recoverMissedAmmo(player, ranged, damage === 0, enemy);
     this.spendAttackSupplies(
       id,
       player,
@@ -355,7 +355,7 @@ export class PlayerAttackAction {
     style: Style,
   ) {
     const ranged = rangedWeaponOf(flatPlayerOf(player));
-    const { damage, blocked, critical } = swingAtPlayer(
+    const { damage, missed, blocked, critical } = swingAtPlayer(
       this.world,
       id,
       player,
@@ -373,7 +373,7 @@ export class PlayerAttackAction {
       critical,
       ...(ranged?.thrown ? { weapon: player.equipment.weapon } : {}),
     });
-    this.recoverMissedAmmo(player, ranged, damage, target);
+    this.recoverMissedAmmo(player, ranged, missed, target);
     this.spendAttackSupplies(
       id,
       player,
@@ -389,14 +389,14 @@ export class PlayerAttackAction {
     else this.fightBack(targetId, { kind: "player", id });
   }
 
-  /** A missed arrow or knife may land under the target, for the shooter to pick up (Ranged spec §7). A landed shot deals positive damage. */
+  /** A missed arrow or knife may land under the target, for the shooter to pick up (Ranged spec §7). */
   private recoverMissedAmmo(
     player: SyncedPlayer,
     ranged: ReturnType<typeof rangedWeaponOf>,
-    damage: number,
+    missed: boolean,
     at: Tile,
   ) {
-    if (!ranged || damage !== 0 || this.world.random() >= AMMO_RECOVERY_CHANCE)
+    if (!ranged || !missed || this.world.random() >= AMMO_RECOVERY_CHANCE)
       return;
     this.world.groundItems.recoverAmmo(
       at,

@@ -65,6 +65,7 @@ test("a blocked hit deals nothing and pays the target Blocking and Defense exper
     ),
   ).toEqual({
     damage: 0,
+    missed: true,
     blocked: true,
     critical: false,
     attackerXp: [
