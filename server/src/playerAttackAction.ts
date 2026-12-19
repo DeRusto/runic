@@ -92,11 +92,19 @@ export class PlayerAttackAction {
     this.begin(id, player, target);
   }
 
-  /** A swing can start a reply if the player is idle and has what they need to attack. */
+  /**
+   * A swing can start a reply if the player is idle and has what they need to attack. A walk
+   * still under way is not idle, even on the tick it was clicked, before `action` shows it.
+   */
   fightBack(id: string, target: AttackTarget) {
     const player = this.world.player(id);
     const unsynced = this.world.unsynced(id);
-    if (player.action !== "" || unsynced.dropped || this.world.isBusy(id))
+    if (
+      player.action !== "" ||
+      unsynced.path.length > 0 ||
+      unsynced.dropped ||
+      this.world.isBusy(id)
+    )
       return;
     const ranDryAgainst = this.memory.get(unsynced)?.ranDryAgainst;
     if (
