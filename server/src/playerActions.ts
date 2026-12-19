@@ -13,7 +13,7 @@ import type {
   PotionId,
 } from "@runic/shared";
 import type { Busy } from "./busy.ts";
-import type { AttackAction } from "./playerAttackAction.ts";
+import type { AttackAction, AttackTarget } from "./playerAttackAction.ts";
 
 /** A click on an obstacle, to walk to whichever end of it is nearer once it applies. */
 type CrossObstacle = { kind: "approachingObstacle"; obstacle: ObstacleKind };
@@ -80,7 +80,7 @@ export type QueuedAction =
   | CrossObstacle
   | { kind: "burying"; slot: number; item: string }
   | { kind: "walking"; to: Tile }
-  | { kind: "fighting"; enemy: string }
+  | { kind: "fighting"; target: AttackTarget }
   | { kind: "gathering"; skill: GatheringSkill; site: string }
   | {
       kind: "visiting";

@@ -72,6 +72,6 @@ export class Fighting {
       this.trading.cancel(playerId, "took a hit");
     }
     if (player.health === 0) die(this.world, this.attacks, playerId, player);
-    else this.attacks.fightBack(playerId, enemyId);
+    else this.attacks.fightBack(playerId, { kind: "enemy", id: enemyId });
   }
 }

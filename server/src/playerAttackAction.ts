@@ -34,23 +34,28 @@ import type { UnsyncedPlayer } from "./playerActions.ts";
 import type { Quests } from "./quests.ts";
 import type { SyncedPlayer, World } from "./worldContext.ts";
 
+/** The figure a fighting action follows and attacks, by enemy id or player session id. */
+export type AttackTarget =
+  | Readonly<{ kind: "enemy"; id: string }>
+  | Readonly<{ kind: "player"; id: string }>;
+
 /** Occupies the player's action slot until the attack is interrupted or ends. */
 export type AttackAction = Readonly<{
   kind: "fighting";
-  enemy: string;
+  target: AttackTarget;
   startingStyle: Style;
 }>;
 
 type AttackMemory = {
   /** Outlives the action, so new orders cannot shorten the wait. */
   nextSwingTick: number;
-  /** The enemy the last throwing knife was thrown at, which the player will not punch back (#279). */
-  ranDryAgainst?: string;
+  /** The target of the last throwing knife, which the player will not punch back (#279). */
+  ranDryAgainst?: AttackTarget;
 };
 
 type AttackApproach = {
-  enemy: Tile;
-  /** When present, approach a tile that has a clear shot. Melee walks next to the enemy. */
+  target: Tile;
+  /** When present, approach a tile that has a clear shot. Melee walks next to the target. */
   canShootFrom?: (tile: Tile) => boolean;
 };
 
@@ -65,58 +70,73 @@ export class PlayerAttackAction {
   ) {}
 
   /** Applies a queued target order. Retargeting carries over the previous attack's wait. */
-  start(id: string, enemyId: string) {
+  start(id: string, target: AttackTarget) {
     const player = this.world.player(id);
     if (this.stopForRefusal(id, player)) return;
-    this.begin(id, player, enemyId);
+    this.begin(id, player, target);
   }
 
-  /** An enemy swing can start a reply if the player is idle and has what they need to attack. */
-  fightBack(id: string, enemyId: string) {
+  /** A swing can start a reply if the player is idle and has what they need to attack. */
+  fightBack(id: string, target: AttackTarget) {
     const player = this.world.player(id);
     const unsynced = this.world.unsynced(id);
     if (player.action !== "" || unsynced.dropped || this.world.isBusy(id))
       return;
+    const ranDryAgainst = this.memory.get(unsynced)?.ranDryAgainst;
     if (
       attackRefusal(flatPlayerOf(player)) ||
-      this.memory.get(unsynced)?.ranDryAgainst === enemyId
+      (ranDryAgainst?.kind === target.kind && ranDryAgainst.id === target.id)
     )
       return;
-    this.begin(id, player, enemyId);
+    this.begin(id, player, target);
     const memory = this.memoryOf(unsynced);
     memory.nextSwingTick = Math.max(
       memory.nextSwingTick,
       this.world.state.tick + FIGHT_BACK_DELAY_TICKS,
     );
     // Publish now so another enemy swinging this tick finds the player fighting.
-    Object.assign(player, { target: enemyId, action: "fighting" });
+    Object.assign(player, { target: target.id, action: "fighting" });
   }
 
-  private begin(id: string, player: SyncedPlayer, enemyId: string) {
+  private begin(id: string, player: SyncedPlayer, target: AttackTarget) {
     this.world.unsynced(id).action = {
       kind: "fighting",
-      enemy: enemyId,
+      target,
       startingStyle: playerStyleOf(player.equipment),
     };
   }
 
-  /** The enemy this player is attacking, for syncing the current target. */
+  /** The id of the figure this player is attacking, or an empty string for no attack. */
   targetOf(id: string) {
     const { action } = this.world.unsynced(id);
-    return action?.kind === "fighting" ? action.enemy : "";
+    return action?.kind === "fighting" ? action.target.id : "";
+  }
+
+  private resolveTarget(target: AttackTarget) {
+    if (target.kind === "enemy") {
+      const figure = this.world.state.enemies.get(target.id);
+      return figure && { ...target, figure };
+    }
+    const figure = this.world.state.players.get(target.id);
+    if (figure && !figure.dead) return { ...target, figure };
   }
 
   /** Where Walking should look for its next step, using the weapon in hand on that tick. */
   approach(id: string): AttackApproach | undefined {
     const { action } = this.world.unsynced(id);
     if (action?.kind !== "fighting") return;
-    const enemy = this.world.state.enemies.get(action.enemy)!;
+    const resolved = this.resolveTarget(action.target);
+    if (!resolved) {
+      this.world.clearAction(id);
+      return;
+    }
+    const target = resolved.figure;
     const range = atRangeOf(flatPlayerOf(this.world.player(id)));
-    if (!range) return { enemy };
+    if (!range) return { target };
     return {
-      enemy,
+      target,
       canShootFrom: (tile) =>
-        canShootAt(this.world.tiles, tile, enemy, range.reachTiles),
+        canShootAt(this.world.tiles, tile, target, range.reachTiles),
     };
   }
 
@@ -170,14 +190,15 @@ export class PlayerAttackAction {
       const { action } = unsynced;
       if (action?.kind !== "fighting") continue;
       const player = this.world.state.players.get(id)!;
-      const enemy = this.world.state.enemies.get(action.enemy)!;
       const memory = this.memoryOf(unsynced);
       if (this.world.state.tick < memory.nextSwingTick) continue;
+      const target = this.resolveTarget(action.target);
       const style = playerStyleOf(player.equipment);
       // A ranged or magic start keeps its original style. Check on the due tick, after
       // Walking has used the weapon currently in hand to decide where to step (#277).
       if (
-        enemy.state === "dead" ||
+        !target ||
+        (target.kind === "enemy" && target.figure.state === "dead") ||
         (action.startingStyle !== "melee" && action.startingStyle !== style)
       ) {
         this.world.clearAction(id);
@@ -188,14 +209,21 @@ export class PlayerAttackAction {
       const atRange = atRangeOf(flatPlayerOf(player));
       if (
         atRange
-          ? !canShootAt(this.world.tiles, player, enemy, atRange.reachTiles)
-          : !nextTo(this.world.tiles, player, enemy)
+          ? !canShootAt(
+              this.world.tiles,
+              player,
+              target.figure,
+              atRange.reachTiles,
+            )
+          : !nextTo(this.world.tiles, player, target.figure)
       )
         continue;
+      // Player hits are introduced by #472.
+      if (target.kind === "player") continue;
       memory.nextSwingTick =
         this.world.state.tick +
         (atRange?.intervalTicks ?? SWING_INTERVAL_TICKS);
-      this.swing(id, player, action.enemy, enemy, style);
+      this.swingAtEnemy(id, player, target.id, target.figure, style);
     }
   }
 
@@ -213,7 +241,7 @@ export class PlayerAttackAction {
   }
 
   /** One swing, one ranged attack, which spends an arrow or a knife, or one cast, which spends its runes, each hit or miss (Ranged spec §4, §5, Magic spec §5). */
-  private swing(
+  private swingAtEnemy(
     id: string,
     player: SyncedPlayer,
     enemyId: string,
@@ -260,21 +288,13 @@ export class PlayerAttackAction {
         this.world.state.tick,
       );
     }
-    // With none left, it stops now and says so; the enemy fights on as usual. The last knife
-    // leaves the hand empty, and the attack ends rather than turning into a punch (#279).
-    if (ranged?.thrown) {
-      if (!spendKnife(this.world, id)) {
-        this.stop(id, OUT_OF_KNIVES_LINE);
-        this.memoryOf(this.world.unsynced(id)).ranDryAgainst = enemyId;
-      }
-    } else if (ranged && !spendArrow(this.world, id)) {
-      this.stopForRefusal(id, player);
-    } else if (style === "magic") {
-      spendRunes(this.world, id);
-      this.stopForRefusal(id, player);
-    }
-    // A spent stack can take its Fortitude away on the same tick as a Hitpoints gain.
-    this.world.fitHealth(id);
+    this.spendAttackSupplies(
+      id,
+      player,
+      { kind: "enemy", id: enemyId },
+      ranged,
+      style,
+    );
     const defeat = this.enemies.takeHit(
       this.world.state.tick,
       enemyId,
@@ -286,6 +306,30 @@ export class PlayerAttackAction {
     if (defeat) this.finishEnemyDeath(enemyId, enemy, defeat);
   }
 
+  private spendAttackSupplies(
+    id: string,
+    player: SyncedPlayer,
+    target: AttackTarget,
+    ranged: ReturnType<typeof rangedWeaponOf>,
+    style: Style,
+  ) {
+    // With none left, the attack stops now and says so. The last knife
+    // leaves the hand empty, and the attack ends rather than turning into a punch (#279).
+    if (ranged?.thrown) {
+      if (!spendKnife(this.world, id)) {
+        this.stop(id, OUT_OF_KNIVES_LINE);
+        this.memoryOf(this.world.unsynced(id)).ranDryAgainst = target;
+      }
+    } else if (ranged && !spendArrow(this.world, id)) {
+      this.stopForRefusal(id, player);
+    } else if (style === "magic") {
+      spendRunes(this.world, id);
+      this.stopForRefusal(id, player);
+    }
+    // A spent stack can take its Fortitude away on the same tick as a Hitpoints gain.
+    this.world.fitHealth(id);
+  }
+
   private finishEnemyDeath(
     enemyId: string,
     enemy: SyncedEnemy,
@@ -294,9 +338,18 @@ export class PlayerAttackAction {
     finishEnemyDeath(this.world, this.quests, enemyId, enemy, defeat);
     for (const unsynced of this.world.unsyncedPlayers.values()) {
       const memory = this.memory.get(unsynced);
-      if (memory?.ranDryAgainst === enemyId) memory.ranDryAgainst = undefined;
+      if (
+        memory?.ranDryAgainst?.kind === "enemy" &&
+        memory.ranDryAgainst.id === enemyId
+      )
+        memory.ranDryAgainst = undefined;
       const { action } = unsynced;
-      if (action?.kind !== "fighting" || action.enemy !== enemyId) continue;
+      if (
+        action?.kind !== "fighting" ||
+        action.target.kind !== "enemy" ||
+        action.target.id !== enemyId
+      )
+        continue;
       // The tick's action sync publishes these changes after all player attacks.
       unsynced.action = undefined;
       unsynced.path = [];
