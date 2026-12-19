@@ -3,8 +3,9 @@ import {
   MAX_CHAT_LENGTH,
   MAX_PASSWORD_LENGTH,
   PASSWORD_RULE,
+  type Inspection,
 } from "@runic/shared";
-import { inspectionBlock, type Inspection } from "./adminInspection.ts";
+import { inspectionBlock } from "./adminInspection.ts";
 import { el, runCommand, type AccountRow } from "./adminPage.ts";
 import { lastOnlineText } from "./lastOnline.ts";
 
@@ -205,7 +206,7 @@ export function showDrawer(account: DrawerAccount | null | undefined) {
   );
 }
 
-/** Draws the open account's skills, gear, inventory and bank; undefined while they load. */
+/** Draws the open account's skills, gear, inventory, bank and recent trades. */
 export function showInspection(inspection: Inspection | undefined) {
   const key = JSON.stringify(inspection ?? null);
   if (key === inspectionDrawn) return;

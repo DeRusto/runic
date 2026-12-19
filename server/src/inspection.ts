@@ -4,11 +4,16 @@ import {
   GEAR_SLOTS,
   isStackingGearSlot,
   SKILLS,
+  type Inspection,
+  type InspectedTrade,
   type PlayerInspection,
 } from "@runic/shared";
+import { desc, eq, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { accountNamed } from "./accounts.ts";
 import { requireAdmin, worldRoom } from "./adminRoutes.ts";
+import { db } from "./db.ts";
+import { accounts, trades } from "./schema.ts";
 import { readSave, type PlayerSave } from "./saves.ts";
 
 /** Parallel item and count arrays as slots; a filled slot with no count is a stack of 1. */
@@ -37,6 +42,34 @@ export function inspectionOf(save: PlayerSave): PlayerInspection {
   };
 }
 
+/** The admin drawer shows at most this many completed trades (#460). */
+const RECENT_TRADE_LIMIT = 20;
+
+function recentTradesOf(accountId: number): InspectedTrade[] {
+  const isFirstSide = eq(trades.accountId, accountId);
+  const partnerId = sql`case when ${isFirstSide} then ${trades.otherAccountId} else ${trades.accountId} end`;
+  return db
+    .select({
+      tradedAt: trades.tradedAt,
+      accountId: trades.accountId,
+      partner: accounts.username,
+      offer: trades.offer,
+      otherOffer: trades.otherOffer,
+    })
+    .from(trades)
+    .innerJoin(accounts, eq(accounts.id, partnerId))
+    .where(or(isFirstSide, eq(trades.otherAccountId, accountId)))
+    .orderBy(desc(trades.tradedAt), desc(trades.id))
+    .limit(RECENT_TRADE_LIMIT)
+    .all()
+    .map(({ tradedAt, accountId: firstSide, partner, offer, otherOffer }) => ({
+      tradedAt: tradedAt.toISOString(),
+      partner,
+      gave: firstSide === accountId ? offer : otherOffer,
+      received: firstSide === accountId ? otherOffer : offer,
+    }));
+}
+
 const inspect = createEndpoint(
   "/api/admin/inspect",
   {
@@ -44,7 +77,7 @@ const inspect = createEndpoint(
     use: [requireAdmin],
     query: z.object({ username: z.string() }),
   },
-  async (ctx) => {
+  async (ctx): Promise<Inspection> => {
     const account = accountNamed(ctx.query.username);
     if (!account)
       throw ctx.error(404, {
@@ -56,6 +89,7 @@ const inspect = createEndpoint(
     return {
       live: live !== undefined,
       player: save ? inspectionOf(save) : null,
+      recentTrades: recentTradesOf(account.id),
     };
   },
 );
