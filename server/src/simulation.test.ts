@@ -51,7 +51,7 @@ test("a player walks one tile every 2 ticks and stops on arrival", () => {
   expect(tiles).toEqual([2, 2, 3, 3, 3, 3]);
 });
 
-test("walking into and out of the Wilderness tells the walker once per crossing", () => {
+test("walking across the Wilderness border and both band edges states the limit once per crossing", () => {
   const region = parseRegion("R.....").map((row) =>
     row.map((tile) => ({ ...tile })),
   );
@@ -73,17 +73,43 @@ test("walking into and out of the Wilderness tells the walker once per crossing"
     expect(tile()).toEqual({ x, y: 0 });
   };
 
-  walkTo(5);
-  walkTo(0);
-
-  expect(tile("b")).toEqual({ x: 0, y: 0 });
+  walkTo(2);
   expect(heard).toEqual([
     {
       type: "told",
       player: "a",
-      line: "You enter the Wilderness.",
+      line: "You enter the Wilderness. Players within 8 combat levels may attack you.",
       at: { x: 2, y: 0 },
     },
+  ]);
+  heard.length = 0;
+
+  walkTo(4);
+  expect(heard).toEqual([
+    {
+      type: "told",
+      player: "a",
+      line: "You enter the deep Wilderness. Players within 15 combat levels may attack you.",
+      at: { x: 4, y: 0 },
+    },
+  ]);
+  heard.length = 0;
+
+  walkTo(3);
+  expect(heard).toEqual([
+    {
+      type: "told",
+      player: "a",
+      line: "You enter the Wilderness. Players within 8 combat levels may attack you.",
+      at: { x: 3, y: 0 },
+    },
+  ]);
+  heard.length = 0;
+
+  walkTo(0);
+
+  expect(tile("b")).toEqual({ x: 0, y: 0 });
+  expect(heard).toEqual([
     {
       type: "told",
       player: "a",
