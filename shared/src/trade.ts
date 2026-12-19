@@ -3,7 +3,7 @@ import { QUEST_ITEMS } from "./items.ts";
 /** An exact item id and the count offered. A change with count zero means it was withdrawn. */
 export type TradeOfferEntry = { item: string; count: number };
 
-/** How long a trade request waits for an answer: 30 seconds at the 300 ms tick (trade spec). */
+/** How long a trade request waits for an answer: 30 seconds at the 300 ms tick (#455). */
 export const TRADE_REQUEST_TICKS = 100;
 /** How far apart two players may be, in tiles with a diagonal step counting one, to ask or answer a trade. */
 export const TRADE_RANGE_TILES = 4;
@@ -41,7 +41,7 @@ export function tradeRefusal(
   if (me.inCombatLock) return "You can't trade while in combat.";
   if (them.inCombatLock) return `${them.username} is in combat.`;
   if (!me.canAct) return "You can't trade right now.";
-  if (!them.canAct) return `${them.username} is busy.`;
+  if (!them.canAct) return `${them.username} can't trade right now.`;
   if (me.trading) return "You are already trading.";
   if (them.trading) return `${them.username} is already trading.`;
 }
