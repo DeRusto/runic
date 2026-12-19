@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { db } from "./db.ts";
-import { players, trades } from "./schema.ts";
+import { duelStakes, players, trades } from "./schema.ts";
 
 /** Columns with a default may be left out, and a save leaves alone any it doesn't name. */
 export type PlayerSave = Omit<typeof players.$inferInsert, "accountId">;
@@ -35,5 +35,17 @@ export function writeTrade(
     writeSave(trade.accountId, mine, tx);
     writeSave(trade.otherAccountId, theirs, tx);
     tx.insert(trades).values(trade).run();
+  });
+}
+
+type DuelStakeSave = { held: typeof duelStakes.$inferInsert; save: PlayerSave };
+
+/** Writes the two inventories and pen positions together with both held stakes. */
+export function writeDuelStakes(entrants: [DuelStakeSave, DuelStakeSave]) {
+  db.transaction((tx) => {
+    for (const { held, save } of entrants) writeSave(held.accountId, save, tx);
+    tx.insert(duelStakes)
+      .values(entrants.map(({ held }) => held))
+      .run();
   });
 }
