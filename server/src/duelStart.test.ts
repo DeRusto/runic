@@ -18,7 +18,7 @@ import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { accountNamed } from "./accounts.ts";
 import { db } from "./db.ts";
 import { newSave } from "./playerSave.ts";
-import { readSave, writeSave } from "./saves.ts";
+import { readSave, writeDuelEnd, writeSave } from "./saves.ts";
 import { duelStakes, duels } from "./schema.ts";
 import { startServer } from "./server.ts";
 import { freePort, testToken } from "./testToken.ts";
@@ -303,3 +303,60 @@ test("a win pays the winner both stakes, logs the duel and settles both held sta
     ]),
   );
 }, 20_000);
+
+test("a duel end that fails to log keeps both saves and both held stakes as they were", async () => {
+  await testToken(port, "DuelIvy");
+  await testToken(port, "DuelJon");
+  const [ivy, jon] = ["DuelIvy", "DuelJon"].map(
+    (name) => accountNamed(name)!.id,
+  );
+  const before = newSave(gate);
+  writeSave(ivy!, before);
+  writeSave(jon!, before);
+  const stakes = [
+    {
+      accountId: ivy!,
+      opponentAccountId: jon!,
+      stake: [{ item: "herb", count: 1 }],
+    },
+    { accountId: jon!, opponentAccountId: ivy!, stake: [] },
+  ];
+  db.insert(duelStakes).values(stakes).run();
+  db.run(
+    sql.raw(`CREATE TEMP TRIGGER reject_duel BEFORE INSERT ON duels
+    BEGIN SELECT RAISE(ABORT, 'duel rejected'); END`),
+  );
+  try {
+    const paid = {
+      ...before,
+      inventory: ["herb", ...before.inventory!.slice(1)],
+    };
+    expect(() =>
+      writeDuelEnd(
+        {
+          accountId: ivy!,
+          opponentAccountId: jon!,
+          stake: stakes[0]!.stake,
+          opponentStake: [],
+          options: noDuelOptions(),
+          result: "win",
+          winnerAccountId: ivy!,
+        },
+        paid,
+        paid,
+      ),
+    ).toThrow();
+    expect(readSave(ivy!)?.inventory).toEqual(before.inventory);
+    expect(readSave(jon!)?.inventory).toEqual(before.inventory);
+    expect(
+      db
+        .select()
+        .from(duelStakes)
+        .where(inArray(duelStakes.accountId, [ivy!, jon!]))
+        .orderBy(duelStakes.accountId)
+        .all(),
+    ).toEqual(stakes);
+  } finally {
+    db.run(sql`DROP TRIGGER reject_duel`);
+  }
+});

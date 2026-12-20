@@ -72,6 +72,13 @@ const startStakedDuel = (stakers = ["a", "b"]) => {
   events.push(...sim.events.splice(0));
 };
 
+/** Ann, with 3 herbs, and Bob, with 50 coins, each stake all of it. */
+const startHerbAgainstCoins = () => {
+  sim.addPlayer("a", saveWith([["herb", 3]]), "Ann");
+  sim.addPlayer("b", saveWith([[COINS, 50]]), "Bob");
+  startStakedDuel();
+};
+
 /** Ann attacks Bob, who has `health` left, until the duel ends. */
 const annFinishesBob = (health = 1, save?: (end: DuelEnd) => boolean) => {
   bob().health = health;
@@ -85,9 +92,7 @@ beforeEach(() => {
 });
 
 test("the winner takes both stakes, and both come out at the arena gate with a line and an event", () => {
-  sim.addPlayer("a", saveWith([["herb", 3]]), "Ann");
-  sim.addPlayer("b", saveWith([[COINS, 50]]), "Bob");
-  startStakedDuel();
+  startHerbAgainstCoins();
   expect(held("a", "herb")).toBe(0);
   expect(held("b", COINS)).toBe(0);
 
@@ -147,9 +152,7 @@ test("the loser skips death: nothing drops, gear, inventory and experience stay,
 });
 
 test("both at 0 health on the same tick is a draw, and each stake returns to its owner", () => {
-  sim.addPlayer("a", saveWith([["herb", 3]]), "Ann");
-  sim.addPlayer("b", saveWith([[COINS, 50]]), "Bob");
-  startStakedDuel();
+  startHerbAgainstCoins();
   ann().health = 1;
   bob().health = 1;
   sim.queueAttackPlayer("a", "b");
@@ -209,9 +212,7 @@ test("the pen and both duellists are free for a new duel once it ends", () => {
 });
 
 test("the room's commit receives the result, both stakes and the payout before anything changes hands", () => {
-  sim.addPlayer("a", saveWith([["herb", 3]]), "Ann");
-  sim.addPlayer("b", saveWith([[COINS, 50]]), "Bob");
-  startStakedDuel();
+  startHerbAgainstCoins();
   const ends: DuelEnd[] = [];
 
   annFinishesBob(1, (end) => {
@@ -235,14 +236,14 @@ test("the room's commit receives the result, both stakes and the payout before a
 });
 
 test("a result that can't be saved pays nobody and leaves both stakes held", () => {
-  sim.addPlayer("a", saveWith([["herb", 3]]), "Ann");
-  sim.addPlayer("b", saveWith([[COINS, 50]]), "Bob");
-  startStakedDuel();
+  startHerbAgainstCoins();
 
   annFinishesBob(1, () => false);
 
-  expect(held("a", "herb")).toBe(0);
-  expect(held("a", COINS)).toBe(0);
+  for (const id of ["a", "b"])
+    for (const item of ["herb", COINS]) expect(held(id, item)).toBe(0);
+  for (const player of [ann(), bob()])
+    expect([...player.bank].every((item) => item === EMPTY_SLOT)).toBe(true);
   expect(bob()).toMatchObject(GATE);
   for (const id of ["a", "b"])
     expect(told(id)).toContain(
