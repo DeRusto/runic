@@ -70,6 +70,7 @@ export class PlayerAttackAction {
     private readonly world: World,
     private readonly enemies: Enemies,
     private readonly quests: Quests,
+    private readonly onPlayerHit: (id: string) => void,
   ) {}
 
   /** Applies a queued target order. Retargeting carries over the previous attack's wait. */
@@ -91,11 +92,19 @@ export class PlayerAttackAction {
     this.begin(id, player, target);
   }
 
-  /** A swing can start a reply if the player is idle and has what they need to attack. */
+  /**
+   * A swing can start a reply if the player is idle and has what they need to attack. A walk
+   * still under way is not idle, even on the tick it was clicked, before `action` shows it.
+   */
   fightBack(id: string, target: AttackTarget) {
     const player = this.world.player(id);
     const unsynced = this.world.unsynced(id);
-    if (player.action !== "" || unsynced.dropped || this.world.isBusy(id))
+    if (
+      player.action !== "" ||
+      unsynced.path.length > 0 ||
+      unsynced.dropped ||
+      this.world.isBusy(id)
+    )
       return;
     const ranDryAgainst = this.memory.get(unsynced)?.ranDryAgainst;
     if (
@@ -360,7 +369,12 @@ export class PlayerAttackAction {
       ranged,
       style,
     );
+    const lastSwingTick = this.world.state.tick;
+    this.world.unsynced(id).playerOpponent = { id: targetId, lastSwingTick };
+    this.world.unsynced(targetId).playerOpponent = { id, lastSwingTick };
+    if (damage > 0 || blocked) this.onPlayerHit(targetId);
     if (target.health === 0) die(this.world, this, targetId, target);
+    else this.fightBack(targetId, { kind: "player", id });
   }
 
   /** A missed arrow or knife may land under the target, for the shooter to pick up (Ranged spec §7). A landed shot deals positive damage. */

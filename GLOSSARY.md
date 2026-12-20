@@ -56,8 +56,11 @@ _Avoid_: Wild, PvP zone, field
 The closed line of standing stones around the Wilderness. Players walk between the stones and see a chat line each time they cross the border or move between its bands: "You enter the Wilderness. Players within 8 combat levels may attack you." on entering the shallow band, "You enter the deep Wilderness. Players within 15 combat levels may attack you." on entering the deep band, the shallow line again on stepping back into the shallow band, and "You leave the Wilderness." on leaving (#392, #474).
 
 **Wilderness level gap**:
-The most two players' combat levels may differ for them to fight in the Wilderness: 8, or 15 when both stand in the deep band. It is checked on every hit, so a player who steps out of range ends the fight (#451).
+The most two players' combat levels may differ for them to fight in the Wilderness: 8, or 15 when both stand in the deep band. The server checks the gap and the border before every due swing, shot or cast. If the attack breaks either rule, it ends and the server tells the attacker why (#451, #473).
 _Avoid_: Level range, PvP range
+
+**Player opponent**:
+The other player in a Wilderness fight. A swing, shot or cast pairs the two players even if it misses. The pairing ends when either player dies, respawns or leaves the game, or when a full combat lock passes without another attack between them. Enemies can still join the fight (#473).
 
 **Duel**:
 A fight two players agree to in a Duel pen, for a stake and options they set in the Duel window. Either player asks from Duel on the player menu or with `/duel <name>`, and the other answers the same way within 100 ticks (30 seconds), under the trade request's rules. Both players must stand on the Duel Arena grounds ("You can only duel at the Duel Arena."), and a pen must be free ("The arena is full."). Losing a duel costs only the stake (#470).
