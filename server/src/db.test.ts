@@ -61,7 +61,7 @@ const LATEST_COLUMNS = [
   "combat_spell",
   "ability_slots",
 ];
-const LATEST_MIGRATIONS = 32;
+const LATEST_MIGRATIONS = 33;
 
 /** Forgets the newest migration's journal row after its schema changes are undone. */
 function forgetNewestMigration(sqlite: DatabaseSync) {
@@ -70,8 +70,10 @@ function forgetNewestMigration(sqlite: DatabaseSync) {
   );
 }
 
-/** Makes the held-stakes, trade index, trade log and last-online migrations pending again. */
+/** Makes the duel log, held-stakes, trade index, trade log and last-online migrations pending again. */
 function unapplyLastOnline(sqlite: DatabaseSync) {
+  sqlite.exec("DROP TABLE duels");
+  forgetNewestMigration(sqlite);
   sqlite.exec("DROP TABLE duel_stakes");
   forgetNewestMigration(sqlite);
   // Dropping the table drops its indexes, so the index migration's row goes with it.
@@ -154,6 +156,7 @@ function unapplyLatest() {
   sqlite.exec("ALTER TABLE accounts DROP COLUMN last_online_at");
   sqlite.exec("ALTER TABLE accounts DROP COLUMN is_admin");
   unapplySplit(sqlite);
+  sqlite.exec("DROP TABLE duels");
   sqlite.exec("DROP TABLE duel_stakes");
   sqlite.exec("DROP TABLE trades");
   sqlite.exec("DROP TABLE IF EXISTS friends");

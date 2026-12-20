@@ -1,6 +1,6 @@
 import { eq, inArray } from "drizzle-orm";
 import { db } from "./db.ts";
-import { duelStakes, players, trades } from "./schema.ts";
+import { duelStakes, duels, players, trades } from "./schema.ts";
 
 /** Columns with a default may be left out, and a save leaves alone any it doesn't name. */
 export type PlayerSave = Omit<typeof players.$inferInsert, "accountId">;
@@ -55,5 +55,26 @@ export function writeDuelStakes(entrants: [DuelStakeSave, DuelStakeSave]) {
       .values(entrants.map(({ held }) => held))
       .run();
     return true;
+  });
+}
+
+/**
+ * Commits a finished duel: both saves with the payout, its log row, and the deletion of both
+ * held stakes, in one transaction (#478).
+ */
+export function writeDuelEnd(
+  duel: typeof duels.$inferInsert,
+  mine: PlayerSave,
+  theirs: PlayerSave,
+) {
+  db.transaction((tx) => {
+    writeSave(duel.accountId, mine, tx);
+    writeSave(duel.opponentAccountId, theirs, tx);
+    tx.insert(duels).values(duel).run();
+    tx.delete(duelStakes)
+      .where(
+        inArray(duelStakes.accountId, [duel.accountId, duel.opponentAccountId]),
+      )
+      .run();
   });
 }

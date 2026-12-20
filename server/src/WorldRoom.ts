@@ -74,11 +74,18 @@ import {
   type Tile,
 } from "@runic/shared";
 import { accountForToken, recordLastOnline } from "./accounts.ts";
-import { readSave, writeDuelStakes, writeSave, writeTrade } from "./saves.ts";
+import {
+  readSave,
+  writeDuelEnd,
+  writeDuelStakes,
+  writeSave,
+  writeTrade,
+  type PlayerSave,
+} from "./saves.ts";
 import { runCommand } from "./chatCommands.ts";
 import type { BarterIntent } from "./jory.ts";
 import { Simulation } from "./simulation.ts";
-import type { SaveDuel } from "./duels.ts";
+import type { SaveDuel, SaveDuelEnd } from "./duels.ts";
 import type { CompleteTrade } from "./trading.ts";
 import {
   ignoredBy,
@@ -269,7 +276,7 @@ export class WorldRoom extends Room {
     // accumulator and runs two ticks back to back every ~30 ticks (see #17).
     this.setTimestep(
       tickStepper(() => {
-        this.sim.tick();
+        this.sim.tick(this.saveDuelEnd);
         for (const [id, { seat }] of this.dropped) {
           if (!this.sim.lockRunning(id)) seat.reject();
         }
@@ -281,14 +288,17 @@ export class WorldRoom extends Room {
         if (
           events.some(
             (event) =>
-              event.type === "tradeOffers" || event.type === "duelStarted",
+              event.type === "tradeOffers" ||
+              event.type === "duelStarted" ||
+              event.type === "duelEnded",
           )
         ) {
           for (const client of this.clients) {
             const visible = events.filter(
               (event) =>
                 (event.type !== "tradeOffers" &&
-                  event.type !== "duelStarted") ||
+                  event.type !== "duelStarted" &&
+                  event.type !== "duelEnded") ||
                 event.player === client.sessionId,
             );
             if (visible.length) client.send(EVENTS, visible);
@@ -546,6 +556,46 @@ export class WorldRoom extends Room {
     } catch (error) {
       logger.error("Could not save the duel", error);
       return "unsaved";
+    }
+  };
+
+  /** A dropped duellist is still in the pen, so both are looked up among everyone online. */
+  private saveDuelEnd: SaveDuelEnd = ({ winner, options, players }) => {
+    const [one, two] = players.map((payout) => ({
+      ...payout,
+      client: this.online().find(({ sessionId }) => sessionId === payout.id),
+      save: this.sim.saveOf(payout.id),
+    }));
+    if (!one?.client || !two?.client || !one.save || !two.save) return false;
+    const paid = (side: typeof one, save: PlayerSave) => ({
+      ...save,
+      inventory: side.inventory.items,
+      inventoryCounts: side.inventory.counts,
+      bank: side.bank.items,
+      bankCounts: side.bank.counts,
+    });
+
+    try {
+      writeDuelEnd(
+        {
+          accountId: one.client.auth.id,
+          opponentAccountId: two.client.auth.id,
+          stake: one.stake,
+          opponentStake: two.stake,
+          options,
+          result: winner === undefined ? "draw" : "win",
+          winnerAccountId:
+            winner === undefined
+              ? null
+              : (winner === one.id ? one : two).client!.auth.id,
+        },
+        paid(one, one.save),
+        paid(two, two.save),
+      );
+      return true;
+    } catch (error) {
+      logger.error("Could not save the end of the duel", error);
+      return false;
     }
   };
 

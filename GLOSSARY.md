@@ -63,7 +63,7 @@ _Avoid_: Level range, PvP range
 The other player in a Wilderness fight. A swing, shot or cast pairs the two players even if it misses. The pairing ends when either player dies, respawns or leaves the game, or when a full combat lock passes without another attack between them. Enemies can still join the fight (#473).
 
 **Duel**:
-A fight two players agree to in a Duel pen, for a stake and options they set in the Duel window. Either player asks from Duel on the player menu or with `/duel <name>`, and the other answers the same way within 100 ticks (30 seconds), under the trade request's rules. Both players must stand on the Duel Arena grounds ("You can only duel at the Duel Arena."), and a pen must be free ("The arena is full."). When both players accept the confirm screen, the server holds their stakes and moves them to opposite sides of a free pen. Duellists can attack each other at any combat level and only their opponent can hit them (#477). Losing a duel costs only the stake (#470).
+A fight two players agree to in a Duel pen, for a stake and options they set in the Duel window. Either player asks from Duel on the player menu or with `/duel <name>`, and the other answers the same way within 100 ticks (30 seconds), under the trade request's rules. Both players must stand on the Duel Arena grounds ("You can only duel at the Duel Arena."), and a pen must be free ("The arena is full."). When both players accept the confirm screen, the server holds their stakes and moves them to opposite sides of a free pen. Duellists can attack each other at any combat level and only their opponent can hit them (#477). A duellist at 0 health loses, and the other wins both stakes; when both reach 0 on the same tick, the duel is a draw and each stake returns to its owner. Winnings go to the inventory first and then to the bank. Losing costs only the stake: the loser drops nothing, keeps all experience, loses their active prayers and returns to full health. Both duellists then move to the Arena gate, and each finished duel is logged (#478).
 _Avoid_: Challenge, PvP match
 
 **Duel window**:
@@ -76,7 +76,7 @@ The grounds between the Wilderness and the Grimfells, outside the Wilderness bor
 A fenced enclosure on the Duel Arena grounds. The fence blocks walking in both directions. The pen has room for the duellists to start on separate tiles.
 
 **Arena gate**:
-The walkable tile at the entrance to the Duel Arena grounds.
+The walkable tile at the entrance to the Duel Arena grounds. Both duellists come out here when a duel ends.
 
 **Pickstead**:
 The small mining town in the Grimfells, with a furnace and an anvil but no bank. Brannoc and Wenna live there, and Jory visits on his rounds (#379).
@@ -1086,7 +1086,7 @@ The tools a player owns. It has no limit and grows as tools are added, unlike th
 _Avoid_: Tool inventory, bag
 
 **Respawn**:
-Returning to the village with full health after dying. Levels and experience stay; the inventory and worn gear drop where the player fell, and only the Toolbelt is kept (#119).
+Returning to the village with full health after dying. Levels and experience stay; the inventory and worn gear drop where the player fell, and only the Toolbelt is kept (#119). A duel death is never a Respawn: the loser keeps everything but their stake and leaves at the Arena gate (#478).
 _Avoid_: Revive, resurrect
 
 **Combat lock**:

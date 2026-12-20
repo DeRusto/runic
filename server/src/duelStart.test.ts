@@ -1,6 +1,8 @@
 import { Client } from "@colyseus/sdk";
 import {
   ACCEPT_TRADE_INTENT,
+  ATTACK_PLAYER_INTENT,
+  MAX_XP,
   CHAT,
   EVENTS,
   INVENTORY_SLOTS,
@@ -17,7 +19,7 @@ import { accountNamed } from "./accounts.ts";
 import { db } from "./db.ts";
 import { newSave } from "./playerSave.ts";
 import { readSave, writeSave } from "./saves.ts";
-import { duelStakes } from "./schema.ts";
+import { duelStakes, duels } from "./schema.ts";
 import { startServer } from "./server.ts";
 import { freePort, testToken } from "./testToken.ts";
 import { loadWorldRegion } from "./worldRegion.ts";
@@ -40,11 +42,16 @@ async function enterWorld(client: Client) {
   return { room, events };
 }
 
-async function joinWithStake(name: string, item: string, count = 1) {
+async function joinWithStake(
+  name: string,
+  item: string,
+  count = 1,
+  changes: Partial<ReturnType<typeof newSave>> = {},
+) {
   const client = new Client(`http://localhost:${port}`);
   client.auth.token = await testToken(port, name);
   const id = accountNamed(name)!.id;
-  const save = newSave(gate);
+  const save = { ...newSave(gate), ...changes };
   save.inventory[0] = item;
   save.inventoryCounts = Array<number>(INVENTORY_SLOTS).fill(0);
   save.inventoryCounts[0] = count;
@@ -232,3 +239,67 @@ test("a rematch tells both players their previous stakes are still held", async 
   }
   expect(held()).toEqual(before);
 }, 10_000);
+
+test("a win pays the winner both stakes, logs the duel and settles both held stakes in the database", async () => {
+  const one = await joinWithStake("DuelGus", "herb", 1, {
+    attackXp: MAX_XP,
+    strengthXp: MAX_XP,
+  });
+  const two = await joinWithStake("DuelHal", "berry", 1, { health: 1 });
+  await acceptWithStakes(one, two, "DuelGus", "DuelHal");
+  await vi.waitFor(() =>
+    expect(one.events).toContainEqual(
+      expect.objectContaining({ type: "duelStarted" }),
+    ),
+  );
+  one.room.send(ATTACK_PLAYER_INTENT, two.room.sessionId);
+  await vi.waitFor(
+    () =>
+      expect(one.events).toContainEqual({
+        type: "duelEnded",
+        player: one.room.sessionId,
+        opponent: "DuelHal",
+        result: "won",
+      }),
+    { timeout: 15_000 },
+  );
+  expect(two.events).toContainEqual({
+    type: "duelEnded",
+    player: two.room.sessionId,
+    opponent: "DuelGus",
+    result: "lost",
+  });
+
+  const winner = readSave(one.id)!;
+  expect(winner).toMatchObject(gate);
+  expect(winner.inventory?.slice(0, 2).sort()).toEqual(["berry", "herb"]);
+  const loser = readSave(two.id)!;
+  expect(loser).toMatchObject(gate);
+  expect(loser.health).toBeGreaterThan(1);
+  expect(loser.inventory?.includes("berry")).toBe(false);
+  expect(
+    db
+      .select()
+      .from(duelStakes)
+      .where(inArray(duelStakes.accountId, [one.id, two.id]))
+      .all(),
+  ).toEqual([]);
+  const [logged] = db
+    .select()
+    .from(duels)
+    .where(inArray(duels.accountId, [one.id, two.id]))
+    .all();
+  expect(logged).toMatchObject({
+    opponentAccountId: logged!.accountId === one.id ? two.id : one.id,
+    options: { ...noDuelOptions(), noRanged: true },
+    result: "win",
+    winnerAccountId: one.id,
+  });
+  const stakes = [logged!.stake, logged!.opponentStake].flat();
+  expect(stakes).toEqual(
+    expect.arrayContaining([
+      { item: "herb", count: 1 },
+      { item: "berry", count: 1 },
+    ]),
+  );
+}, 20_000);

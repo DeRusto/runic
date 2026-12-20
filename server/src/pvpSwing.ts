@@ -53,7 +53,6 @@ export function pvpRefusal(world: World, attackerId: string, targetId: string) {
  * One swing, shot or cast at another player in `style`, which locks both of them (#472). It
  * applies the damage and both sides' experience and reports the swing; the caller spends the
  * attack's supplies and handles a death. A combat spell's extra effects stay with enemies.
- * A duel leaves its target alive until duel results can settle held stakes (#478).
  */
 export function swingAtPlayer(
   world: World,
@@ -62,7 +61,6 @@ export function swingAtPlayer(
   targetId: string,
   target: SyncedPlayer,
   style: Style,
-  minimumHealth = 0,
 ) {
   world.lock(attackerId);
   world.lock(targetId);
@@ -70,7 +68,7 @@ export function swingAtPlayer(
     flatPlayerOf(attacker),
     style,
     attackBoostsOf(world, attackerId),
-    { ...flatPlayerOf(target), health: target.health - minimumHealth },
+    flatPlayerOf(target),
     {
       avoidanceBonus: avoidanceBoostOf(world, targetId),
       warded: isWardedAgainst(world, targetId, style),

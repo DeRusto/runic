@@ -1,9 +1,12 @@
 import {
+  addItemsOrBank,
   duelArenaRefusal,
   type DuelOptions,
   type Tile,
   type TradeOfferEntry,
 } from "@runic/shared";
+import { endPrayers } from "./prayers.ts";
+import { endPlayerPairing } from "./pvpSwing.ts";
 import type { VillagerWindows } from "./villagerWindows.ts";
 import type { World } from "./worldContext.ts";
 
@@ -11,20 +14,49 @@ type Pen = { number: number; starts: [Tile, Tile] };
 type Stake = { id: string; stake: TradeOfferEntry[] };
 type Duel = { pen: Pen; players: [Stake, Stake]; options: DuelOptions };
 
-type DuelEntry = Stake & {
-  inventory: { items: string[]; counts: number[] };
-};
+type Slots = { items: string[]; counts: number[] };
+type DuelEntry = Stake & { inventory: Slots };
 type DuelPlacement = DuelEntry & { at: Tile };
+
+const RESULT_LINES = {
+  won: (opponent: string) => `You win the duel against ${opponent}.`,
+  lost: (opponent: string) => `You lose the duel against ${opponent}.`,
+  draw: (opponent: string) =>
+    `The duel against ${opponent} is a draw. Your stake is returned.`,
+};
 
 /** Saves both entrants in their pen and holds both stakes before the duel starts. */
 export type SaveDuel = (
   entrants: [DuelPlacement, DuelPlacement],
 ) => "saved" | "unsettledStake" | "unsaved";
 
+/** One duellist's side of a finished duel: their stake, and their inventory and bank after the payout. */
+type Payout = Stake & {
+  inventory: Slots;
+  bank: Slots;
+  banked: boolean;
+  /** What fit in neither a full inventory nor a full bank, left at the gate for its owner. */
+  unplaced: TradeOfferEntry[];
+};
+
+/** A finished duel for the room to commit. `winner` is a player id, or undefined for a draw. */
+export type DuelEnd = {
+  winner?: string;
+  options: DuelOptions;
+  players: [Payout, Payout];
+};
+
+/**
+ * Commits both saves with the payout, the duel log row and the deletion of both held stakes
+ * in one transaction. False leaves the stakes held and nobody paid.
+ */
+export type SaveDuelEnd = (end: DuelEnd) => boolean;
+
 /** The pens and running duels. The players learn of a duel through events. */
 export class Duels {
   private readonly pens: Pen[] = [];
   private readonly running = new Map<string, Duel>();
+  private gate?: Tile;
 
   constructor(
     private readonly world: World,
@@ -32,7 +64,8 @@ export class Duels {
   ) {
     const floors = new Map<number, Tile[]>();
     world.tiles.forEach((row, y) =>
-      row.forEach(({ duelPen, duelFence }, x) => {
+      row.forEach(({ duelPen, duelFence, arenaGate }, x) => {
+        if (arenaGate) this.gate = { x, y };
         if (duelPen === undefined || duelFence) return;
         const floor = floors.get(duelPen) ?? [];
         floor.push({ x, y });
@@ -134,6 +167,111 @@ export class Duels {
       );
     }
     return "started";
+  }
+
+  /**
+   * After the tick's hits: a duellist at 0 health loses, or both at 0 draw (#478). Neither goes
+   * through death. Both leave for the arena gate, and the stakes are paid once `save` commits.
+   */
+  settle(save?: SaveDuelEnd) {
+    for (const duel of new Set(this.running.values())) {
+      const fallen = duel.players.filter(
+        ({ id }) => this.world.state.players.get(id)?.health === 0,
+      );
+      if (!fallen.length) continue;
+      const winner =
+        fallen.length === 1
+          ? duel.players.find((player) => player !== fallen[0])!.id
+          : undefined;
+      this.end(duel, winner, save);
+    }
+  }
+
+  private end(duel: Duel, winner: string | undefined, save?: SaveDuelEnd) {
+    for (const { id } of duel.players) {
+      this.running.delete(id);
+      const player = this.world.player(id);
+      endPlayerPairing(this.world, id);
+      this.world.clearAction(id);
+      // A duel death is never a Respawn: nothing drops and experience stays.
+      if (player.health === 0) {
+        endPrayers(player);
+        player.health = player.maxHealth;
+      }
+      Object.assign(player, this.gate);
+      this.world.events.push({ type: "teleported", player: id });
+    }
+
+    const [one, two] = duel.players;
+    const stakes = [...one.stake, ...two.stake];
+    const payouts = duel.players.map((stake) =>
+      this.payout(
+        stake,
+        winner === undefined ? stake.stake : winner === stake.id ? stakes : [],
+      ),
+    ) as [Payout, Payout];
+    const saved =
+      !save || save({ winner, options: { ...duel.options }, players: payouts });
+
+    for (const [index, payout] of payouts.entries()) {
+      const { id } = payout;
+      const opponent = this.world.player(payouts[1 - index]!.id).username;
+      const result =
+        winner === undefined ? "draw" : winner === id ? "won" : "lost";
+      this.world.events.push({
+        type: "duelEnded",
+        player: id,
+        opponent,
+        result,
+      });
+      this.world.tell(id, RESULT_LINES[result](opponent));
+      if (!saved) {
+        this.world.tell(
+          id,
+          "The duel's result could not be saved. Both stakes are still held.",
+        );
+        continue;
+      }
+      const player = this.world.player(id);
+      for (const [live, paid] of [
+        [player.inventory, payout.inventory.items],
+        [player.inventoryCounts, payout.inventory.counts],
+        [player.bank, payout.bank.items],
+        [player.bankCounts, payout.bank.counts],
+      ] as const)
+        paid.forEach((value, i) => (live[i] = value));
+      if (payout.banked)
+        this.world.tell(
+          id,
+          "What didn't fit in your inventory went to your bank.",
+        );
+      // shortcut: winnings past a full bank wait on the ground, unsaved, until bank capacity can grow.
+      for (const { item, count } of payout.unplaced)
+        this.world.groundItems.spawn(
+          player,
+          item,
+          count,
+          player.username,
+          this.world.state.tick,
+        );
+    }
+  }
+
+  /** `id`'s inventory and bank with `won` added, inventory first. */
+  private payout({ id, stake }: Stake, won: TradeOfferEntry[]): Payout {
+    const player = this.world.player(id);
+    const inventory = {
+      items: [...player.inventory],
+      counts: [...player.inventoryCounts],
+    };
+    const bank = { items: [...player.bank], counts: [...player.bankCounts] };
+    const bankBefore = bank.counts.join();
+    const unplaced = won.flatMap(({ item, count }) => {
+      const left = addItemsOrBank(inventory, bank, item, count);
+      return left ? [{ item, count: left }] : [];
+    });
+    const banked = bank.counts.join() !== bankBefore;
+    return { id, stake, inventory, bank, banked, unplaced };
   }
 
   private freePen() {

@@ -340,6 +340,13 @@ export type WorldEvent =
       opponent: string;
       options: DuelOptions;
     }
+  /** The recipient's duel against their named opponent ended, and both stand at the arena gate (#478). */
+  | {
+      type: "duelEnded";
+      player: string;
+      opponent: string;
+      result: "won" | "lost" | "draw";
+    }
   /** The trade ended, so `player`'s window shuts; the reason comes as a told line. */
   | { type: "tradeClosed"; player: string }
   /** A failed pickpocket's hit, in hundredths of a Hitpoints level, and the stun that follows (#250). */

@@ -48,7 +48,7 @@ import type { PlayerSave } from "./saves.ts";
 import { applySlotIntents } from "./slotIntents.ts";
 import { Taking } from "./taking.ts";
 import { Trading, type CompleteTrade } from "./trading.ts";
-import { Duels, type SaveDuel } from "./duels.ts";
+import { Duels, type SaveDuel, type SaveDuelEnd } from "./duels.ts";
 import { castIntent } from "./utilitySpells.ts";
 import { ThievingTargets } from "./thievingTargets.ts";
 import { VillagerWindows } from "./villagerWindows.ts";
@@ -622,7 +622,8 @@ export class Simulation {
   }
 
   /** One tick, in the order of spec §6. */
-  tick() {
+  /** `saveDuelEnd` commits each duel that ends this tick; tests may leave it out. */
+  tick(saveDuelEnd?: SaveDuelEnd) {
     this.state.tick++;
     this.jory.advance();
     this.applyIntents();
@@ -640,6 +641,8 @@ export class Simulation {
     // Retaliation reads the player's action after this tick's orders and movement.
     this.walking.syncActions();
     this.attacks.advance();
+    // Before eating and regeneration, so a duellist at 0 health has lost.
+    this.duels.settle(saveDuelEnd);
     this.fighting.advanceEnemies();
     advancePlayerTimers(this.world, this.eating, this.quests);
     this.sites.advance();
