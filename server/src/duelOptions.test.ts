@@ -73,13 +73,13 @@ test.each([
     sim.tick();
   }
   expect(told(restricted)).toEqual([line]);
-  expect(restricted.saveOf("a")?.inventoryCounts.slice(0, 2)).toEqual([1, 1]);
-  expect(allowed.saveOf("a")?.inventoryCounts[0]).toBe(0);
+  expect(restricted.saveOf("a")?.inventoryCounts?.slice(0, 2)).toEqual([1, 1]);
+  expect(allowed.saveOf("a")?.inventoryCounts?.[0]).toBe(0);
   expect(told(allowed)).toEqual([]);
 
   restricted.queueEat("a", 1);
   restricted.tick();
-  expect(restricted.saveOf("a")?.inventoryCounts.slice(0, 2)).toEqual([1, 0]);
+  expect(restricted.saveOf("a")?.inventoryCounts?.slice(0, 2)).toEqual([1, 0]);
 });
 
 test("no prayer ends both duellists' prayers and refuses to turn them back on", () => {
@@ -146,7 +146,7 @@ test("no magic refuses Coin-turn and leaves the item and runes alone", () => {
     expect(told(sim)).toEqual(
       option ? ["You can't use magic in this duel."] : [],
     );
-    expect(sim.saveOf("a")?.inventoryCounts.slice(0, 3)).toEqual(
+    expect(sim.saveOf("a")?.inventoryCounts?.slice(0, 3)).toEqual(
       option ? [3, 10, 10] : [2, 7, 9],
     );
   }
