@@ -74,10 +74,11 @@ import {
   type Tile,
 } from "@runic/shared";
 import { accountForToken, recordLastOnline } from "./accounts.ts";
-import { readSave, writeSave, writeTrade } from "./saves.ts";
+import { readSave, writeDuelStakes, writeSave, writeTrade } from "./saves.ts";
 import { runCommand } from "./chatCommands.ts";
 import type { BarterIntent } from "./jory.ts";
 import { Simulation } from "./simulation.ts";
+import type { SaveDuel } from "./duels.ts";
 import type { CompleteTrade } from "./trading.ts";
 import {
   ignoredBy,
@@ -199,7 +200,12 @@ export class WorldRoom extends Room {
         withdraw?.amount,
       ),
     [ACCEPT_TRADE_INTENT]: (client: Client, revision: number) =>
-      this.sim.acceptTrade(client.sessionId, revision, this.saveTrade),
+      this.sim.acceptTrade(
+        client.sessionId,
+        revision,
+        this.saveTrade,
+        this.saveDuel,
+      ),
     [CLOSE_TRADE_INTENT]: (client: Client) =>
       this.sim.closeTrade(client.sessionId),
     [TOGGLE_DUEL_OPTION_INTENT]: (client: Client, option: unknown) =>
@@ -272,11 +278,17 @@ export class WorldRoom extends Room {
         this.updateViews();
         this.broadcastPatch();
         const events = this.sim.events.splice(0);
-        if (events.some((event) => event.type === "tradeOffers")) {
+        if (
+          events.some(
+            (event) =>
+              event.type === "tradeOffers" || event.type === "duelStarted",
+          )
+        ) {
           for (const client of this.clients) {
             const visible = events.filter(
               (event) =>
-                event.type !== "tradeOffers" ||
+                (event.type !== "tradeOffers" &&
+                  event.type !== "duelStarted") ||
                 event.player === client.sessionId,
             );
             if (visible.length) client.send(EVENTS, visible);
@@ -491,6 +503,49 @@ export class WorldRoom extends Room {
     } catch (error) {
       logger.error("Could not save the trade", error);
       return false;
+    }
+  };
+
+  private saveDuel: SaveDuel = ([one, two]) => {
+    const client = this.clients.getById(one.id);
+    const opponent = this.clients.getById(two.id);
+    const mySave = this.sim.saveOf(one.id);
+    const theirSave = this.sim.saveOf(two.id);
+    if (!client || !opponent || !mySave || !theirSave) return "unsaved";
+
+    try {
+      const saved = writeDuelStakes([
+        {
+          held: {
+            accountId: client.auth.id,
+            opponentAccountId: opponent.auth.id,
+            stake: one.stake,
+          },
+          save: {
+            ...mySave,
+            ...one.at,
+            inventory: one.inventory.items,
+            inventoryCounts: one.inventory.counts,
+          },
+        },
+        {
+          held: {
+            accountId: opponent.auth.id,
+            opponentAccountId: client.auth.id,
+            stake: two.stake,
+          },
+          save: {
+            ...theirSave,
+            ...two.at,
+            inventory: two.inventory.items,
+            inventoryCounts: two.inventory.counts,
+          },
+        },
+      ]);
+      return saved ? "saved" : "unsettledStake";
+    } catch (error) {
+      logger.error("Could not save the duel", error);
+      return "unsaved";
     }
   };
 

@@ -25,9 +25,11 @@ export type PvpTarget = {
   health: number;
 } & Worn;
 
-/** What one player hit on another did: the damage, whether a shield blocked it or it was critical, and each side's experience. */
+/** What one player hit on another did: the damage, whether it missed, whether a shield blocked it or it was critical, and each side's experience. */
 export type PvpHit = {
   damage: number;
+  /** Nothing landed: a miss or a block. A hit stopped by a duel's health floor deals 0 yet landed. */
+  missed: boolean;
   blocked: boolean;
   critical: boolean;
   attackerXp: [XpField, number][];
@@ -75,6 +77,7 @@ export function pvpHit(
           );
   return {
     damage: hit.damage,
+    missed: hit.landed === 0,
     blocked: hit.blocked,
     critical: hit.critical,
     attackerXp: hit.xp,

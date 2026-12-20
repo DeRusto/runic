@@ -185,12 +185,12 @@ export class VillagerWindows {
     if (this.windowOf(id, kind)) this.windows.delete(id);
   }
 
-  /** Closes the player's window from the server's side, with the line saying why. */
-  private shutWindow(id: string, line: string) {
+  /** Closes the player's window from the server's side, with a chat line if given. */
+  shutWindow(id: string, line?: string) {
     const open = this.windows.get(id);
     if (!open) return;
     this.windows.delete(id);
-    this.world.events.push({ type: "told", player: id, line });
+    if (line) this.world.tell(id, line);
     this.world.events.push({ type: WINDOWS[open.kind].closed, player: id });
   }
 

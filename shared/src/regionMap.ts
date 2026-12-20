@@ -310,7 +310,10 @@ function paintDuelArena(
     tile.duelArena = true;
   }
   pens.forEach((pen, index) => {
-    for (const { x, y, edge } of rectangleTiles(map, pen, "a duel pen", 3)) {
+    const spots = rectangleTiles(map, pen, "a duel pen", 3);
+    if (spots.filter(({ edge }) => !edge).length < 2)
+      fail("a duel pen needs two floor tiles");
+    for (const { x, y, edge } of spots) {
       const tile = tiles[y]![x]!;
       if (!tile.duelArena)
         fail(`a duel pen is outside the Duel Arena at ${x},${y}`);

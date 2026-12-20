@@ -33,6 +33,7 @@ import { advanceBurns } from "./fireBurn.ts";
 import { spendArrow, spendKnife } from "./gear.ts";
 import { nextTo } from "./pathfinding.ts";
 import type { UnsyncedPlayer } from "./playerActions.ts";
+import type { Duels } from "./duels.ts";
 import { pvpRefusal, swingAtPlayer } from "./pvpSwing.ts";
 import type { Quests } from "./quests.ts";
 import type { SyncedPlayer, World } from "./worldContext.ts";
@@ -71,6 +72,7 @@ export class PlayerAttackAction {
     private readonly enemies: Enemies,
     private readonly quests: Quests,
     private readonly onPlayerHit: (id: string) => void,
+    private readonly duels: Duels,
   ) {}
 
   /** Applies a queued target order. Retargeting carries over the previous attack's wait. */
@@ -82,10 +84,9 @@ export class PlayerAttackAction {
       return;
     }
     // Where and whom first: no weapon makes an attack allowed there.
-    const pvp =
-      target.kind === "player" && pvpRefusal(this.world, id, target.id);
-    if (pvp) {
-      this.stop(id, pvp);
+    const refusal = this.targetRefusal(id, target);
+    if (refusal) {
+      this.stop(id, refusal);
       return;
     }
     if (this.stopForRefusal(id, player)) return;
@@ -108,6 +109,7 @@ export class PlayerAttackAction {
       return;
     const ranDryAgainst = this.memory.get(unsynced)?.ranDryAgainst;
     if (
+      this.targetRefusal(id, target) ||
       attackRefusal(flatPlayerOf(player)) ||
       (ranDryAgainst?.kind === target.kind && ranDryAgainst.id === target.id)
     )
@@ -228,11 +230,10 @@ export class PlayerAttackAction {
         this.world.clearAction(id);
         continue;
       }
-      // Checked again on every due attack, so a target who leaves the Wilderness can't be chased out of it.
-      const pvp =
-        target.kind === "player" && pvpRefusal(this.world, id, target.id);
-      if (pvp) {
-        this.stop(id, pvp);
+      // A target may have left the Wilderness or entered a duel since the attack started.
+      const refusal = this.targetRefusal(id, action.target);
+      if (refusal) {
+        this.stop(id, refusal);
         continue;
       }
       // Before reach and sight, so arrows or runes taken off on the way stop the attack once an attack falls due.
@@ -264,6 +265,16 @@ export class PlayerAttackAction {
     }
   }
 
+  private targetRefusal(id: string, target: AttackTarget) {
+    const duel = this.duels.attackRefusal(
+      id,
+      target.kind === "player" ? target.id : undefined,
+    );
+    if (duel) return duel;
+    if (target.kind === "player" && !this.duels.inDuel(id))
+      return pvpRefusal(this.world, id, target.id);
+  }
+
   /** Ends the attack and tells the player why, if the weapon in hand can't attack: a bow with no arrows, or a staff with no spell or runes (Ranged spec §4, Magic spec §5). */
   private stopForRefusal(id: string, player: SyncedPlayer) {
     const refusal = attackRefusal(flatPlayerOf(player));
@@ -293,7 +304,7 @@ export class PlayerAttackAction {
     // read now, picks the shot or the swing and so the player's side (#271).
     const against = ENEMIES[enemy.kind].style;
     const { random } = this.world;
-    const { damage, critical, xp } =
+    const { damage, landed, critical, xp } =
       style === "magic"
         ? magicHit(flat, against, might, enemy.health, random, accuracy)
         : ranged
@@ -316,7 +327,7 @@ export class PlayerAttackAction {
       critical,
       ...(ranged?.thrown ? { weapon: player.equipment.weapon } : {}),
     });
-    this.recoverMissedAmmo(player, ranged, damage, enemy);
+    this.recoverMissedAmmo(player, ranged, landed === 0, enemy);
     this.spendAttackSupplies(
       id,
       player,
@@ -344,13 +355,14 @@ export class PlayerAttackAction {
     style: Style,
   ) {
     const ranged = rangedWeaponOf(flatPlayerOf(player));
-    const { damage, blocked, critical } = swingAtPlayer(
+    const { damage, missed, blocked, critical } = swingAtPlayer(
       this.world,
       id,
       player,
       targetId,
       target,
       style,
+      this.duels.inDuel(id) ? 1 : 0,
     );
     this.world.events.push({
       type: "playerSwing",
@@ -361,7 +373,7 @@ export class PlayerAttackAction {
       critical,
       ...(ranged?.thrown ? { weapon: player.equipment.weapon } : {}),
     });
-    this.recoverMissedAmmo(player, ranged, damage, target);
+    this.recoverMissedAmmo(player, ranged, missed, target);
     this.spendAttackSupplies(
       id,
       player,
@@ -377,14 +389,14 @@ export class PlayerAttackAction {
     else this.fightBack(targetId, { kind: "player", id });
   }
 
-  /** A missed arrow or knife may land under the target, for the shooter to pick up (Ranged spec §7). A landed shot deals positive damage. */
+  /** A missed arrow or knife may land under the target, for the shooter to pick up (Ranged spec §7). */
   private recoverMissedAmmo(
     player: SyncedPlayer,
     ranged: ReturnType<typeof rangedWeaponOf>,
-    damage: number,
+    missed: boolean,
     at: Tile,
   ) {
-    if (!ranged || damage !== 0 || this.world.random() >= AMMO_RECOVERY_CHANCE)
+    if (!ranged || !missed || this.world.random() >= AMMO_RECOVERY_CHANCE)
       return;
     this.world.groundItems.recoverAmmo(
       at,

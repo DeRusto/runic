@@ -5,11 +5,11 @@ import { Simulation } from "./simulation.ts";
 
 const gate = { x: 1, y: 2 };
 const insidePen = { x: 4, y: 2 };
-const aroundPen = { x: 6, y: 2 };
+const aroundPen = { x: 7, y: 2 };
 
-/** Open ground with one square pen and room to walk around all four sides. */
+/** Open ground with one pen and room to walk around all four sides. */
 function arena() {
-  const width = 8;
+  const width = 9;
   const height = 5;
   const map = {
     width,
@@ -25,8 +25,8 @@ function arena() {
         objects: [
           { type: "respawn", x: 0, y: 2 },
           { type: "arenaGate", ...gate, point: true },
-          { type: "duelPen", x: 3, y: 1, width: 3, height: 3 },
-          { type: "duelArena", x: 1, y: 0, width: 6, height: 5 },
+          { type: "duelPen", x: 3, y: 1, width: 4, height: 3 },
+          { type: "duelArena", x: 1, y: 0, width: 7, height: 5 },
         ],
       },
     ],
