@@ -110,7 +110,7 @@ export class PlayerAttackAction {
     const ranDryAgainst = this.memory.get(unsynced)?.ranDryAgainst;
     if (
       this.targetRefusal(id, target) ||
-      attackRefusal(flatPlayerOf(player)) ||
+      this.weaponRefusal(id, player) ||
       (ranDryAgainst?.kind === target.kind && ranDryAgainst.id === target.id)
     )
       return;
@@ -237,7 +237,7 @@ export class PlayerAttackAction {
         continue;
       }
       // Before reach and sight, so arrows or runes taken off on the way stop the attack once an attack falls due.
-      if (this.stopForRefusal(id, player)) continue;
+      if (this.stopForRefusal(id, player, style)) continue;
       const atRange = atRangeOf(flatPlayerOf(player));
       if (
         atRange
@@ -275,9 +275,23 @@ export class PlayerAttackAction {
       return pvpRefusal(this.world, id, target.id);
   }
 
-  /** Ends the attack and tells the player why, if the weapon in hand can't attack: a bow with no arrows, or a staff with no spell or runes (Ranged spec §4, Magic spec §5). */
-  private stopForRefusal(id: string, player: SyncedPlayer) {
-    const refusal = attackRefusal(flatPlayerOf(player));
+  private weaponRefusal(
+    id: string,
+    player: SyncedPlayer,
+    style = playerStyleOf(player.equipment),
+  ) {
+    const duelRefusal =
+      style === "magic"
+        ? this.duels.optionRefusal(id, "noMagic")
+        : style === "ranged"
+          ? this.duels.optionRefusal(id, "noRanged")
+          : undefined;
+    return duelRefusal ?? attackRefusal(flatPlayerOf(player));
+  }
+
+  /** Ends the attack and explains why the weapon in hand cannot attack. */
+  private stopForRefusal(id: string, player: SyncedPlayer, style?: Style) {
+    const refusal = this.weaponRefusal(id, player, style);
     if (!refusal) return false;
     this.stop(id, refusal);
     return true;

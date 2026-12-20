@@ -141,8 +141,8 @@ export class Simulation {
       onPlayerHit,
       this.duels,
     );
-    this.gear = new Gear(this.world, this.attacks);
-    this.eating = new Eating(this.world, this.attacks);
+    this.gear = new Gear(this.world, this.attacks, this.duels);
+    this.eating = new Eating(this.world, this.attacks, this.duels);
     this.fighting = new Fighting(
       this.world,
       this.enemies,
@@ -574,7 +574,13 @@ export class Simulation {
   queueCast(id: string, intent: unknown) {
     this.queue(id, () => {
       const cast = castIntent(intent);
-      if (cast && cast.spell !== "coinTurn" && this.duels.inDuel(id)) {
+      if (!cast) return;
+      const refusal = this.duels.optionRefusal(id, "noMagic");
+      if (refusal) {
+        this.world.tell(id, refusal);
+        return;
+      }
+      if (cast.spell !== "coinTurn" && this.duels.inDuel(id)) {
         this.world.tell(id, "You can't teleport out of a duel.");
         return;
       }
@@ -585,7 +591,7 @@ export class Simulation {
   /** `prayer` comes straight off the network; see `togglePrayer`. */
   togglePrayer(id: string, prayer: unknown) {
     if (isPrayer(prayer)) this.trading.cancel(id);
-    togglePrayer(this.world, id, prayer);
+    togglePrayer(this.world, this.duels, id, prayer);
   }
 
   /** `stance` comes straight off the network; see `PlayerAttackAction.setStance`. */

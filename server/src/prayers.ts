@@ -10,6 +10,7 @@ import {
   type PrayerLadder,
   type Style,
 } from "@runic/shared";
+import type { Duels } from "./duels.ts";
 import type { SyncedPlayer, World } from "./worldContext.ts";
 
 /**
@@ -18,15 +19,20 @@ import type { SyncedPlayer, World } from "./worldContext.ts";
  * refusal the client has already shown. Like a stance, it skips the queue, so it works mid-fight from the
  * next tick, but not during an Agility crossing (Prayer spec §5).
  */
-export function togglePrayer(world: World, id: string, prayer: unknown) {
+export function togglePrayer(
+  world: World,
+  duels: Duels,
+  id: string,
+  prayer: unknown,
+) {
   if (world.isCrossing(id)) return;
   const player = world.state.players.get(id);
   if (!player || player.dead || !isPrayer(prayer)) return;
-  if (
-    !player.prayers.includes(prayer) &&
-    prayerRefusal(flatPlayerOf(player), prayer)
-  )
-    return;
+  if (!player.prayers.includes(prayer)) {
+    const refusal = duels.optionRefusal(id, "noPrayer");
+    if (refusal) return world.tell(id, refusal);
+    if (prayerRefusal(flatPlayerOf(player), prayer)) return;
+  }
   setPrayers(player, prayersAfterToggle([...player.prayers], prayer));
 }
 

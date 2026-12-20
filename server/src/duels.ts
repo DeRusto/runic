@@ -1,6 +1,8 @@
 import {
   addItemsOrBank,
   duelArenaRefusal,
+  duelOptionRefusal,
+  type DuelOption,
   type DuelOptions,
   type Tile,
   type TradeOfferEntry,
@@ -95,6 +97,10 @@ export class Duels {
     return this.running.has(id);
   }
 
+  optionRefusal(id: string, option: DuelOption) {
+    return duelOptionRefusal(this.running.get(id)?.options, option);
+  }
+
   /** A duellist can attack only their opponent, and only their opponent can attack them. */
   attackRefusal(id: string, target?: string) {
     const duel = this.running.get(id);
@@ -151,6 +157,7 @@ export class Duels {
       this.world.queuedDrops.delete(id);
       const player = this.world.player(id);
       Object.assign(player, pen.starts[index]);
+      if (duel.options.noPrayer) endPrayers(player);
       inventory.items.forEach((item, i) => {
         player.inventory[i] = item;
         player.inventoryCounts[i] = inventory.counts[i]!;
