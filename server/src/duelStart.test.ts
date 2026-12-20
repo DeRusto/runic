@@ -343,9 +343,9 @@ test("a duel end that fails to log keeps both saves and both held stakes as they
           winnerAccountId: ivy!,
         },
         paid,
-        paid,
+        before,
       ),
-    ).toThrow();
+    ).toThrow(/duel rejected/);
     expect(readSave(ivy!)?.inventory).toEqual(before.inventory);
     expect(readSave(jon!)?.inventory).toEqual(before.inventory);
     expect(

@@ -244,6 +244,7 @@ test("a result that can't be saved pays nobody and leaves both stakes held", () 
     for (const item of ["herb", COINS]) expect(held(id, item)).toBe(0);
   for (const player of [ann(), bob()])
     expect([...player.bank].every((item) => item === EMPTY_SLOT)).toBe(true);
+  expect(ann()).toMatchObject(GATE);
   expect(bob()).toMatchObject(GATE);
   for (const id of ["a", "b"])
     expect(told(id)).toContain(
