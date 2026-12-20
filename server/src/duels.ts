@@ -245,7 +245,7 @@ export class Duels {
           id,
           "What didn't fit in your inventory went to your bank.",
         );
-      // shortcut: winnings past a full bank wait on the ground, unsaved, until bank capacity can grow.
+      // shortcut: winnings past a full inventory and bank drop at the gate and despawn like any drop, until payouts can wait somewhere safer.
       for (const { item, count } of payout.unplaced)
         this.world.groundItems.spawn(
           player,
