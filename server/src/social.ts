@@ -6,6 +6,7 @@ import {
   PRIVATE_LINE,
   SOCIAL_LISTS,
   followRefusal,
+  forfeitRefusal,
   listRefusal,
   pmRefusal,
   replyRefusal,
@@ -230,6 +231,15 @@ export const SOCIAL_COMMANDS: Record<string, Command> = {
     usage: "/duel <name>",
     description: "Ask an online player to duel, or answer their request.",
     run: askCommand("duel"),
+  },
+  forfeit: {
+    usage: "/forfeit",
+    description: "Give up your duel and lose your stake.",
+    run: (world, client) => {
+      const refusal = forfeitRefusal(world.sim.inDuel(client.sessionId));
+      if (refusal) return tell(client, refusal);
+      world.sim.forfeitDuel(client.sessionId);
+    },
   },
   unfollow: {
     usage: "/unfollow",

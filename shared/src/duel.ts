@@ -50,3 +50,8 @@ export function duelArenaRefusal(
   if (!bothOnGrounds) return "You can only duel at the Duel Arena.";
   if (!penFree) return "The arena is full.";
 }
+
+/** Why `/forfeit` does nothing, or undefined while in a duel (#479). */
+export function forfeitRefusal(inDuel: boolean): string | undefined {
+  if (!inDuel) return "You're not in a duel.";
+}

@@ -198,8 +198,14 @@ export class Simulation {
   }
 
   /** Ends the trade before taking the player's final save and removing them. */
-  removePlayer(id: string, saveBeforeRemoval?: (save: PlayerSave) => void) {
+  removePlayer(
+    id: string,
+    saveBeforeRemoval?: (save: PlayerSave) => void,
+    saveDuelEnd?: SaveDuelEnd,
+  ) {
     this.trading.forget(id);
+    // Before the save, so it holds the gate and the payout.
+    this.duels.leave(id, saveDuelEnd);
     if (saveBeforeRemoval) {
       const save = this.saveOf(id);
       if (save) saveBeforeRemoval(save);
@@ -212,7 +218,6 @@ export class Simulation {
     }
     endPlayerPairing(this.world, id);
     this.state.players.delete(id);
-    this.duels.forgetIfEmpty(id);
     this.world.unsyncedPlayers.delete(id);
     this.queuedActions.delete(id);
     this.world.queuedEats.delete(id);
@@ -326,6 +331,25 @@ export class Simulation {
       )
         this.trading.cancel(player);
     }
+  }
+
+  inDuel(id: string) {
+    return this.duels.inDuel(id);
+  }
+
+  /** Gives up the player's duel; ignored outside one. */
+  forfeitDuel(id: string) {
+    this.duels.forfeit(id);
+  }
+
+  /** What a player rejoining a running duel needs to show it, since they may have missed its start. */
+  duelStateFor(id: string) {
+    return this.duels.stateFor(id);
+  }
+
+  /** The end of a duel that finished while this player was disconnected, once. */
+  duelResultFor(id: string) {
+    return this.duels.missedFor(id);
   }
 
   /** `option` comes straight off the network; see `Trading.toggleOption`. */
@@ -631,6 +655,7 @@ export class Simulation {
   /** `saveDuelEnd` commits each duel that ends this tick; tests may leave it out. */
   tick(saveDuelEnd?: SaveDuelEnd) {
     this.state.tick++;
+    this.duels.forgetDelivered();
     this.jory.advance();
     this.applyIntents();
     this.walking.advance();
