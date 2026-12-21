@@ -31,6 +31,7 @@ import { showMounds } from "./moundClicks.ts";
 import { showJournal } from "./journal.ts";
 import { forgetToken, joinWorld } from "./login.ts";
 import { refreshTip } from "./tooltip.ts";
+import { showForfeitButton } from "./forfeitButton.ts";
 import { showLogoutConfirm } from "./logoutConfirm.ts";
 import { watchPanels } from "./panels.ts";
 import { showPileWindow } from "./pileWindow.ts";
@@ -148,6 +149,7 @@ function enterWorld(room: WorldConnection) {
 
   logout.hidden = false;
   showLogoutConfirm(room);
+  showForfeitButton(room);
   // If the SDK can't get back in, onLeave rejoins.
   room.onDrop(() => (status.textContent = "Reconnecting…"));
   room.onReconnect(() => (status.textContent = ""));

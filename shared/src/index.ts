@@ -83,6 +83,8 @@ export const CLOSE_TRADE_INTENT = "closeTrade";
 export const ACCEPT_TRADE_INTENT = "acceptTrade";
 /** Turns one duel option on or off in an open Duel window; its payload is the option's key, a `DuelOption`. */
 export const TOGGLE_DUEL_OPTION_INTENT = "toggleDuelOption";
+/** Gives up the sender's duel and loses their stake; it has no payload and is ignored outside a duel (#479). */
+export const FORFEIT_INTENT = "forfeit";
 /** The take intent's message type; its payload is the ground item's id. */
 export const TAKE_INTENT = "take";
 /** The equip intent's message type; its payload is the inventory slot's index. */

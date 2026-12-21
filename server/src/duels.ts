@@ -6,6 +6,7 @@ import {
   type DuelOptions,
   type Tile,
   type TradeOfferEntry,
+  type WorldEvent,
 } from "@runic/shared";
 import { endPrayers } from "./prayers.ts";
 import { endPlayerPairing } from "./pvpSwing.ts";
@@ -59,6 +60,15 @@ export class Duels {
   private readonly pens: Pen[] = [];
   private readonly running = new Map<string, Duel>();
   private gate?: Tile;
+  private readonly forfeits = new Set<string>();
+  /**
+   * Each duellist's result and the tick it was made, by username, for a reconnect or next login. A
+   * connected player has it live, so theirs goes a tick later; a disconnected or departed one keeps it.
+   */
+  private readonly missed = new Map<
+    string,
+    { tick: number; events: WorldEvent[] }
+  >();
 
   constructor(
     private readonly world: World,
@@ -114,14 +124,54 @@ export class Duels {
     }
   }
 
-  /** With both entrants gone, the pen is empty. Their stakes stay held for settlement. */
-  forgetIfEmpty(id: string) {
+  /** Gives up `id`'s duel when the tick settles; ignored outside one. */
+  forfeit(id: string) {
+    if (this.inDuel(id)) this.forfeits.add(id);
+  }
+
+  /** What `id` missed of their last duel's end while disconnected, once; their username keys it across a new login. */
+  missedFor(id: string): WorldEvent[] {
+    const username = this.world.state.players.get(id)?.username;
+    const events = this.missed.get(username ?? "")?.events ?? [];
+    this.missed.delete(username ?? "");
+    return events.map((event) => ({ ...event, player: id }) as WorldEvent);
+  }
+
+  /** The `duelStarted` event for a duellist who rejoins a running duel, which they may never have received. */
+  stateFor(id: string): WorldEvent[] {
     const duel = this.running.get(id);
-    if (
-      duel &&
-      duel.players.every((player) => !this.world.state.players.has(player.id))
-    )
-      for (const player of duel.players) this.running.delete(player.id);
+    const opponent = duel?.players.find((player) => player.id !== id);
+    if (!duel || !opponent) return [];
+    return [
+      {
+        type: "duelStarted",
+        player: id,
+        opponent: this.world.player(opponent.id).username,
+        options: { ...duel.options },
+      },
+    ];
+  }
+
+  /** Drops results already delivered live: a tick old, for a player who is still here and connected. */
+  forgetDelivered() {
+    for (const [username, { tick }] of this.missed) {
+      const here = [...this.world.state.players].find(
+        ([, player]) => player.username === username,
+      );
+      if (
+        tick < this.world.state.tick &&
+        here &&
+        !this.world.unsynced(here[0]).dropped
+      )
+        this.missed.delete(username);
+    }
+  }
+
+  /** A duellist leaving the world forfeits, settled before they go so the opponent is paid. */
+  leave(id: string, save?: SaveDuelEnd) {
+    const duel = this.running.get(id);
+    if (!duel) return;
+    this.resolve(duel, [id], save);
   }
 
   /** Holds the stakes and moves both players only once their saves have committed. */
@@ -177,21 +227,41 @@ export class Duels {
   }
 
   /**
-   * After the tick's hits: a duellist at 0 health loses, or both at 0 draw (#478). Neither goes
-   * through death. Both leave for the arena gate, and the stakes are paid once `save` commits.
+   * After the tick's hits: one who forfeited or whose dropped connection's combat lock has run out
+   * loses, or both draw (#479). Failing that, a duellist at 0 health loses, or both at 0 draw (#478). Neither goes through death. Both leave for the arena gate, and the stakes are paid
+   * once `save` commits.
    */
   settle(save?: SaveDuelEnd) {
     for (const duel of new Set(this.running.values())) {
-      const fallen = duel.players.filter(
-        ({ id }) => this.world.state.players.get(id)?.health === 0,
+      // A forfeit stands even if the opponent fell on the same tick.
+      let losers = duel.players.filter(
+        ({ id }) => this.forfeits.has(id) || this.lockLapsed(id),
       );
-      if (!fallen.length) continue;
-      const winner =
-        fallen.length === 1
-          ? duel.players.find((player) => player !== fallen[0])!.id
-          : undefined;
-      this.end(duel, winner, save);
+      if (!losers.length)
+        losers = duel.players.filter(
+          ({ id }) => this.world.state.players.get(id)?.health === 0,
+        );
+      if (losers.length)
+        this.resolve(
+          duel,
+          losers.map(({ id }) => id),
+          save,
+        );
     }
+    this.forfeits.clear();
+  }
+
+  /** One loser means the other wins; both losing is a draw. */
+  private resolve(duel: Duel, losers: string[], save?: SaveDuelEnd) {
+    const winner =
+      losers.length === 1
+        ? duel.players.find(({ id }) => id !== losers[0])!.id
+        : undefined;
+    this.end(duel, winner, save);
+  }
+
+  private lockLapsed(id: string) {
+    return this.world.unsynced(id).dropped && !this.world.lockRunning(id);
   }
 
   private end(duel: Duel, winner: string | undefined, save?: SaveDuelEnd) {
@@ -201,7 +271,7 @@ export class Duels {
       endPlayerPairing(this.world, id);
       this.world.clearAction(id);
       // A duel death is never a Respawn: nothing drops and experience stays.
-      if (player.health === 0) {
+      if (player.health === 0 || winner !== id) {
         endPrayers(player);
         player.health = player.maxHealth;
       }
@@ -225,18 +295,24 @@ export class Duels {
       const opponent = this.world.player(payouts[1 - index]!.id).username;
       const result =
         winner === undefined ? "draw" : winner === id ? "won" : "lost";
+      const missed: WorldEvent[] = [];
+      const say = (line: string) => {
+        this.world.tell(id, line);
+        missed.push({ type: "told", player: id, line });
+      };
       this.world.events.push({
         type: "duelEnded",
         player: id,
         opponent,
         result,
       });
-      this.world.tell(id, RESULT_LINES[result](opponent));
+      missed.push({ type: "duelEnded", player: id, opponent, result });
+      say(RESULT_LINES[result](opponent));
       if (!saved) {
-        this.world.tell(
-          id,
+        say(
           "The duel's result could not be saved. Both stakes are still held.",
         );
+        this.keepResult(id, missed);
         continue;
       }
       const player = this.world.player(id);
@@ -248,10 +324,8 @@ export class Duels {
       ] as const)
         paid.forEach((value, i) => (live[i] = value));
       if (payout.banked)
-        this.world.tell(
-          id,
-          "What didn't fit in your inventory went to your bank.",
-        );
+        say("What didn't fit in your inventory went to your bank.");
+      this.keepResult(id, missed);
       // shortcut: winnings past a full inventory and bank drop at the gate and despawn like any drop, until payouts can wait somewhere safer.
       for (const { item, count } of payout.unplaced)
         this.world.groundItems.spawn(
@@ -262,6 +336,14 @@ export class Duels {
           this.world.state.tick,
         );
     }
+  }
+
+  /** A player who has gone or dropped can't be told now, so they are when they come back. */
+  private keepResult(id: string, events: WorldEvent[]) {
+    this.missed.set(this.world.player(id).username, {
+      tick: this.world.state.tick,
+      events,
+    });
   }
 
   /** `id`'s inventory and bank with `won` added, inventory first. */

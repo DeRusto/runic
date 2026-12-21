@@ -5,6 +5,7 @@ import {
   MAX_XP,
   CHAT,
   EVENTS,
+  FORFEIT_INTENT,
   INVENTORY_SLOTS,
   LOGOUT_INTENT,
   OFFER_TRADE_ITEM_INTENT,
@@ -194,6 +195,25 @@ test("a rematch tells both players their previous stakes are still held", async 
   const one = await joinWithStake("DuelEve", "coins", 2);
   const two = await joinWithStake("DuelFay", "coins", 2);
   await acceptWithStakes(one, two, "DuelEve", "DuelFay");
+  const accountIds = [one.id, two.id];
+  await vi.waitFor(() =>
+    expect(
+      db
+        .select()
+        .from(duelStakes)
+        .where(inArray(duelStakes.accountId, accountIds))
+        .all(),
+    ).toHaveLength(2),
+  );
+  // What a crash would leave: the held stakes and the saves written with them.
+  const crashed = {
+    stakes: db
+      .select()
+      .from(duelStakes)
+      .where(inArray(duelStakes.accountId, accountIds))
+      .all(),
+    saves: accountIds.map((id) => readSave(id)!),
+  };
   await Promise.all(
     [one, two].map(async ({ room, events }) => {
       await vi.waitFor(() =>
@@ -211,6 +231,19 @@ test("a rematch tells both players their previous stakes are still held", async 
       await left;
     }),
   );
+
+  // A logout mid-duel forfeits it, so put the crash's rows and saves back.
+  await vi.waitFor(() =>
+    expect(
+      db
+        .select()
+        .from(duelStakes)
+        .where(inArray(duelStakes.accountId, accountIds))
+        .all(),
+    ).toHaveLength(0),
+  );
+  db.insert(duelStakes).values(crashed.stakes).run();
+  accountIds.forEach((id, i) => writeSave(id, crashed.saves[i]!));
 
   const returnedOne = { ...one, ...(await enterWorld(one.client)) };
   const returnedTwo = { ...two, ...(await enterWorld(two.client)) };
@@ -302,6 +335,39 @@ test("a win pays the winner both stakes, logs the duel and settles both held sta
       { item: "berry", count: 1 },
     ]),
   );
+}, 20_000);
+
+test("a forfeit over the wire pays the opponent and settles both held stakes in the database", async () => {
+  const one = await joinWithStake("DuelKit", "herb", 1);
+  const two = await joinWithStake("DuelLou", "berry", 1);
+  await acceptWithStakes(one, two, "DuelKit", "DuelLou");
+  await vi.waitFor(() =>
+    expect(two.events).toContainEqual(
+      expect.objectContaining({ type: "duelStarted" }),
+    ),
+  );
+  two.room.send(FORFEIT_INTENT);
+  await vi.waitFor(() =>
+    expect(one.events).toContainEqual({
+      type: "duelEnded",
+      player: one.room.sessionId,
+      opponent: "DuelLou",
+      result: "won",
+    }),
+  );
+  expect(readSave(one.id)).toMatchObject(gate);
+  expect(readSave(one.id)!.inventory?.slice(0, 2).sort()).toEqual([
+    "berry",
+    "herb",
+  ]);
+  expect(readSave(two.id)).toMatchObject(gate);
+  expect(
+    db
+      .select()
+      .from(duelStakes)
+      .where(inArray(duelStakes.accountId, [one.id, two.id]))
+      .all(),
+  ).toEqual([]);
 }, 20_000);
 
 test("a duel end that fails to log keeps both saves and both held stakes as they were", async () => {

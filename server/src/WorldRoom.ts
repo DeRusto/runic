@@ -13,6 +13,7 @@ import {
   CLOSE_BANK_INTENT,
   CLOSE_TRADE_INTENT,
   TOGGLE_DUEL_OPTION_INTENT,
+  FORFEIT_INTENT,
   ACCEPT_TRADE_INTENT,
   OFFER_TRADE_ITEM_INTENT,
   WITHDRAW_TRADE_ITEM_INTENT,
@@ -109,6 +110,9 @@ export class WorldRoom extends Room {
     string,
     { client: Client; seat: Deferred<Client> }
   >();
+
+  /** The client being removed right now, who a duel they forfeit still needs to find. */
+  private leaving?: Client;
 
   messages = {
     [WALK_INTENT]: (client: Client, to: Tile) =>
@@ -215,6 +219,8 @@ export class WorldRoom extends Room {
       ),
     [CLOSE_TRADE_INTENT]: (client: Client) =>
       this.sim.closeTrade(client.sessionId),
+    [FORFEIT_INTENT]: (client: Client) =>
+      this.sim.forfeitDuel(client.sessionId),
     [TOGGLE_DUEL_OPTION_INTENT]: (client: Client, option: unknown) =>
       this.sim.toggleDuelOption(client.sessionId, option),
     [TAKE_INTENT]: (client: Client, groundItem: string) =>
@@ -343,9 +349,12 @@ export class WorldRoom extends Room {
       client.auth.username,
     );
     recordLastOnline(client.auth.id);
-    const emptied = this.sim.emptiedFor(client.sessionId);
+    const missed = [
+      ...this.sim.emptiedFor(client.sessionId),
+      ...this.sim.duelResultFor(client.sessionId),
+    ];
     // Colyseus queues sends during onJoin until the client acknowledges the join.
-    if (emptied.length) client.send(EVENTS, emptied);
+    if (missed.length) client.send(EVENTS, missed);
     // A take-over is the same player logging in again, so their friends hear nothing.
     if (!loggedInElsewhere) tellFriendedBy(this, client, "logged in");
   }
@@ -356,7 +365,12 @@ export class WorldRoom extends Room {
    */
   onDrop(client: Client, code: number) {
     const id = client.sessionId;
-    if (code === CloseCode.SERVER_SHUTDOWN || !this.sim.lockRunning(id)) return;
+    // A duellist's seat is held even with no lock, so the duel can settle their forfeit (#479).
+    if (
+      code === CloseCode.SERVER_SHUTDOWN ||
+      (!this.sim.lockRunning(id) && !this.sim.inDuel(id))
+    )
+      return;
     this.sim.dropPlayer(id);
     this.dropped.set(id, {
       client,
@@ -367,6 +381,11 @@ export class WorldRoom extends Room {
   onReconnect(client: Client) {
     this.dropped.delete(client.sessionId);
     this.sim.reconnectPlayer(client.sessionId);
+    const missed = [
+      ...this.sim.duelStateFor(client.sessionId),
+      ...this.sim.duelResultFor(client.sessionId),
+    ];
+    if (missed.length) client.send(EVENTS, missed);
   }
 
   onLeave(client: Client) {
@@ -461,6 +480,7 @@ export class WorldRoom extends Room {
 
   private online() {
     return [
+      ...(this.leaving ? [this.leaving] : []),
       ...this.clients,
       ...[...this.dropped.values()].map(({ client }) => client),
     ];
@@ -482,9 +502,17 @@ export class WorldRoom extends Room {
 
   /** Does nothing for a client who was already taken over. */
   private saveAndRemove(client: Client) {
-    this.sim.removePlayer(client.sessionId, (save) =>
-      writeSave(client.auth.id, save),
-    );
+    // The leaver may no longer be listed by the time their duel settles.
+    this.leaving = client;
+    try {
+      this.sim.removePlayer(
+        client.sessionId,
+        (save) => writeSave(client.auth.id, save),
+        this.saveDuelEnd,
+      );
+    } finally {
+      this.leaving = undefined;
+    }
   }
 
   private saveTrade: CompleteTrade = (event, mine, theirs) => {

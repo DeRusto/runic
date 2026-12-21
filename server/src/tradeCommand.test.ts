@@ -88,6 +88,12 @@ test("/duel away from the Duel Arena asks nobody", async () => {
   expect(them.lines).toEqual([]);
 });
 
+test("/forfeit outside a duel is refused with a private line", async () => {
+  me.room.send(CHAT, "/forfeit");
+  await vi.waitFor(() => expect(me.lines).toEqual(["You're not in a duel."]));
+  expect(them.lines).toEqual([]);
+});
+
 const windowOpenFor = (player: Player) =>
   player.events.some(
     (e) => e.type === "tradeOpened" && e.player === player.room.sessionId,

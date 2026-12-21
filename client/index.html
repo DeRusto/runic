@@ -1042,6 +1042,27 @@
       #logout-confirm button:focus-visible {
         border-color: #d2a86a;
       }
+      /* Over the world's top edge while a duel runs, with the logout box's button look (#479). */
+      #forfeit {
+        position: fixed;
+        z-index: 2;
+        top: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 6px 14px;
+        border: 1px solid #8a6a44;
+        border-radius: 3px;
+        background: #2a1f14;
+        color: #e8d5b0;
+        font: inherit;
+      }
+      #forfeit[hidden] {
+        display: none;
+      }
+      #forfeit:hover,
+      #forfeit:focus-visible {
+        border-color: #d2a86a;
+      }
       /* Above the 160 px bar, with a gap (#195). */
       #dialogue {
         position: fixed;
@@ -1973,6 +1994,7 @@
         </div>
       </section>
     </div>
+    <button id="forfeit" type="button" hidden>Forfeit</button>
     <div
       id="logout-confirm"
       role="alertdialog"
