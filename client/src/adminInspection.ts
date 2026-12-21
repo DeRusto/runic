@@ -5,7 +5,9 @@ import {
   maxHealthOf,
   SKILLS,
   type InspectedSlot,
+  type InspectedDuel,
   type InspectedTrade,
+  DUEL_OPTIONS,
   type Inspection,
 } from "@runic/shared";
 import { el } from "./adminPage.ts";
@@ -69,14 +71,65 @@ function recentTradesSection(trades: InspectedTrade[]) {
   );
 }
 
+const duelResultText = ({ result, winner }: InspectedDuel) => {
+  if (result === "draw") return "Draw";
+  if (result === "voided") return "Voided";
+  return `${winner ?? "Unknown"} won${result === "forfeit" ? " by forfeit" : ""}`;
+};
+
+function recentDuelsSection(recent: InspectedDuel[]) {
+  const stakeText = (stake: InspectedDuel["stake"]) =>
+    stake
+      .map(
+        ({ item, count }) =>
+          `${count.toLocaleString("en")} × ${itemName(item)}`,
+      )
+      .join(", ") || "Nothing";
+
+  const rows = recent.map((duel) => {
+    const rules = Object.entries(DUEL_OPTIONS)
+      .filter(([key]) => duel.options[key as keyof typeof DUEL_OPTIONS])
+      .map(([, label]) => label)
+      .join(", ");
+    return el(
+      "li",
+      {},
+      el("strong", { textContent: duel.opponent }),
+      el("time", {
+        dateTime: duel.endedAt,
+        title: duel.endedAt,
+        textContent: tradeDate.format(new Date(duel.endedAt)),
+      }),
+      el("div", { textContent: `Staked: ${stakeText(duel.stake)}` }),
+      el("div", {
+        textContent: `Opponent staked: ${stakeText(duel.opponentStake)}`,
+      }),
+      el("div", { textContent: `Options: ${rules || "None"}` }),
+      el("div", { textContent: `Result: ${duelResultText(duel)}` }),
+    );
+  });
+  return section(
+    "Recent Duels",
+    rows.length
+      ? el("ol", { className: "recent-trades" }, ...rows)
+      : el("p", { className: "dim", textContent: "No finished duels." }),
+  );
+}
+
 /** The read-only block under the drawer's actions, laid out like the game's own windows. */
-export function inspectionBlock({ live, player, recentTrades }: Inspection) {
+export function inspectionBlock({
+  live,
+  player,
+  recentTrades,
+  recentDuels,
+}: Inspection) {
   if (!player)
     return el(
       "div",
       { className: "inspection" },
       el("p", { className: "dim", textContent: "Never played" }),
       recentTradesSection(recentTrades),
+      recentDuelsSection(recentDuels),
     );
   const worn = Object.fromEntries(
     GEAR_SLOTS.map((slot) => [slot, player.gear[slot]?.item ?? ""]),
@@ -125,5 +178,6 @@ export function inspectionBlock({ live, player, recentTrades }: Inspection) {
       ),
     ),
     recentTradesSection(recentTrades),
+    recentDuelsSection(recentDuels),
   );
 }

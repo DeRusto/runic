@@ -7,6 +7,7 @@ import {
   CHAT,
   INVENTORY_SLOTS,
   MAX_CHAT_LENGTH,
+  noDuelOptions,
   PRIVATE_LINE,
   SERVER_LINE,
   WORLD_ROOM,
@@ -15,7 +16,7 @@ import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { accountNamed, setAdmin } from "./accounts.ts";
 import { logAdminCommand } from "./adminRoutes.ts";
 import { db } from "./db.ts";
-import { trades } from "./schema.ts";
+import { duels, trades } from "./schema.ts";
 import { readSave } from "./saves.ts";
 import { startServer } from "./server.ts";
 import { freePort, testToken } from "./testToken.ts";
@@ -526,6 +527,7 @@ test("inspecting an online player reads their live state", async () => {
   expect(body.player.gear).toHaveProperty("weapon");
   expect(body.player.inventory).toHaveLength(INVENTORY_SLOTS);
   expect(body.recentTrades).toEqual([]);
+  expect(body.recentDuels).toEqual([]);
   await room.leave();
 });
 
@@ -622,12 +624,84 @@ test("inspection shows the newest twenty completed trades from the player's side
   );
 });
 
+test("inspection shows the newest twenty duels from the player's side", async () => {
+  const token = await adminToken("DuelAdmin");
+  const room = await joinAs("Duellist");
+  const duellist = accountNamed("Duellist")!.id;
+  await testToken(PORT, "Rival");
+  const rival = accountNamed("Rival")!.id;
+  const stake = [{ item: "coins", count: 50 }];
+  const opponentStake = [{ item: "birchLog", count: 2 }];
+  const options = { ...noDuelOptions(), noFood: true };
+  const older = new Date("2026-12-15T12:00:00.000Z");
+  const newer = new Date("2026-12-16T12:00:00.000Z");
+  db.insert(duels)
+    .values([
+      ...Array.from({ length: 19 }, () => ({
+        endedAt: older,
+        accountId: duellist,
+        opponentAccountId: rival,
+        stake,
+        opponentStake,
+        options,
+        result: "win" as const,
+        winnerAccountId: duellist,
+      })),
+      {
+        endedAt: newer,
+        accountId: rival,
+        opponentAccountId: duellist,
+        stake: opponentStake,
+        opponentStake: stake,
+        options,
+        result: "forfeit" as const,
+        winnerAccountId: duellist,
+      },
+      {
+        endedAt: new Date("2026-12-14T12:00:00.000Z"),
+        accountId: duellist,
+        opponentAccountId: rival,
+        stake,
+        opponentStake,
+        options,
+        result: "draw" as const,
+        winnerAccountId: null,
+      },
+    ])
+    .run();
+
+  const { status, body } = await inspect(token, "Duellist");
+  expect(status).toBe(200);
+  expect(body.recentDuels).toHaveLength(20);
+  expect(body.recentDuels[0]).toEqual({
+    endedAt: newer.toISOString(),
+    opponent: "Rival",
+    stake,
+    opponentStake,
+    options,
+    result: "forfeit",
+    winner: "Duellist",
+  });
+  expect(body.recentDuels[1]).toMatchObject({
+    endedAt: older.toISOString(),
+    opponent: "Rival",
+    stake,
+    opponentStake,
+    result: "win",
+    winner: "Duellist",
+  });
+  expect(
+    body.recentDuels.some((duel: { result: string }) => duel.result === "draw"),
+  ).toBe(false);
+  await room.leave();
+});
+
 test("an account that never played has no player to inspect, and an unknown one is refused", async () => {
   const token = await adminToken("Inspector3");
   await testToken(PORT, "Newcomer");
   expect(await inspect(token, "Newcomer")).toEqual({
     status: 200,
-    body: { live: false, player: null, recentTrades: [] },
+    body: { live: false, player: null, recentTrades: [], recentDuels: [] },
   });
   expect((await inspect(token, "Nobody")).status).toBe(404);
 });
