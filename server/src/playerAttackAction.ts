@@ -362,7 +362,6 @@ export class PlayerAttackAction {
       targetId,
       target,
       style,
-      this.duels.inDuel(id) ? 1 : 0,
     );
     this.world.events.push({
       type: "playerSwing",
@@ -385,8 +384,10 @@ export class PlayerAttackAction {
     this.world.unsynced(id).playerOpponent = { id: targetId, lastSwingTick };
     this.world.unsynced(targetId).playerOpponent = { id, lastSwingTick };
     if (damage > 0 || blocked) this.onPlayerHit(targetId);
-    if (target.health === 0) die(this.world, this, targetId, target);
-    else this.fightBack(targetId, { kind: "player", id });
+    // A duellist at 0 health doesn't die: the duel settles after this tick's hits (#478).
+    if (target.health > 0) this.fightBack(targetId, { kind: "player", id });
+    else if (!this.duels.inDuel(targetId))
+      die(this.world, this, targetId, target);
   }
 
   /** A missed arrow or knife may land under the target, for the shooter to pick up (Ranged spec §7). */

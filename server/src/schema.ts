@@ -7,6 +7,7 @@ import {
   STARTING_SKIN_TONE,
   STARTING_RANGED_STANCE,
   STARTING_STANCE,
+  type DuelOptions,
   type TradeOfferEntry,
   type KnightColor,
   type QuestProgress,
@@ -224,4 +225,25 @@ export const duelStakes = sqliteTable("duel_stakes", {
     .notNull()
     .references(() => accounts.id),
   stake: text({ mode: "json" }).notNull().$type<TradeOfferEntry[]>(),
+});
+
+/** One finished duel, logged for admins (#478). `winnerAccountId` is null for a draw. */
+export const duels = sqliteTable("duels", {
+  id: integer().primaryKey({ autoIncrement: true }),
+  endedAt: integer("ended_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+  accountId: integer("account_id")
+    .notNull()
+    .references(() => accounts.id),
+  opponentAccountId: integer("opponent_account_id")
+    .notNull()
+    .references(() => accounts.id),
+  stake: text({ mode: "json" }).notNull().$type<TradeOfferEntry[]>(),
+  opponentStake: text("opponent_stake", { mode: "json" })
+    .notNull()
+    .$type<TradeOfferEntry[]>(),
+  options: text({ mode: "json" }).notNull().$type<DuelOptions>(),
+  result: text().notNull().$type<"win" | "draw" | "forfeit" | "voided">(),
+  winnerAccountId: integer("winner_account_id").references(() => accounts.id),
 });

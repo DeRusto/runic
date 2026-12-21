@@ -448,13 +448,9 @@ test("duellists can hit across a level gap above 15, but outsiders cannot hit ei
     }),
   );
   expect(bob.health).toBeLessThan(bob.maxHealth);
-  ticks(100);
-  expect(bob.health).toBe(1);
-  expect(bob.dead).toBe(false);
-  expect(bob.equipment.body).toBe("leafTunic");
 });
 
-test("a shot that lands on a duellist held at 1 health is spent, never dropped as a miss", () => {
+test("a shot that ends a duel is spent, never dropped as a miss", () => {
   const ann = sim.state.players.get("a")!;
   const bob = sim.state.players.get("b")!;
   Object.assign(ann.equipment, {
@@ -473,9 +469,8 @@ test("a shot that lands on a duellist held at 1 health is spent, never dropped a
   sim.queueAttackPlayer("a", "b");
   ticks(5);
   expect(events).toContainEqual(
-    expect.objectContaining({ type: "playerSwing", player: "a", damage: 0 }),
+    expect.objectContaining({ type: "playerSwing", player: "a", damage: 1 }),
   );
-  expect(bob.health).toBe(1);
   expect(ann.equipment.ammoCount).toBe(4);
   expect([...sim.state.groundItems.values()]).toEqual([]);
 });
