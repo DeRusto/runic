@@ -129,6 +129,9 @@ test("a full bank makes a refunded stack available after a withdrawal opens a sl
   save.inventory = Array<string>(INVENTORY_SLOTS).fill("copperSword");
   save.bank = Array<string>(BANK_SLOTS).fill("copperSword");
   save.bankCounts = Array<number>(BANK_SLOTS).fill(1);
+  // Another interrupted duel already left herbs waiting at this bank.
+  save.bank.push("herb");
+  save.bankCounts.push(3);
   const [a] = await leaveStakes(
     {
       save,
@@ -159,7 +162,7 @@ test("a full bank makes a refunded stack available after a withdrawal opens a sl
     sim.withdraw("a", 0, 1);
     const updated = sim.saveOf("a");
     expect(updated?.bank?.[0]).toBe("herb");
-    expect(updated?.bankCounts?.[0]).toBe(4);
+    expect(updated?.bankCounts?.[0]).toBe(7);
     expect(updated?.bank?.slice(BANK_SLOTS)).toEqual(["berry"]);
     expect(updated?.bankCounts?.slice(BANK_SLOTS)).toEqual([2]);
   });

@@ -97,13 +97,21 @@ export class Bank {
     player.bankCounts[slot]! -=
       count - addItems(inventory, inventoryCounts, item, count);
     if (!player.bankCounts[slot]) {
-      // Interrupted duel refunds wait behind the regular slots if the bank was full.
-      if (player.bank.length > BANK_SLOTS) {
-        player.bank[slot] = player.bank.splice(BANK_SLOTS, 1)[0]!;
-        player.bankCounts[slot] = player.bankCounts.splice(BANK_SLOTS, 1)[0]!;
-      } else {
-        player.bank[slot] = EMPTY_SLOT;
-      }
+      player.bank[slot] = EMPTY_SLOT;
+      this.placeWaitingRefunds(player);
+    }
+  }
+
+  /** Moves waiting refunds into regular slots in order, using existing stacks where possible. */
+  private placeWaitingRefunds(player: SyncedPlayer) {
+    const { bank, bankCounts } = player;
+    while (bank.length > BANK_SLOTS) {
+      const item = bank[BANK_SLOTS]!;
+      const slot = bankSlotFor(item, bank);
+      if (slot < 0) break;
+      bank.splice(BANK_SLOTS, 1);
+      bank[slot] = item;
+      bankCounts[slot]! += bankCounts.splice(BANK_SLOTS, 1)[0]!;
     }
   }
 
@@ -112,6 +120,8 @@ export class Bank {
     if (!this.world.canAct(id) || !isBankSlot(from) || !isBankSlot(to)) return;
     const player =
       this.windows.windowOf(id, "bank") && this.world.state.players.get(id);
-    if (player) moveStack(player.bank, player.bankCounts, from, to);
+    if (!player?.bank[from]) return;
+    moveStack(player.bank, player.bankCounts, from, to);
+    if (!player.bank[from]) this.placeWaitingRefunds(player);
   }
 }
