@@ -14,6 +14,7 @@ import {
   REGEN_INTERVAL_TICKS,
   REGEN_PERCENT_OF_MAX_HEALTH,
 } from "@runic/shared";
+import type { Duels } from "./duels.ts";
 import type { PlayerAttackAction } from "./playerAttackAction.ts";
 import { maxHealthTotal, type World } from "./worldContext.ts";
 
@@ -22,6 +23,7 @@ export class Eating {
   constructor(
     private readonly world: World,
     private readonly attacks: PlayerAttackAction,
+    private readonly duels: Duels,
   ) {}
 
   eat(id: string, slot: number) {
@@ -30,11 +32,13 @@ export class Eating {
     const parts = itemParts(player.inventory[slot]);
     const food = FOOD_HEALS.get(parts.base);
     const potion = potionOf(parts.base);
-    if (
-      (food === undefined && !potion) ||
-      this.world.state.tick < unsynced.nextEatTick
-    )
-      return;
+    if (food === undefined && !potion) return;
+    const refusal = this.duels.optionRefusal(
+      id,
+      potion ? "noPotions" : "noFood",
+    );
+    if (refusal) return this.world.tell(id, refusal);
+    if (this.world.state.tick < unsynced.nextEatTick) return;
     unsynced.nextEatTick = this.world.state.tick + EAT_INTERVAL_TICKS;
     this.attacks.delayAfterEating(id);
     if (--player.inventoryCounts[slot]! === 0)

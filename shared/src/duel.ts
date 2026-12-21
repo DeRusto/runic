@@ -11,6 +11,23 @@ export type DuelOption = keyof typeof DUEL_OPTIONS;
 /** Which duel options are on. Every option starts off, so a duel is unrestricted unless both agree. */
 export type DuelOptions = Record<DuelOption, boolean>;
 
+const DUEL_OPTION_LINES: Record<DuelOption, string> = {
+  noFood: "You can't eat in this duel.",
+  noPotions: "You can't drink potions in this duel.",
+  noPrayer: "You can't turn on prayers in this duel.",
+  noMagic: "You can't use magic in this duel.",
+  noRanged: "You can't use ranged attacks in this duel.",
+  noGearChanges: "You can't change gear in this duel.",
+};
+
+/** The refusal for a restricted action, if the player agreed to that option. */
+export function duelOptionRefusal(
+  options: DuelOptions | undefined,
+  option: DuelOption,
+) {
+  if (options?.[option]) return DUEL_OPTION_LINES[option];
+}
+
 /** A duel's options with every one off. */
 export const noDuelOptions = (): DuelOptions => ({
   noFood: false,

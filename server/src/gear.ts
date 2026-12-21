@@ -10,6 +10,7 @@ import {
   wornCountOf,
   type GearSlot,
 } from "@runic/shared";
+import type { Duels } from "./duels.ts";
 import type { PlayerAttackAction } from "./playerAttackAction.ts";
 import {
   isInventorySlot,
@@ -72,6 +73,7 @@ export class Gear {
   constructor(
     private readonly world: World,
     private readonly attacks: PlayerAttackAction,
+    private readonly duels: Duels,
   ) {}
 
   /**
@@ -86,7 +88,9 @@ export class Gear {
     const item = player.inventory[slot]!;
     const gear = gearOf(item);
     if (!gear) return;
-    const refusal = gearRefusal(item, player.skills);
+    const refusal =
+      this.duels.optionRefusal(id, "noGearChanges") ??
+      gearRefusal(item, player.skills);
     if (refusal) {
       this.world.tell(id, refusal);
       return;
@@ -114,6 +118,8 @@ export class Gear {
     const player = this.world.state.players.get(id)!;
     const worn = player.equipment[gearSlot];
     if (!worn) return;
+    const refusal = this.duels.optionRefusal(id, "noGearChanges");
+    if (refusal) return this.world.tell(id, refusal);
     const slot = player.inventory.indexOf(EMPTY_SLOT);
     if (slot < 0) {
       this.world.tell(id, "You have no empty slot to take that off into.");
