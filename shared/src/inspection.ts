@@ -1,4 +1,5 @@
 import type { GearSlot } from "./gear.ts";
+import type { DuelOptions } from "./duel.ts";
 import type { TradeOfferEntry } from "./trade.ts";
 
 /** One filled slot as the admin dashboard shows it, or null for an empty one. */
@@ -27,9 +28,24 @@ export type InspectedTrade = {
   received: TradeOfferEntry[];
 };
 
+/** A finished duel as seen from the inspected player's side. */
+export type InspectedDuel = {
+  /** When the duel ended, as an ISO timestamp. */
+  endedAt: string;
+  opponent: string;
+  /** What the inspected player staked. */
+  stake: TradeOfferEntry[];
+  opponentStake: TradeOfferEntry[];
+  options: DuelOptions;
+  result: "win" | "draw" | "forfeit" | "voided";
+  /** The winner's username, or null for a draw or a voided duel. */
+  winner: string | null;
+};
+
 /** What the inspection route returns. Accounts that have never played have no player state. */
 export type Inspection = {
   live: boolean;
   player: PlayerInspection | null;
   recentTrades: InspectedTrade[];
+  recentDuels: InspectedDuel[];
 };

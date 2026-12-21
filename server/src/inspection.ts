@@ -5,15 +5,17 @@ import {
   isStackingGearSlot,
   SKILLS,
   type Inspection,
+  type InspectedDuel,
   type InspectedTrade,
   type PlayerInspection,
 } from "@runic/shared";
 import { desc, eq, or, sql } from "drizzle-orm";
+import { alias, type AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
 import { accountNamed } from "./accounts.ts";
 import { requireAdmin, worldRoom } from "./adminRoutes.ts";
 import { db } from "./db.ts";
-import { accounts, trades } from "./schema.ts";
+import { accounts, duels, trades } from "./schema.ts";
 import { readSave, type PlayerSave } from "./saves.ts";
 
 /** Parallel item and count arrays as slots; a filled slot with no count is a stack of 1. */
@@ -42,12 +44,39 @@ export function inspectionOf(save: PlayerSave): PlayerInspection {
   };
 }
 
-/** The admin drawer shows at most this many completed trades (#460). */
-const RECENT_TRADE_LIMIT = 20;
+/** The admin drawer shows at most this many completed trades (#460) and finished duels (#482). */
+const RECENT_LIMIT = 20;
+
+/**
+ * For a log row with two accounts, the filter for rows that involve `accountId` and the id of the
+ * other account, whichever side `accountId` is on.
+ */
+function twoPartyRows(
+  firstColumn: AnySQLiteColumn,
+  secondColumn: AnySQLiteColumn,
+  accountId: number,
+) {
+  const isFirstSide = eq(firstColumn, accountId);
+  return {
+    involvesAccount: or(isFirstSide, eq(secondColumn, accountId)),
+    partnerId: sql`case when ${isFirstSide} then ${secondColumn} else ${firstColumn} end`,
+  };
+}
+
+/** The inspected player's side first: `[theirs, partner's]` from a row's `[first, second]`. */
+const ownSideFirst = <T>(
+  firstSideAccountId: number,
+  accountId: number,
+  [first, second]: [T, T],
+): [T, T] =>
+  firstSideAccountId === accountId ? [first, second] : [second, first];
 
 function recentTradesOf(accountId: number): InspectedTrade[] {
-  const isFirstSide = eq(trades.accountId, accountId);
-  const partnerId = sql`case when ${isFirstSide} then ${trades.otherAccountId} else ${trades.accountId} end`;
+  const { involvesAccount, partnerId } = twoPartyRows(
+    trades.accountId,
+    trades.otherAccountId,
+    accountId,
+  );
   return db
     .select({
       tradedAt: trades.tradedAt,
@@ -58,16 +87,56 @@ function recentTradesOf(accountId: number): InspectedTrade[] {
     })
     .from(trades)
     .innerJoin(accounts, eq(accounts.id, partnerId))
-    .where(or(isFirstSide, eq(trades.otherAccountId, accountId)))
+    .where(involvesAccount)
     .orderBy(desc(trades.tradedAt), desc(trades.id))
-    .limit(RECENT_TRADE_LIMIT)
+    .limit(RECENT_LIMIT)
     .all()
-    .map(({ tradedAt, accountId: firstSide, partner, offer, otherOffer }) => ({
-      tradedAt: tradedAt.toISOString(),
-      partner,
-      gave: firstSide === accountId ? offer : otherOffer,
-      received: firstSide === accountId ? otherOffer : offer,
-    }));
+    .map(({ tradedAt, accountId: firstSide, partner, offer, otherOffer }) => {
+      const [gave, received] = ownSideFirst(firstSide, accountId, [
+        offer,
+        otherOffer,
+      ]);
+      return { tradedAt: tradedAt.toISOString(), partner, gave, received };
+    });
+}
+
+function recentDuelsOf(accountId: number): InspectedDuel[] {
+  const { involvesAccount, partnerId } = twoPartyRows(
+    duels.accountId,
+    duels.opponentAccountId,
+    accountId,
+  );
+  const winners = alias(accounts, "winners");
+  return db
+    .select({
+      endedAt: duels.endedAt,
+      accountId: duels.accountId,
+      opponent: accounts.username,
+      stake: duels.stake,
+      opponentStake: duels.opponentStake,
+      options: duels.options,
+      result: duels.result,
+      winner: winners.username,
+    })
+    .from(duels)
+    .innerJoin(accounts, eq(accounts.id, partnerId))
+    .leftJoin(winners, eq(winners.id, duels.winnerAccountId))
+    .where(involvesAccount)
+    .orderBy(desc(duels.endedAt), desc(duels.id))
+    .limit(RECENT_LIMIT)
+    .all()
+    .map(({ endedAt, accountId: firstSide, stake, opponentStake, ...duel }) => {
+      const [own, theirs] = ownSideFirst(firstSide, accountId, [
+        stake,
+        opponentStake,
+      ]);
+      return {
+        ...duel,
+        endedAt: endedAt.toISOString(),
+        stake: own,
+        opponentStake: theirs,
+      };
+    });
 }
 
 const inspect = createEndpoint(
@@ -90,6 +159,7 @@ const inspect = createEndpoint(
       live: live !== undefined,
       player: save ? inspectionOf(save) : null,
       recentTrades: recentTradesOf(account.id),
+      recentDuels: recentDuelsOf(account.id),
     };
   },
 );
