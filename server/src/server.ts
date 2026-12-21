@@ -9,6 +9,7 @@ import { adminServerEndpoints } from "./adminServerRoutes.ts";
 import { inspectionEndpoints } from "./inspection.ts";
 import { openDatabase } from "./db.ts";
 import { createRestart } from "./restart.ts";
+import { returnHeldDuelStakes } from "./saves.ts";
 import { WorldRoom } from "./WorldRoom.ts";
 
 const BUILT_CLIENT = fileURLToPath(
@@ -20,6 +21,12 @@ export async function startServer(port: number, builtClient = BUILT_CLIENT) {
     if (!process.env[name]) throw new Error(`${name} must be set`);
   }
   const database = await openDatabase();
+  try {
+    returnHeldDuelStakes();
+  } catch (error) {
+    await database.shutdown();
+    throw error;
+  }
   const server = new Server({
     transport: new WebSocketTransport(),
     greet: false,

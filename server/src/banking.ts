@@ -2,6 +2,7 @@ import {
   addItems,
   bankRefusal,
   bankSlotFor,
+  BANK_SLOTS,
   depositRefusal,
   EMPTY_SLOT,
   INVENTORY_SLOTS,
@@ -95,7 +96,15 @@ export class Bank {
     const count = Math.min(amount, player.bankCounts[slot]!);
     player.bankCounts[slot]! -=
       count - addItems(inventory, inventoryCounts, item, count);
-    if (!player.bankCounts[slot]) player.bank[slot] = EMPTY_SLOT;
+    if (!player.bankCounts[slot]) {
+      // Interrupted duel refunds wait behind the regular slots if the bank was full.
+      if (player.bank.length > BANK_SLOTS) {
+        player.bank[slot] = player.bank.splice(BANK_SLOTS, 1)[0]!;
+        player.bankCounts[slot] = player.bankCounts.splice(BANK_SLOTS, 1)[0]!;
+      } else {
+        player.bank[slot] = EMPTY_SLOT;
+      }
+    }
   }
 
   /** A drag in the bank, under the inventory's rules; both come straight off the network. */

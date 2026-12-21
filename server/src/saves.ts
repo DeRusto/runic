@@ -1,16 +1,62 @@
+import { addItemsOrBank, ITEMS, itemParts } from "@runic/shared";
 import { eq, inArray } from "drizzle-orm";
 import { db } from "./db.ts";
+import { savedItemSlots } from "./playerSave.ts";
 import { duelStakes, duels, players, trades } from "./schema.ts";
 
 /** Columns with a default may be left out, and a save leaves alone any it doesn't name. */
 export type PlayerSave = Omit<typeof players.$inferInsert, "accountId">;
 
 export function readSave(accountId: number): PlayerSave | undefined {
-  return db
+  return readSaveFrom(db, accountId);
+}
+
+function readSaveFrom(
+  connection: Pick<typeof db, "select">,
+  accountId: number,
+) {
+  return connection
     .select()
     .from(players)
     .where(eq(players.accountId, accountId))
     .get();
+}
+
+/** Voids every interrupted duel before the server accepts any logins. */
+export function returnHeldDuelStakes() {
+  db.transaction(
+    (tx) => {
+      for (const { accountId, stake } of tx.select().from(duelStakes).all()) {
+        const save = readSaveFrom(tx, accountId);
+        if (!save)
+          throw new Error(`Missing save for held duel stake: ${accountId}`);
+        if (!stake.length) continue;
+        const { inventory, bank } = savedItemSlots(save);
+        for (const { item, count } of stake) {
+          let left = addItemsOrBank(inventory, bank, item, count);
+          const stacks = ITEMS[itemParts(item).base].stack > 1;
+          // A full bank keeps extra refunds behind its regular slots until withdrawals make room.
+          while (left > 0) {
+            const put = stacks ? left : 1;
+            bank.items.push(item);
+            bank.counts.push(put);
+            left -= put;
+          }
+        }
+        tx.update(players)
+          .set({
+            inventory: inventory.items,
+            inventoryCounts: inventory.counts,
+            bank: bank.items,
+            bankCounts: bank.counts,
+          })
+          .where(eq(players.accountId, accountId))
+          .run();
+      }
+      tx.delete(duelStakes).run();
+    },
+    { behavior: "immediate" },
+  );
 }
 
 export function writeSave(

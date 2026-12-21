@@ -76,7 +76,7 @@ The grounds between the Wilderness and the Grimfells, outside the Wilderness bor
 A fenced enclosure on the Duel Arena grounds. The fence blocks walking in both directions. The pen has room for the duellists to start on separate tiles.
 
 **Arena gate**:
-The walkable tile at the entrance to the Duel Arena grounds. Both duellists come out here when a duel ends.
+The walkable tile at the entrance to the Duel Arena grounds. Both duellists come out here when a duel ends. A server restart voids a running duel. The server returns each held stake to its owner’s inventory first, then to their bank, and anyone saved inside a pen logs in at the Arena gate (#481).
 
 **Pickstead**:
 The small mining town in the Grimfells, with a furnace and an anvil but no bank. Brannoc and Wenna live there, and Jory visits on his rounds (#379).
@@ -221,7 +221,7 @@ What the general store has for sale, the same for every player: its own stock, w
 _Avoid_: Stock list, inventory
 
 **Bank**:
-Where a player keeps items they aren't carrying, opened through the banker. Each player has their own 96 slots, kept for good. A slot holds one piece of gear, or any number of one material, food or coins.
+Where a player keeps items they aren't carrying, opened through the banker. Each player has their own 96 slots, kept for good. A slot holds one piece of gear, or any number of one material, food or coins. If a restart returns a duel stake to a full bank, the bank holds the extra items until withdrawals free slots (#481).
 _Avoid_: Vault, storage, chest
 
 **Value**:
