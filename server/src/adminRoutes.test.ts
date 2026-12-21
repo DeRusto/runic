@@ -635,6 +635,7 @@ test("inspection shows the newest twenty duels from the player's side", async ()
   const options = { ...noDuelOptions(), noFood: true };
   const older = new Date("2026-12-15T12:00:00.000Z");
   const newer = new Date("2026-12-16T12:00:00.000Z");
+  const newest = new Date("2026-12-17T12:00:00.000Z");
   db.insert(duels)
     .values([
       ...Array.from({ length: 19 }, () => ({
@@ -658,7 +659,7 @@ test("inspection shows the newest twenty duels from the player's side", async ()
         winnerAccountId: duellist,
       },
       {
-        endedAt: new Date("2026-12-14T12:00:00.000Z"),
+        endedAt: newest,
         accountId: duellist,
         opponentAccountId: rival,
         stake,
@@ -674,6 +675,15 @@ test("inspection shows the newest twenty duels from the player's side", async ()
   expect(status).toBe(200);
   expect(body.recentDuels).toHaveLength(20);
   expect(body.recentDuels[0]).toEqual({
+    endedAt: newest.toISOString(),
+    opponent: "Rival",
+    stake,
+    opponentStake,
+    options,
+    result: "draw",
+    winner: null,
+  });
+  expect(body.recentDuels[1]).toEqual({
     endedAt: newer.toISOString(),
     opponent: "Rival",
     stake,
@@ -682,17 +692,11 @@ test("inspection shows the newest twenty duels from the player's side", async ()
     result: "forfeit",
     winner: "Duellist",
   });
-  expect(body.recentDuels[1]).toMatchObject({
+  expect(body.recentDuels[2]).toMatchObject({
     endedAt: older.toISOString(),
-    opponent: "Rival",
-    stake,
-    opponentStake,
     result: "win",
     winner: "Duellist",
   });
-  expect(
-    body.recentDuels.some((duel: { result: string }) => duel.result === "draw"),
-  ).toBe(false);
   await room.leave();
 });
 

@@ -40,15 +40,14 @@ const tradeDate = new Intl.DateTimeFormat(undefined, {
   timeStyle: "medium",
 });
 
-function recentTradesSection(trades: InspectedTrade[]) {
-  const offerText = (offer: InspectedTrade["gave"]) =>
-    offer
-      .map(
-        ({ item, count }) =>
-          `${count.toLocaleString("en")} × ${itemName(item)}`,
-      )
-      .join(", ") || "Nothing";
+const offerText = (offer: InspectedTrade["gave"]) =>
+  offer
+    .map(
+      ({ item, count }) => `${count.toLocaleString("en")} × ${itemName(item)}`,
+    )
+    .join(", ") || "Nothing";
 
+function recentTradesSection(trades: InspectedTrade[]) {
   const rows = trades.map(({ tradedAt, partner, gave, received }) =>
     el(
       "li",
@@ -78,14 +77,6 @@ const duelResultText = ({ result, winner }: InspectedDuel) => {
 };
 
 function recentDuelsSection(recent: InspectedDuel[]) {
-  const stakeText = (stake: InspectedDuel["stake"]) =>
-    stake
-      .map(
-        ({ item, count }) =>
-          `${count.toLocaleString("en")} × ${itemName(item)}`,
-      )
-      .join(", ") || "Nothing";
-
   const rows = recent.map((duel) => {
     const rules = Object.entries(DUEL_OPTIONS)
       .filter(([key]) => duel.options[key as keyof typeof DUEL_OPTIONS])
@@ -100,9 +91,9 @@ function recentDuelsSection(recent: InspectedDuel[]) {
         title: duel.endedAt,
         textContent: tradeDate.format(new Date(duel.endedAt)),
       }),
-      el("div", { textContent: `Staked: ${stakeText(duel.stake)}` }),
+      el("div", { textContent: `Staked: ${offerText(duel.stake)}` }),
       el("div", {
-        textContent: `Opponent staked: ${stakeText(duel.opponentStake)}`,
+        textContent: `Opponent staked: ${offerText(duel.opponentStake)}`,
       }),
       el("div", { textContent: `Options: ${rules || "None"}` }),
       el("div", { textContent: `Result: ${duelResultText(duel)}` }),
