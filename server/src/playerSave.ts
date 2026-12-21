@@ -64,13 +64,35 @@ export const newSave = (tile: Tile): PlayerSave => ({
   feet: "burlapBoots",
 });
 
+/** Inventory and bank slots with the defaults used when loading older saves. */
+export function savedItemSlots(save: PlayerSave) {
+  const items = [...save.inventory];
+  const bankItems = Array.from(
+    { length: Math.max(BANK_SLOTS, save.bank?.length ?? 0) },
+    (_, slot) => save.bank?.[slot] ?? EMPTY_SLOT,
+  );
+  return {
+    inventory: {
+      items,
+      // Before counts were saved, each filled inventory slot held one item.
+      counts: items.map((item, slot) =>
+        item === EMPTY_SLOT ? 0 : save.inventoryCounts?.[slot] || 1,
+      ),
+    },
+    bank: {
+      items: bankItems,
+      counts: bankItems.map((_, slot) => save.bankCounts?.[slot] ?? 0),
+    },
+  };
+}
+
 /** A save's fields as the synced player holds them, filling in what older saves lack.
  * The quest record is excluded: it isn't a synced field — the player holds the quest ids
  * with the stages parallel (#231), and whoever builds the player reads it from the save. */
 export function syncedOf(save: PlayerSave) {
   const {
-    inventory,
-    inventoryCounts = [],
+    inventory: _inventory,
+    inventoryCounts: _inventoryCounts,
     pinnedSkills = STARTING_PINNED_SKILLS,
     abilitySlots,
     tools = [],
@@ -78,11 +100,12 @@ export function syncedOf(save: PlayerSave) {
     prayerPoints = maxPrayerPoints(prayerXp),
     riggedShortcuts = [],
     combatSpell = "",
-    bank = [],
-    bankCounts = [],
+    bank: _bank,
+    bankCounts: _bankCounts,
     quests: questProgress = {},
     ...fields
   } = save;
+  const { inventory, bank } = savedItemSlots(save);
   void questProgress;
   return {
     ...fields,
@@ -100,23 +123,10 @@ export function syncedOf(save: PlayerSave) {
     abilitySlots: new ArraySchema(...abilitySlotsOf(abilitySlots)),
     tools: new ArraySchema(...tools),
     riggedShortcuts: new ArraySchema(...riggedShortcuts),
-    inventory: new ArraySchema(...inventory),
-    // A filled slot with no count is a stack of 1: every existing save's food (spec §6).
-    inventoryCounts: new ArraySchema(
-      ...inventory.map((item, slot) =>
-        item === EMPTY_SLOT ? 0 : inventoryCounts[slot] || 1,
-      ),
-    ),
-    // A save from before the bank has none, so it starts empty (village spec §6).
-    bank: new ArraySchema(
-      ...Array.from(
-        { length: BANK_SLOTS },
-        (_, slot) => bank[slot] ?? EMPTY_SLOT,
-      ),
-    ),
-    bankCounts: new ArraySchema(
-      ...Array.from({ length: BANK_SLOTS }, (_, slot) => bankCounts[slot] ?? 0),
-    ),
+    inventory: new ArraySchema(...inventory.items),
+    inventoryCounts: new ArraySchema(...inventory.counts),
+    bank: new ArraySchema(...bank.items),
+    bankCounts: new ArraySchema(...bank.counts),
   };
 }
 
@@ -191,7 +201,7 @@ export function loginSave(
   const respawn = respawnTile(tiles);
   if (!saved) return newSave(respawn);
   const tile = tiles[saved.y]?.[saved.x];
-  // A save from before the arena was built may be inside a fenced pen.
+  // A saved position in a pen has no running duel on login.
   if (tile?.duelPen !== undefined) {
     const y = tiles.findIndex((row) => row.some((tile) => tile.arenaGate));
     if (y >= 0)

@@ -2,6 +2,7 @@ import {
   addItems,
   bankRefusal,
   bankSlotFor,
+  BANK_SLOTS,
   depositRefusal,
   EMPTY_SLOT,
   INVENTORY_SLOTS,
@@ -95,7 +96,23 @@ export class Bank {
     const count = Math.min(amount, player.bankCounts[slot]!);
     player.bankCounts[slot]! -=
       count - addItems(inventory, inventoryCounts, item, count);
-    if (!player.bankCounts[slot]) player.bank[slot] = EMPTY_SLOT;
+    if (!player.bankCounts[slot]) {
+      player.bank[slot] = EMPTY_SLOT;
+      this.placeWaitingRefunds(player);
+    }
+  }
+
+  /** Moves waiting refunds into regular slots in order, using existing stacks where possible. */
+  private placeWaitingRefunds(player: SyncedPlayer) {
+    const { bank, bankCounts } = player;
+    while (bank.length > BANK_SLOTS) {
+      const item = bank[BANK_SLOTS]!;
+      const slot = bankSlotFor(item, bank);
+      if (slot < 0) break;
+      bank.splice(BANK_SLOTS, 1);
+      bank[slot] = item;
+      bankCounts[slot]! += bankCounts.splice(BANK_SLOTS, 1)[0]!;
+    }
   }
 
   /** A drag in the bank, under the inventory's rules; both come straight off the network. */
@@ -103,6 +120,8 @@ export class Bank {
     if (!this.world.canAct(id) || !isBankSlot(from) || !isBankSlot(to)) return;
     const player =
       this.windows.windowOf(id, "bank") && this.world.state.players.get(id);
-    if (player) moveStack(player.bank, player.bankCounts, from, to);
+    if (!player?.bank[from]) return;
+    moveStack(player.bank, player.bankCounts, from, to);
+    if (!player.bank[from]) this.placeWaitingRefunds(player);
   }
 }

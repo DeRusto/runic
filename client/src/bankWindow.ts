@@ -30,6 +30,7 @@ export function showBankWindow(
 ) {
   const panel = document.getElementById("bank")!;
   const used = document.getElementById("bank-used")!;
+  const refunds = document.getElementById("bank-refunds")!;
   let me: SyncedPlayer | undefined;
   const heldAt = (slot: number) => me?.inventoryCounts[slot] ?? 0;
   const deposit = (slot: number, amount: number) =>
@@ -100,6 +101,7 @@ export function showBankWindow(
             : "";
     });
     used.textContent = `${filled} / ${BANK_SLOTS}`;
+    refunds.hidden = me.bank.length <= BANK_SLOTS;
   };
 
   room.onStateChange((state) => {

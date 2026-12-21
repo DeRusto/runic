@@ -93,7 +93,7 @@ export const Player = schema(
     /** Parallel to `inventory`: how many in each slot, 0 for an empty one. */
     inventoryCounts: t.array("uint32"),
     tools: t.array("string"),
-    /** Like `inventory`, `BANK_SLOTS` long. Tagged for views: the room adds each player to their own view only, so nobody else sees it. */
+    /** Regular bank slots followed by waiting duel refunds. Private to the player via their room view. */
     bank: t.array("string").view(),
     /** Parallel to `bank`, and uncapped. */
     bankCounts: t.array("uint32").view(),
