@@ -141,10 +141,19 @@ test("a full bank makes a refunded stack available after a withdrawal opens a sl
   );
   await afterRestart(() => {
     const saved = readSave(a)!;
+    saved.inventory[1] = "herb";
+    saved.inventoryCounts![1] = 2;
     const sim = new Simulation(parseRegion("TTTTT\nTR.$T\nTTTTT"), () => 0);
     sim.addPlayer("a", { ...saved, x: 2, y: 1 });
     sim.queueVisit("a", "aldous", "openBank");
     sim.tick();
+    sim.deposit("a", 1, 2);
+    expect(sim.saveOf("a")?.inventoryCounts?.[1]).toBe(2);
+    expect(sim.events).toContainEqual({
+      type: "told",
+      player: "a",
+      line: "Your bank is full.",
+    });
     sim.queueDrop("a", 0, 1);
     sim.tick();
     sim.withdraw("a", 0, 1);

@@ -1190,6 +1190,10 @@
         justify-content: space-between;
         padding: 0 8px 6px;
       }
+      #bank-refunds {
+        margin: 0;
+        padding: 0 8px 6px;
+      }
       #bank-deposit-all {
         padding: 4px 10px;
         border: 1px solid #8a6a44;
@@ -1912,6 +1916,9 @@
           <span id="bank-used"></span>
           <button id="bank-deposit-all" type="button">Deposit inventory</button>
         </div>
+        <p id="bank-refunds" role="status" hidden>
+          Duel refunds are waiting. Empty a bank slot to make room.
+        </p>
       </section>
       <section id="pile" role="dialog" aria-labelledby="pile-title" hidden>
         <h2>

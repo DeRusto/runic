@@ -111,7 +111,7 @@ export const players = sqliteTable("players", {
     .notNull()
     .$type<string[]>()
     .default(abilitySlotsOf()),
-  /** Like `inventory`, but `BANK_SLOTS` long once a player has logged in since the bank came (village spec §6). */
+  /** Regular bank slots followed by any interrupted-duel refunds waiting for room. */
   bank: text({ mode: "json" }).notNull().$type<string[]>().default([]),
   /** Parallel to `bank`. */
   bankCounts: text("bank_counts", { mode: "json" })
